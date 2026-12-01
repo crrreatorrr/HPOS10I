@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildLevel, type LevelData } from '../../src/levels/common/level_loader';
 import { LevelHooks, LevelRoot } from '../../src/levels/common/level_root';
 import { boxContentsFor, placeItemBoxes, registerNewContent } from '../../src/levels/content';
+import { ItemBox } from '../../src/levels/objects/item_box';
 import { registerEnemies } from '../../src/levels/registry_enemies';
 import { registerObjects } from '../../src/levels/registry_objects';
 import { registerCoreTypes } from '../../src/levels/scenes';
@@ -55,4 +56,45 @@ describe('item box contents by zone', () => {
       expect(count(zone, 'invincibility'), zone).toBe(1);
     }
   });
+});
+
+describe('item box placement in a minified build', () => {
+  // The production bundle renames every class (constructor.name becomes "a", "bt"...), so the
+  // placement rules must not read class names: a box would land beside springs, spikes and
+  // checkpoints that the unminified build (the tests, the bots, the level lint) keeps clear of.
+  async function boxesOf(load: () => Promise<LevelData>, mangle: boolean): Promise<string[]> {
+    const saved = LevelHooks.afterReady.slice();
+    LevelHooks.afterReady.length = 0;
+    const root = (await buildLevel(await load())) as LevelRoot;
+    root.useSceneRouter = false;
+    tree.changeSceneNow(() => root);
+    LevelHooks.afterReady.push(...saved);
+    tree.physicsStep();
+    const renamed = new Map<object, string>();
+    if (mangle) {
+      let i = 0;
+      for (const n of root.findChildren()) {
+        const ctor = n.constructor;
+        if (renamed.has(ctor)) continue;
+        renamed.set(ctor, ctor.name);
+        Object.defineProperty(ctor, 'name', { value: `m${i++}`, configurable: true });
+      }
+    }
+    try {
+      placeItemBoxes(root);
+    } finally {
+      for (const [ctor, name] of renamed) Object.defineProperty(ctor, 'name', { value: name, configurable: true });
+    }
+    return root
+      .findChildren<ItemBox>((n) => n instanceof ItemBox)
+      .map((b) => `${Math.round(b.globalPosition.x)},${Math.round(b.globalPosition.y)}:${b.content}`);
+  }
+
+  for (const [path, load] of Object.entries(ACTS)) {
+    it(`${path.split('/data/')[1]}: the same boxes whatever the classes are called`, async () => {
+      const plain = await boxesOf(load, false);
+      const mangled = await boxesOf(load, true);
+      expect(mangled).toEqual(plain);
+    }, 60000);
+  }
 });

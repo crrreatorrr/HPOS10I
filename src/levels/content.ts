@@ -19,13 +19,30 @@ import { Settings } from '../core/settings';
 import { Enemy } from './enemies/enemy_base';
 import { LevelTypes } from './common/level_loader';
 import { LevelHooks, LevelRoot } from './common/level_root';
+import { BreakableWall } from './objects/breakable_wall';
+import { Checkpoint } from './objects/checkpoint';
 import { boxesEnabled, ItemBox, type BoxContent } from './objects/item_box';
+import { DemoConveyor } from './objects/playground/demo_conveyor';
+import { Bumper } from './objects/setpieces/bumper';
+import { RollTube } from './objects/setpieces/roll_tube';
+import { SpeedBooster } from './objects/speed_booster';
+import { Spikes } from './objects/spikes';
+import { LevelSpring } from './objects/spring';
 import { LevelTicket } from './objects/ticket';
+import { Candle } from './objects/z2/candle';
+import { FallingBook } from './objects/z2/falling_book';
+import { MovingBookshelf } from './objects/z2/moving_bookshelf';
+import { ShiftingStaircase, StairStep } from './objects/z2/shifting_staircase';
+import { Conveyor } from './objects/z3/conveyor';
+import { Door } from './objects/z3/door';
+import { FloorSwitch } from './objects/z3/floor_switch';
+import { SecurityBeam } from './objects/z3/security_beam';
 import { Node, Node2D } from '../runtime/node';
 import { tree } from '../runtime/tree';
 import { registerZone4 } from './z4/register';
 import { Vec2 } from '../runtime/vec2';
 import { TerrainLoop } from '../terrain/loop';
+import { PathSwitcher } from '../terrain/path_switcher';
 
 export { TIME_LIMIT };
 /** Route length between item boxes (five screens). */
@@ -40,6 +57,30 @@ const FLOOR_MASK = Layers.TERRAIN_SOLID | Layers.TERRAIN_PATH_A;
 /** Offsets tried around each target x, nearest first (up to 1.5 screens either way). */
 const SEARCH_OFFSETS: readonly number[] = [0, ...Array.from({ length: 20 }, (_, i) => [(i + 1) * 32, -(i + 1) * 32]).flat()];
 type BoxSlot = BoxContent | null;
+// The placement rules tell things apart by class, never by constructor.name: the production
+// bundle is minified and renames every class, so a name test matches nothing there.
+type NodeClass = abstract new (...args: never[]) => Node;
+/** Things that throw Sproto: a box keeps out of their launch and landing zones. */
+const LAUNCHERS: readonly NodeClass[] = [LevelSpring, SpeedBooster, Bumper, RollTube];
+/** Things a box never sits next to (with the enemies, the goal sign and other boxes). */
+const LEVEL_THINGS: readonly NodeClass[] = [
+  Checkpoint,
+  LevelSpring,
+  SpeedBooster,
+  Spikes,
+  BreakableWall,
+  Door,
+  FloorSwitch,
+  PathSwitcher,
+  SecurityBeam,
+  Candle,
+  FallingBook,
+  MovingBookshelf,
+  ShiftingStaircase,
+  StairStep,
+  Conveyor,
+  DemoConveyor,
+];
 const BOX_CONTENTS: readonly BoxSlot[] = ['shield', 'speed_shoes', 'shield', 'invincibility', 'speed_shoes', 'shield', 'life'];
 /**
  * Zone 4 is timed jumps over pits, where doubled speed and acceleration throw
@@ -145,14 +186,13 @@ function levelGround(x: number, y: number, bottom: number): boolean {
 function keepOutSpans(root: LevelRoot): [number, number][] {
   const spans: [number, number][] = [];
   for (const n of root.findChildren<Node2D>((c) => c instanceof Node2D)) {
-    const name = n.constructor.name;
     const x = n.globalPosition.x;
     if (n instanceof TerrainLoop) {
       const half = n.radius + n.thickness + Math.max(n.floorMargin, Math.min(n.footRadius, n.radius) + 64) + 64;
       spans.push([x - half, x + half]);
     } else if (n.isInGroup('level_hazard')) {
       spans.push([x - 128, x + 128]);
-    } else if (/Spring|Booster|Launch|Bumper|Tube/.test(name)) {
+    } else if (LAUNCHERS.some((c) => n instanceof c)) {
       spans.push([x - 320, x + 320]);
     }
   }
@@ -202,8 +242,7 @@ export function placeItemBoxes(root: LevelRoot): number {
 }
 
 function isLevelThing(n: Node): boolean {
-  const name = n.constructor.name;
-  return n instanceof Enemy || n.isInGroup('goal_sign') || n.isInGroup('item_box') || /Checkpoint|Spring|Booster|Spikes|Wall|Door|Switch|Beam|Candle|Book|Shelf|Stair|Conveyor/.test(name);
+  return n instanceof Enemy || n.isInGroup('goal_sign') || n.isInGroup('item_box') || LEVEL_THINGS.some((c) => n instanceof c);
 }
 
 function addFeel(root: LevelRoot): void {
