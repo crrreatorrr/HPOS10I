@@ -568,3 +568,56 @@ describe('SceneRouter', () => {
     expect(GameState.lives).toBe(START_LIVES);
   });
 });
+
+describe('the act clock while a level loads', () => {
+  /** What GameClock does once per physics tick in the game (src/main.ts). */
+  function runClock(ticks: number): void {
+    for (let i = 0; i < ticks; i++) {
+      GameState.tick(1 / 60);
+      tree.physicsStep();
+    }
+  }
+
+  it('does not count the load: the act starts at 0:00 however long its files take', async () => {
+    registerDummies();
+    const act1 = ZoneRegistry.getZone(Z1)!.acts[0]!;
+    let arrive: (scene: Node) => void = () => {};
+    // A level scene loads its data and art first (a lazy chunk, then the art preload).
+    Scenes.register(act1, () => new Promise<Node>((resolve) => (arrive = resolve)));
+    SceneRouter.goTitle();
+    flush();
+    SceneRouter.startZone(Z1, 1);
+    // Two seconds of download: the title is still the scene, its ticks are not act time.
+    runClock(120);
+    expect(sceneId()).toBe(TITLE_SCENE);
+    expect(GameState.levelTime).toBe(0);
+    expect(GameState.attemptTime).toBe(0);
+    arrive(new Dummy(act1));
+    await Promise.resolve();
+    flush();
+    expect(sceneId()).toBe(act1);
+    expect(GameState.levelTime).toBe(0);
+    expect(GameState.attemptTime).toBe(0);
+  });
+
+  it('a respawn that has to load does not add the load to the attempt either', async () => {
+    registerDummies();
+    const act1 = ZoneRegistry.getZone(Z1)!.acts[0]!;
+    SceneRouter.startZone(Z1, 1);
+    flush();
+    GameState.timerRunning = true;
+    runClock(60);
+    const played = GameState.attemptTime;
+    expect(played).toBeCloseTo(1, 5);
+    let arrive: (scene: Node) => void = () => {};
+    Scenes.register(act1, () => new Promise<Node>((resolve) => (arrive = resolve)));
+    GameState.timerRunning = false; // LevelRoot stops the clock at Player.died
+    SceneRouter.respawn();
+    runClock(90);
+    expect(GameState.attemptTime).toBe(played);
+    arrive(new Dummy(act1));
+    await Promise.resolve();
+    flush();
+    expect(GameState.attemptTime).toBe(played);
+  });
+});
