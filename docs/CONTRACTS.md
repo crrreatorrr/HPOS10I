@@ -378,7 +378,7 @@ Web Audio, unlocked by the first key press, click or tap. Only `menu_move` and
 
 `HubClient` on the vendored `@metaverse/hub-sdk` (`vendor/hub-sdk`):
 - `init()` at boot redeems `#t=` (or the tab's saved session) and reads
-  Relics, Ranked and the loadout. Relic ids SDK 0.9.0 does not type
+  Relics, Ranked and the loadout. Relic ids the SDK does not type
   (`otherRelics`) pass through into `HubClient.relics`; without a server key or network the game
   plays standalone (`reach = 'offline'`).
 - Every fresh act start mints a run id (UUIDv7, saved first); every clear
@@ -394,10 +394,13 @@ Web Audio, unlocked by the first key press, click or tap. Only `menu_move` and
   no owner (standalone clears queued by older builds) are never sent. Caps, key
   mismatches and bad requests are final.
 - A hub visit's init that has not answered after `VISIT_PENDING_LIMIT_MS`
-  (10 s) is treated as unranked; after `VISIT_GIVE_UP_MS` (20 s) it is given up
-  for the page load: progress held for it goes to this browser (so boss clears
-  are saved), held clears pay nothing, and a late answer is ignored, so no
-  account takes over mid-run.
+  (10 s) is treated as unranked while it keeps trying. Every hub request gives
+  up after `HUB_REQUEST_TIMEOUT_MS` (15 s, SDK 0.12.0 `requestTimeoutMs`), so a
+  hung server makes init fail with `timeout`: the visit plays standalone,
+  progress held for it goes to this browser (so boss clears are saved), and
+  held clears pay nothing. An init answer from an older init is ignored.
+- Without a live session the SDK's `earnTickets` answers
+  `{ ok: false, reason: 'no_session' }` (SDK 0.12.0): never a credit.
 - One `level_end` earn carries at most **20** Tickets (`EARN_MAX_PER_ACT`, the
   hub's `event_rule.max_amount`): the server refuses more with
   `amount_over_rule` and stores nothing, so an over-cap earn saved by an older

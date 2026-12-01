@@ -73,15 +73,15 @@ const FINAL_EARN_ERRORS = ['idempotency_mismatch', 'unknown_reason', 'bad_amount
 export const EXIT_FLUSH_MS = 500;
 /**
  * A hub visit's init that has not answered after this long is treated as unranked (the extras
- * come back and stage starts stop waiting): the SDK's requests have no timeout of their own.
+ * come back and stage starts stop waiting) while it keeps trying.
  */
 export const VISIT_PENDING_LIMIT_MS = 10_000;
 /**
- * A hub visit's init that has not answered after this long is given up for this page load: it
- * plays standalone (progress goes to this browser, a held clear pays nothing) and a late answer
- * is ignored, so no account takes over mid-run. The SDK's requests have no timeout of their own.
+ * Each hub request gives up after this long (SDK 0.12.0 `requestTimeoutMs`, its default): a hung
+ * server makes init reject with `timeout`, so the visit plays standalone (progress goes to this
+ * browser, a held clear pays nothing) instead of holding progress in memory forever.
  */
-export const VISIT_GIVE_UP_MS = 20_000;
+export const HUB_REQUEST_TIMEOUT_MS = 15_000;
 /** When a navigation has not unloaded the page after this long, Exit to Hub can be tried again. */
 const EXIT_RETRY_MS = 3000;
 /** Longest a stage start waits for a hub visit's init (Ranked, Relics) before it starts anyway. */
@@ -169,8 +169,7 @@ class HubClientImpl {
   private exiting: Promise<void> | null = null;
   private pendingExpired = false;
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
-  private giveUpTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Bumped by every init and give-up: an init answer from an older attempt is ignored. */
+  /** Bumped by every init and shutdown: an init answer from an older attempt is ignored. */
   private initStamp = 0;
   /** Clears made while the visit's init was pending: they pay only if it answers with a session. */
   private heldEarns: { zone: string; act: number; runId: string; tickets: number }[] = [];
@@ -199,7 +198,7 @@ class HubClientImpl {
       // SDK 0.8.0 replays its outbox inside init() and drops writes the server refused for
       // good itself, so one undeliverable queued earn can no longer keep a launch offline.
       try {
-        sdk = createHubSdk({ serverUrl: '', serverKey: opts.serverKey ?? pageServerKey(), hubUrl: this.hubUrl });
+        sdk = createHubSdk({ serverUrl: '', serverKey: opts.serverKey ?? pageServerKey(), hubUrl: this.hubUrl, requestTimeoutMs: HUB_REQUEST_TIMEOUT_MS });
       } catch (err) {
         console.warn('[Hub] SDK unavailable, playing standalone', err);
       }
@@ -215,14 +214,6 @@ class HubClientImpl {
     this.pendingExpired = false;
     this.heldEarns = [];
     const stamp = ++this.initStamp;
-    if (this.giveUpTimer) clearTimeout(this.giveUpTimer);
-    this.giveUpTimer = setTimeout(() => {
-      this.giveUpTimer = null;
-      if (stamp !== this.initStamp || this.reach !== 'pending') return;
-      console.warn('[Hub] init did not answer; playing standalone for this page load');
-      this.initStamp++;
-      this.onInit(false, { code: 'timeout', message: 'hub init timed out' });
-    }, VISIT_GIVE_UP_MS);
     if (this.pendingTimer) clearTimeout(this.pendingTimer);
     this.pendingTimer = setTimeout(() => {
       this.pendingTimer = null;
@@ -239,10 +230,10 @@ class HubClientImpl {
       ok = false;
       payload = errorPayload(err);
     }
-    // Given up (VISIT_GIVE_UP_MS), shut down or re-initialised meanwhile: this answer is stale.
+    // Shut down or re-initialised meanwhile: this answer is stale.
     if (stamp !== this.initStamp || this.sdk !== sdk) return;
-    if (this.giveUpTimer) clearTimeout(this.giveUpTimer);
-    this.giveUpTimer = null;
+    // A timeout (SDK 0.12.0, code 'timeout') is a failed init like any other: play standalone.
+    if (!ok && payload.code === 'timeout') console.warn('[Hub] init timed out; playing standalone for this page load');
     this.onInit(ok, payload);
   }
 
@@ -259,8 +250,6 @@ class HubClientImpl {
     this.pendingAct = '';
     if (this.pendingTimer) clearTimeout(this.pendingTimer);
     this.pendingTimer = null;
-    if (this.giveUpTimer) clearTimeout(this.giveUpTimer);
-    this.giveUpTimer = null;
     this.initStamp++;
     this.heldEarns = [];
     this.earnCapped = false;
@@ -716,10 +705,12 @@ class HubClientImpl {
       }
       return;
     }
+    // Without a live SDK session earnTickets sends nothing and answers (SDK 0.12.0)
+    // {ok: false, reason: 'no_session', balance: 0}: not a credit, so the earn stays pending and
+    // no balance is shown. A server answer has no `ok`. An SDK double without the flag is
+    // checked for a live session as before.
+    if (payload.ok === false) return;
     if (!('balance' in payload)) return;
-    // Without a live SDK session earnTickets answers {balance: 0, capped: false} and sends
-    // nothing (a session that ended, or a failed init that left an old session key in
-    // sessionStorage): not a credit, so the earn stays pending and no balance is shown.
     if (!this.hasLiveSession(sdk)) return;
     this.inSession = true;
     this.save.ackEarn(runId);

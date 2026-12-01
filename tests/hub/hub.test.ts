@@ -10,7 +10,7 @@
 // reports hpos10i.level_complete with its own key, and only Zone 1 Act 1
 // posts to the act-time board.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { HubSdk, HubSessionInfo } from '@hub-sdk';
 import { Emeralds } from '../../src/core/emeralds';
 import { Difficulty } from '../../src/core/difficulty';
@@ -19,7 +19,7 @@ import { Vec2 } from '../../src/runtime/vec2';
 import { SceneRouter } from '../../src/core/scene_router';
 import { MAIN_SCENE, Scenes } from '../../src/core/scenes';
 import { ZoneRegistry } from '../../src/core/zone_registry';
-import { BOARD_ACT_TIME, EARN_REASON, EVENT_BOSS_DEFEATED, EVENT_LEVEL_COMPLETE, GAME_ID, HubClient, VISIT_GIVE_UP_MS } from '../../src/hub/hub_client';
+import { BOARD_ACT_TIME, EARN_REASON, EVENT_BOSS_DEFEATED, EVENT_LEVEL_COMPLETE, GAME_ID, HubClient } from '../../src/hub/hub_client';
 import { HubSave, LEGACY_PROGRESS_VERSION, migrateProgress } from '../../src/hub/hub_save';
 import { memoryStore, SAVE_KEYS, Storage, type KeyValue } from '../../src/hub/storage';
 import { Node } from '../../src/runtime/node';
@@ -920,37 +920,42 @@ describe('hub earn answers (ticket QA)', () => {
   });
 });
 
-describe('a hub visit whose init never answers', () => {
+describe('a hub visit whose init times out (SDK 0.12.0 requestTimeoutMs)', () => {
   afterEach(() => {
-    vi.useRealTimers();
     HubClient.shutdown();
   });
 
-  it('is given up: progress goes to this browser, a held clear pays nothing, a boss stays cleared, and a late answer is ignored', async () => {
-    vi.useFakeTimers();
+  it('plays standalone: progress goes to this browser, a held clear pays nothing, a boss stays cleared', async () => {
     HubClient.shutdown();
     const sdk = new FakeSdk();
-    void HubClient.init({ sdk, hubUrl: '/hub/', visitStarting: true });
+    const done = HubClient.init({ sdk, hubUrl: '/hub/', visitStarting: true });
     expect(HubClient.save.owner().kind).toBe('pending');
-    // Zone 1's boss arena (stage 3) beaten while the init hangs.
+    // Zone 1's boss arena beaten while the init hangs.
     const boss = ZoneRegistry.getZone(ZONE_A)!.acts.length + 1;
     playAttempt(ZONE_A, boss, 6);
     expect(sdk.earns().length).toBe(0);
-    await vi.advanceTimersByTimeAsync(VISIT_GIVE_UP_MS);
+    // The SDK gives up on the hung server.
+    sdk.of('init')[0]!.reject(Object.assign(new Error('request timed out'), { code: 'timeout', retryable: true }));
+    await done;
+    await settle();
     expect(HubClient.reach).toBe('offline');
     expect(HubClient.save.owner().kind).toBe('device');
     // Durable: a reload (a fresh save on the same storage) still has the boss cleared.
     const reopened = new HubSave();
     reopened.loadAll();
     expect(reopened.isCleared(ZONE_A, boss)).toBe(true);
-    // The late answer takes nothing over and pays nothing.
-    sdk.of('init')[0]!.resolve({ effects: {}, ticketsCapLeft: 40, playerId: 'player' });
-    await settle();
-    expect(HubClient.reach).toBe('offline');
-    expect(HubClient.playerId).toBeNull();
-    expect(HubClient.save.owner().kind).toBe('device');
     expect(sdk.earns().length).toBe(0);
     expect(pendingEarnKeys()).toEqual([]);
+  });
+
+  it("an SDK 0.12.0 no-session earn answer ({ok: false, reason: 'no_session'}) is never a credit", async () => {
+    const sdk = await boot();
+    const key = playAttempt(ZONE_A, 1, 5);
+    const e = sdk.earns().find((x) => x.key === key)!;
+    await reply(e.call, true, { ok: false, reason: 'no_session', balance: 0, capped: false });
+    expect(earnRow(key).acked).not.toBe(true);
+    expect(HubClient.lastBanked?.acked).not.toBe(true);
+    expect(HubClient.balanceKnown).toBe(false);
   });
 });
 
