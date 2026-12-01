@@ -498,6 +498,54 @@ describe('the Executive over the split roof', () => {
     }
     expect(marked).toBe(8 - 4);
   }, 60_000);
+
+  it('in desperation the middle platform holds through the phone check, even with Sproto already on it', async () => {
+    const { w, boss } = await splitFight(6);
+    expect(boss.desperate).toBe(true);
+    const mid = boss.platforms[1]!;
+    const radius = w.player.getRadii().y;
+    // Beside the marked landing column (44 px wide on the 64 px platform), where a player waits for him.
+    const waitSpot = (): Vec2 => new Vec2(mid.rect().right - 5, mid.rect().y - radius);
+    const landing = (): boolean => boss.dangerZones().some((z) => Math.abs(z.w - 44) < 0.5 && z.h === 130);
+    let waiting = false;
+    let openFrames = 0;
+    for (let i = 0; i < 60 * 60 && openFrames < 50; i++) {
+      if (GameState.tickets < 20) GameState.addTickets(20);
+      if (!waiting && landing()) waiting = true; // he is on his way down: step onto the middle platform
+      if (waiting) {
+        if (!mid.carries(w.player) && mid.isSolid()) w.player.respawnAt(waitSpot());
+      } else if (w.player.globalPosition.y > w.arena.info.floorY + 4 || w.player.state === 'hurt') {
+        w.player.respawnAt(floorPoint(w, safeX(w)));
+      }
+      step(1);
+      if (waiting && boss.isWeakOpen()) {
+        openFrames += 1;
+        expect(mid.state, `frame ${openFrames} of the phone check`).toBe('solid');
+      } else if (waiting && openFrames > 0) break; // the check is over
+    }
+    expect(openFrames).toBeGreaterThan(30);
+  }, 60_000);
+
+  it('after the final hit no platform falls: the ones already shaking settle', async () => {
+    const { w, boss } = await splitFight(7);
+    expect(boss.desperate).toBe(true);
+    const keepSafe = (): void => {
+      if (GameState.tickets < 20) GameState.addTickets(20);
+      if (w.player.state !== 'dead' && w.player.globalPosition.y > w.arena.info.floorY + 4) w.player.respawnAt(floorPoint(w, safeX(w)));
+    };
+    expect(waitFor(() => boss.isWeakOpen(), 3000, keepSafe)).toBeGreaterThanOrEqual(0);
+    // Sproto crossed the side platforms on his way to the head: they are about to drop.
+    boss.platforms[0]!.crumble();
+    boss.platforms[2]!.crumble();
+    expect(boss.platforms[0]!.state).toBe('shaking');
+    expect(landHit(w)).toBe(true);
+    expect(boss.isDefeated).toBe(true);
+    // The win is not banked until the explosions end (about 200 ticks): the roof must hold till then.
+    for (let i = 0; i < 240; i++) {
+      step(1);
+      for (const p of boss.platforms) expect(p.state, `${p.name}, ${i} ticks after the final hit`).toBe('solid');
+    }
+  }, 60_000);
 });
 
 /** One tick of a passive fight: tickets topped up, Sproto kept on the floor away from the boss. */

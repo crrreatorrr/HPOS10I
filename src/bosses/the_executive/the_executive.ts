@@ -542,12 +542,18 @@ export class TheExecutive extends Boss {
       const p = this.player();
       if (p) {
         const standOn = this.isWeakOpen() || this.pose === 'phone' ? this.platforms[1] : null;
+        // The platform he checks his phone on holds for the whole check: a crumble Sproto
+        // started while he was still on his way down is called off (it would drop mid-check).
+        if (standOn?.state === 'shaking') standOn.restore();
         for (const plat of this.platforms) if (plat !== standOn && plat.carries(p)) plat.crumble();
       }
     }
   }
 
   protected override onFinalHit(player: Player): void {
+    // The fight is won: a platform already shaking settles instead of dropping Sproto into the
+    // pit during the explosions (the level only completes after them, and a death there loses the win).
+    for (const p of this.platforms) if (p.state === 'shaking') p.restore();
     tree.timeScale = SLOW_MOTION;
     this.slowFrames = SLOW_FRAMES;
     this.hasTie = false;
