@@ -237,6 +237,9 @@ class SceneRouterImpl {
       });
     };
     if (made instanceof Promise) {
+      // A level still loading (its chunk, then its art): the scene on screen keeps ticking,
+      // and none of that is act time. LevelRoot.ready() starts the clock when the level is in.
+      GameState.timerRunning = false;
       made.then(apply, (err: unknown) => {
         console.error(`[SceneRouter] could not load "${id}"`, err);
         if (id !== MAIN_SCENE) this.changeTo(MAIN_SCENE);

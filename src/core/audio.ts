@@ -158,7 +158,8 @@ class AudioManager {
     if (this.locked && padActivity) this.gamepadUsedWhileLocked(true);
     if (paused !== this.ducked && this.musicBus && this.ctx) {
       this.ducked = paused;
-      this.musicBus.gain.setTargetAtTime(paused ? PAUSED_MUSIC_GAIN : MUSIC_GAIN, this.ctx.currentTime, 0.05);
+      // Muted stays muted: the ducking must not ramp the music back up.
+      this.musicBus.gain.setTargetAtTime(this.muted ? 0 : paused ? PAUSED_MUSIC_GAIN : MUSIC_GAIN, this.ctx.currentTime, 0.05);
     }
   }
 
