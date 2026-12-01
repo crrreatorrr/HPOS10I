@@ -20,6 +20,7 @@ import { ZoneRegistry, ZONES } from '../../src/core/zone_registry';
 import { ACTIONS, PAD_AXES } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
 import { tree } from '../../src/runtime/tree';
+import { crashGuard, type CrashInfo } from '../../src/runtime/crash_guard';
 import { checked } from '../helpers/check';
 
 /** A dummy scene that remembers which id built it. */
@@ -598,6 +599,30 @@ describe('the act clock while a level loads', () => {
     expect(sceneId()).toBe(act1);
     expect(GameState.levelTime).toBe(0);
     expect(GameState.attemptTime).toBe(0);
+  });
+
+  it('a stage that fails to load halts with the "Something broke / RETRY" panel, never the dev menu', async () => {
+    registerDummies();
+    const act1 = ZoneRegistry.getZone(Z1)!.acts[0]!;
+    Scenes.register(act1, () => Promise.reject(new Error('chunk failed')));
+    const halts: CrashInfo[] = [];
+    const off = crashGuard.onHalt((info) => halts.push(info));
+    const errors = console.error;
+    console.error = () => undefined;
+    try {
+      SceneRouter.goTitle();
+      flush();
+      SceneRouter.startZone(Z1, 1);
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      flush();
+      expect(sceneId()).not.toBe(MAIN_SCENE);
+      expect(crashGuard.halted).toBe(true);
+      expect(halts.map((h) => h.source)).toEqual(['load']);
+    } finally {
+      console.error = errors;
+      off();
+      crashGuard.resume();
+    }
   });
 
   it('a respawn that has to load does not add the load to the attempt either', async () => {

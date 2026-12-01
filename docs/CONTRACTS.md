@@ -45,7 +45,9 @@ in your final report.
   (`src/core/physics_constants.json`, reloaded live by the dev server).
 - **Missing pieces never crash.** `assetImage(path)` returns null until an
   image loads or when it doesn't exist: draw the placeholder then. A stage
-  missing from the scene registry falls back to the dev menu.
+  missing from the scene registry falls back to the dev menu (unbuilt stages,
+  dev only); a stage that fails to load (its chunk or level data) halts the
+  game with the "Something broke" panel and RETRY (crash source `load`).
 - **What ships:** `src/` (and `audio/`, `assets/`, `ui/font/src/`,
   `public/`). `tests/`, `tools/`, `qa/` and
   `docs/` never ship (`tools/qa/web_check.mjs` fails the build if they do).
@@ -70,7 +72,8 @@ in your final report.
 - `crashGuard` (`crash_guard.ts`, `tree.crash`): the main loop always
   reschedules; a frame that throws stops its remaining ticks and is counted.
   `CRASH_HALT_FRAMES` failures in a row (or a boot failure) halt the game and
-  show the "Something broke" panel (`crash_panel.ts`). Window `error` /
+  show the "Something broke" panel (`crash_panel.ts`); so does a scene that
+  fails to load (`report(err, 'load')`, RETRY). Window `error` /
   `unhandledrejection` are counted but only extend a streak that a failing
   frame started; browser noise and other origins' scripts are ignored, and
   the events are never `preventDefault`-ed. The guard writes at most

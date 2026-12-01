@@ -125,7 +125,7 @@ crashGuard.onHalt((info) => {
   } catch {
     // Audio may be what broke; the panel matters more.
   }
-  crashPanel.show(info.source === 'boot' ? 'retry' : 'reload');
+  crashPanel.show(info.source === 'boot' ? 'retry' : info.source === 'load' ? 'load' : 'reload');
 });
 
 async function boot(): Promise<void> {

@@ -1,6 +1,6 @@
 // The "Something broke" panel: a small DOM card over the game, shown when the
-// crash guard halts the game (or boot fails). One button: RELOAD (a halted
-// game) or RETRY (boot). Styled like the hub chrome (CSS only, no art).
+// crash guard halts the game (or boot or a stage load fails). One button:
+// RELOAD (a halted game) or RETRY (boot, or a stage that could not load). Styled like the hub chrome (CSS only, no art).
 
 export const CRASH_PANEL_ID = 'crash-panel';
 
@@ -55,7 +55,7 @@ const STYLE = `
 }
 `;
 
-export type CrashPanelKind = 'reload' | 'retry';
+export type CrashPanelKind = 'reload' | 'retry' | 'load';
 
 export class CrashPanel {
   private shown = false;
@@ -86,10 +86,14 @@ export class CrashPanel {
     const detail = doc.createElement('div');
     detail.className = 'detail';
     detail.textContent =
-      kind === 'retry' ? 'HPOS10I could not start. Check your connection and try again.' : 'The game hit an error and paused. Reloading usually fixes it.';
+      kind === 'retry'
+        ? 'HPOS10I could not start. Check your connection and try again.'
+        : kind === 'load'
+          ? 'This stage could not load. Check your connection and try again.'
+          : 'The game hit an error and paused. Reloading usually fixes it.';
     const button = doc.createElement('button');
     button.type = 'button';
-    button.textContent = kind === 'retry' ? 'RETRY' : 'RELOAD';
+    button.textContent = kind === 'reload' ? 'RELOAD' : 'RETRY';
     button.addEventListener('click', () => this.reload());
     card.appendChild(title);
     card.appendChild(detail);

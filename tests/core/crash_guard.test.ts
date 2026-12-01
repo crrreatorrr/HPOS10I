@@ -431,4 +431,20 @@ describe('CrashPanel', () => {
     panel.show('retry');
     expect(doc.body.children[0]!.find('button')!.textContent).toBe('RETRY');
   });
+
+  it('says RETRY, with its own line, for a stage that could not load', () => {
+    const doc = { head: new FakeElement('head'), body: new FakeElement('body'), createElement: (tag: string) => new FakeElement(tag) };
+    const panel = new CrashPanel(doc as unknown as Document, () => undefined);
+    panel.show('load');
+    expect(doc.body.children[0]!.find('button')!.textContent).toBe('RETRY');
+    expect(doc.body.children[0]!.text()).toContain('could not load');
+  });
+
+  it('a load failure halts at once', () => {
+    const guard = new CrashGuard(3, 5, () => undefined, null);
+    const halts: string[] = [];
+    guard.onHalt((info) => halts.push(info.source));
+    expect(guard.report(new Error('chunk'), 'load')).toBe(true);
+    expect(halts).toEqual(['load']);
+  });
 });
