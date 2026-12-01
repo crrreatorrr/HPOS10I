@@ -13,7 +13,8 @@ import { Input } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
 import { tree, VIEW_W } from '../../src/runtime/tree';
 import { Display } from '../../src/ui/display';
-import { CHROME_ID, chromeInset, exitNeedsConfirm, HubChrome, RETURN_LABEL, requestHubExit, type ExitAsker } from '../../src/ui/hub_chrome';
+import { CHROME_ID, chromeInset, chromePlacement, exitNeedsConfirm, HubChrome, RETURN_LABEL, requestHubExit, type ExitAsker } from '../../src/ui/hub_chrome';
+import { HUD_RIGHT_X } from '../../src/ui/hud/hud';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
 import { PAUSE_CENTER, PAUSE_HIT_RADIUS } from '../../src/ui/touch_controls/touch_controls';
@@ -274,5 +275,23 @@ describe('placement', () => {
     Display.setTouch(true);
     chrome.place();
     expect(root.style.right).toBe(`${chromeInset(true) * 2}px`);
+  });
+  it('on a narrow window (300 x 900) it moves above the canvas instead of covering the HUD', () => {
+    Display.setTouch(false);
+    // 300 px wide: the canvas is 300 x 170, centred, with 365 px of page above it.
+    const canvas = { top: 365, right: 300, width: 300 };
+    const scale = 300 / VIEW_W;
+    // The chrome at its 10 px minimum font: about 200 x 17 CSS px.
+    const beside = chromePlacement(canvas, 300, 200, 17, false);
+    expect(beside.above).toBe(true);
+    expect(beside.top + 17).toBeLessThanOrEqual(canvas.top);
+    // Beside the canvas it would have reached left past the HUD's counters and power-ups.
+    expect(VIEW_W - chromeInset(false) - 200 / scale).toBeLessThan(HUD_RIGHT_X);
+    // A wide window keeps it on the canvas, clear of the HUD.
+    const wide = chromePlacement({ top: 0, right: 1272, width: 1272 }, 1272, 220, 20, false);
+    expect(wide.above).toBe(false);
+    expect(VIEW_W - chromeInset(false) - 220 / 3).toBeGreaterThanOrEqual(HUD_RIGHT_X);
+    // No room above (a short, narrow window): it stays on the canvas.
+    expect(chromePlacement({ top: 0, right: 300, width: 300 }, 300, 200, 17, false).above).toBe(false);
   });
 });
