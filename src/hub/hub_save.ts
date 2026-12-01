@@ -13,7 +13,8 @@
 // can be abandoned).
 //
 // An earn key is the attempt's run id (one UUIDv7 per startLevel). It is
-// saved before earnTickets. A failed save does not mint a replacement.
+// saved before earnTickets, only for a clear played in a live hub session
+// (standalone clears pay nothing and are not queued). A failed save does not mint a replacement.
 // Another tab may have written since this one loaded, so every write folds
 // the stored copy in instead of replacing it, and an ack never comes undone.
 
@@ -31,7 +32,7 @@ type Json = Record<string, unknown>;
 export interface EarnRecord {
   amount: number;
   acked: boolean;
-  /** Hub account that earned it; absent for a clear played outside a hub session. */
+  /** Hub account that earned it. Absent only on records from older builds (never resent). */
   owner?: string;
 }
 
@@ -319,8 +320,8 @@ export class HubSave {
   /**
    * Saves {amount, acked: false} for this run id. An existing amount is kept,
    * so a second completion cannot change the body that belongs to the key.
-   * `owner` is the hub account playing (null outside a hub session); only that
-   * account resends it (unackedEarns). False means it is not stored; do not send.
+   * `owner` is the hub account playing; only that account resends it
+   * (unackedEarns). False means it is not stored; do not send.
    */
   commitEarn(runId: string, amount: number, owner: string | null = null): boolean {
     if (runId === '' || amount <= 0) return false;
@@ -370,15 +371,16 @@ export class HubSave {
 
   /**
    * Unacked earns that were actually stored: {runId, amount}. With `account`,
-   * only that account's earns and those made outside a hub session (which go
-   * to the next account that signs in); another account's earns stay for it.
+   * only that account's own earns: another account's stay for it, and a record
+   * with no owner (a standalone clear queued by an older build) is never sent,
+   * since standalone clears pay no hub Tickets. Without `account`: every one (tests).
    */
   unackedEarns(account?: string | null): { runId: string; amount: number }[] {
     const out: { runId: string; amount: number }[] = [];
     for (const [runId, rec] of Object.entries(this.earnMap())) {
       if (!isObj(rec) || rec.acked === true || !this.earnOnDisk(runId)) continue;
       const owner = ownerOf(rec);
-      if (account !== undefined && owner !== undefined && owner !== account) continue;
+      if (account !== undefined && (owner === undefined || owner !== account)) continue;
       const amount = Number(rec.amount ?? 0);
       if (amount > 0) out.push({ runId, amount });
     }

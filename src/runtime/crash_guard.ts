@@ -31,7 +31,8 @@ export const CRASH_LOG_LIMIT = 5;
 /** Distinct errors remembered for dedupe; past this, new ones are only counted. */
 const MAX_SIGNATURES = 100;
 
-export type CrashSource = 'frame' | 'error' | 'unhandledrejection' | 'boot';
+/** `load`: a scene (a stage's chunk or art) failed to load; it halts at once, like boot. */
+export type CrashSource = 'frame' | 'error' | 'unhandledrejection' | 'boot' | 'load';
 
 export interface CrashInfo {
   readonly source: CrashSource;
@@ -189,9 +190,9 @@ export class CrashGuard {
     this.total++;
     if (source === 'frame') this.streakHasFrame = true;
     // Global errors only extend a streak a failing frame started.
-    if (source === 'frame' || source === 'boot' || this.streakHasFrame) this.consecutive++;
+    if (source === 'frame' || source === 'boot' || source === 'load' || this.streakHasFrame) this.consecutive++;
     const { message, stack } = describe(error);
-    const tipping = !this.halted && (source === 'boot' || (this.streakHasFrame && this.consecutive >= this.haltFrames));
+    const tipping = !this.halted && (source === 'boot' || source === 'load' || (this.streakHasFrame && this.consecutive >= this.haltFrames));
     if (tipping) this.halted = true;
     const fresh = this.writeLog(source, `${message}\n${stack}`, error);
     if (fresh && source === 'frame') this.surfaceOnce(error);
@@ -201,6 +202,8 @@ export class CrashGuard {
       this.say(
         source === 'boot'
           ? `[Crash] the game could not start (${this.total} error(s) this session)`
+          : source === 'load'
+          ? `[Crash] a scene could not load (${this.total} error(s) this session)`
           : `[Crash] game halted after ${this.consecutive} failure(s) in a row (${this.total} error(s) this session)`,
       );
       for (const fn of this.haltListeners.slice()) this.safely(fn, info);

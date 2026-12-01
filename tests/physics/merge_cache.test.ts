@@ -1,11 +1,16 @@
 // A rebuild from the same tile data (a respawn) reuses the last merge, and the
-// world then answers exactly as after a fresh merge.
+// world then answers exactly as after a fresh merge. These build the biggest
+// acts' tile layers several times: they check answers, not speed, so they get
+// a long timeout (a loaded machine timed them out at vitest's default 5 s).
 
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { TileLayer, type TilesetData } from '../../src/levels/common/level_nodes';
 import { PhysicsWorld, StaticBody2D } from '../../src/runtime/physics';
 import { Vec2 } from '../../src/runtime/vec2';
+
+/** Correctness tests over the biggest acts: never a speed budget. */
+const SLOW_BUILD_MS = 60_000;
 
 const parsed = new Map<string, unknown>();
 
@@ -63,7 +68,7 @@ describe('merge cache across a respawn', () => {
     expect(probe(world)).toEqual(wantProbe);
     // Nothing answers for the bodies that left.
     expect(world.bodyEdges(bodies(first)[0]!)).toEqual([]);
-  });
+  }, SLOW_BUILD_MS);
 
   it('merges again when the shapes change', () => {
     const world = new PhysicsWorld();
@@ -79,7 +84,7 @@ describe('merge cache across a respawn', () => {
     solid.shapesChanged();
     expect(after).not.toBe(before);
     expect(JSON.stringify(world.bodyEdges(solid))).toBe(before);
-  });
+  }, SLOW_BUILD_MS);
 
   it('merges again when a shape is moved in place', () => {
     const world = new PhysicsWorld();
@@ -97,5 +102,5 @@ describe('merge cache across a respawn', () => {
     solid.shapesChanged();
     expect(moved).not.toBe(before);
     expect(JSON.stringify(world.bodyEdges(solid))).toBe(before);
-  });
+  }, SLOW_BUILD_MS);
 });

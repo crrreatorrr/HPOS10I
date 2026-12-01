@@ -6,7 +6,7 @@
 // floor when the marker sits on the ground line), adds the camera with the
 // Bounds as limits, the HUD and the parallax backdrop, dresses terrain in the
 // art zone and plays the zone music. While playing it kills Sproto when he
-// falls below Bounds; after Player.died it stops the timer, waits about a
+// falls below Bounds (after a boss's final hit, pitRescue puts him back instead); after Player.died it stops the timer, waits about a
 // second and calls SceneRouter.respawn() once. completeLevel() runs the goal
 // sequence: brake, victory pose, tally, then SceneRouter.nextStage(). Every
 // wait counts physics ticks, so pausing pauses them too.
@@ -92,6 +92,12 @@ export class LevelRoot extends Node2D implements Configurable {
 
   player: Player | null = null;
   camera: GameCamera | null = null;
+  /**
+   * Set once the stage is won before its goal sequence starts (a boss arena from the final hit
+   * until the explosions end): a fall below Bounds then puts Sproto back at this spot instead of
+   * killing him, so a pit can no longer void the win. Null: pits kill.
+   */
+  pitRescue: (() => Vec2) | null = null;
   /** Turn off to keep scene changes from running (tests). The signals still fire. */
   useSceneRouter = true;
 
@@ -212,7 +218,10 @@ export class LevelRoot extends Node2D implements Configurable {
       this.finishStep(player);
       return;
     }
-    if (this.hasBounds && player.state !== 'dead' && player.globalPosition.y - player.getRadii().y > this.bounds.bottom) player.kill();
+    if (this.hasBounds && player.state !== 'dead' && player.globalPosition.y - player.getRadii().y > this.bounds.bottom) {
+      if (this.pitRescue) player.respawnAt(this.pitRescue());
+      else player.kill();
+    }
     if (this._phase === 'dying' && this.respawnWait > 0) {
       this.respawnWait -= 1;
       if (this.respawnWait === 0) this.requestRespawn();

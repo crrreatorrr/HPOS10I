@@ -9,13 +9,16 @@
 // banked only when it is cleared.
 //
 // CSS and DOM only (no art). It follows the canvas size and position, and in
-// touch mode it sits left of the touch pause button. A mouse click or tap
+// touch mode it sits left of the touch pause button. When the canvas is so
+// narrow that the bar (its font never goes under 10 px) would reach over the
+// HUD's top rows, it moves into the page above the canvas if there is room. A mouse click or tap
 // never moves keyboard focus off the canvas; Tab can still reach the button.
 
 import { SceneRouter } from '../core/scene_router';
 import { HubClient } from '../hub/hub_client';
 import { VIEW_W } from '../runtime/tree';
 import { Display } from './display';
+import { HUD_RIGHT_X } from './hud/hud';
 import { PAUSE_CENTER, PAUSE_HIT_RADIUS } from './touch_controls/touch_controls';
 
 export const CHROME_ID = 'hub-chrome';
@@ -48,6 +51,30 @@ export function requestHubExit(asker: ExitAsker): 'asked' | 'left' {
 export function chromeInset(touch: boolean): number {
   if (!touch) return CHROME_MARGIN;
   return VIEW_W - (PAUSE_CENTER.x - PAUSE_HIT_RADIUS) + CHROME_MARGIN;
+}
+
+/**
+ * Where the bar goes, in CSS px: on the canvas's top-right corner, or above the canvas when
+ * there it would reach left past the HUD (HUD_RIGHT_X) and the page has room above.
+ * `chromeW` / `chromeH`: the bar's size (0 when unknown: it stays on the canvas).
+ */
+export function chromePlacement(
+  canvas: { top: number; right: number; width: number },
+  viewW: number,
+  chromeW: number,
+  chromeH: number,
+  touch: boolean,
+): { top: number; right: number; above: boolean } {
+  const scale = canvas.width / VIEW_W;
+  const inset = chromeInset(touch);
+  const right = Math.round(viewW - canvas.right + inset * scale);
+  const onCanvas = Math.round(canvas.top + CHROME_MARGIN * scale);
+  const room = (VIEW_W - inset - HUD_RIGHT_X) * scale;
+  const gap = Math.max(4, Math.round(CHROME_MARGIN * scale));
+  if (chromeW > room && chromeH > 0 && canvas.top >= chromeH + 2 * gap) {
+    return { top: Math.round(canvas.top - chromeH - gap), right, above: true };
+  }
+  return { top: onCanvas, right, above: false };
 }
 
 const STYLE = `
@@ -148,7 +175,11 @@ export class HubChrome {
     this.root.appendChild(this.button);
     doc.body.appendChild(this.root);
 
-    HubClient.stateChanged.connect(() => this.render());
+    HubClient.stateChanged.connect(() => {
+      this.render();
+      // The balance text changes the bar's width, which can change where it fits.
+      this.place();
+    });
     Display.touchModeChanged.connect(() => this.place());
     this.render();
     this.place();
@@ -175,8 +206,12 @@ export class HubChrome {
     if (!(r.width > 0)) return;
     const scale = r.width / VIEW_W;
     const viewW = this.doc.documentElement.clientWidth || r.right;
-    this.root.style.top = `${Math.round(r.top + CHROME_MARGIN * scale)}px`;
-    this.root.style.right = `${Math.round(viewW - r.right + chromeInset(Display.isTouch) * scale)}px`;
+    // Font first: the placement depends on the bar's size at that font.
     this.root.style.fontSize = `${Math.max(10, Math.round(5 * scale))}px`;
+    const size = this.root as { offsetWidth?: number; offsetHeight?: number };
+    const at = chromePlacement(r, viewW, size.offsetWidth ?? 0, size.offsetHeight ?? 0, Display.isTouch);
+    this.root.style.top = `${at.top}px`;
+    this.root.style.right = `${at.right}px`;
+    this.root.dataset.place = at.above ? 'above' : 'canvas';
   }
 }

@@ -1,9 +1,17 @@
 // Image loading. Everything is fetched once and cached; `image()` returns
 // null until it has loaded (callers draw a placeholder meanwhile), and the
 // boot screen awaits `preload()` for what must be ready on the first frame.
+// A load that fails (a dropped connection, a server error) is not cached:
+// loadImage() tries again at once, and image() (called every frame by draws)
+// tries again after IMAGE_RETRY_MS.
+
+/** How long a draw waits after a failed load before fetching that image again. */
+export const IMAGE_RETRY_MS = 5000;
 
 const images = new Map<string, HTMLImageElement | null>();
 const pending = new Map<string, Promise<HTMLImageElement | null>>();
+/** When each URL last failed (Date.now()), for image()'s retry delay. */
+const failedAt = new Map<string, number>();
 
 export function loadImage(url: string): Promise<HTMLImageElement | null> {
   const known = pending.get(url);
@@ -19,10 +27,13 @@ export function loadImage(url: string): Promise<HTMLImageElement | null> {
     img.decoding = 'async';
     img.onload = () => {
       images.set(url, img);
+      failedAt.delete(url);
       resolve(img);
     };
     img.onerror = () => {
-      images.set(url, null);
+      // Not cached: the next loadImage, or a draw after IMAGE_RETRY_MS, fetches it again.
+      pending.delete(url);
+      failedAt.set(url, Date.now());
       resolve(null);
     };
     img.src = url;
@@ -34,7 +45,10 @@ export function loadImage(url: string): Promise<HTMLImageElement | null> {
 export function image(url: string | null | undefined): HTMLImageElement | null {
   if (!url) return null;
   const img = images.get(url);
-  if (img === undefined) void loadImage(url);
+  if (img === undefined && !pending.has(url)) {
+    const failed = failedAt.get(url);
+    if (failed === undefined || Date.now() - failed >= IMAGE_RETRY_MS) void loadImage(url);
+  }
   return img ?? null;
 }
 

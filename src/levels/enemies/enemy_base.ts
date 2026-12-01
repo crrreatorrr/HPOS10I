@@ -15,6 +15,8 @@
 // enemyPhysics(), draw in draw(), and override as needed: isOpenTo(player),
 // isHarmful(player), onHit(player), pop(). Helpers: gravityStep(),
 // floorBelow(), wallAhead(), nearestPlayer(). The origin is the enemy's feet.
+// An enemy that falls past the level's Bounds (no floor below) is freed
+// quietly by gravityStep(), with no score.
 
 import { Audio } from '../../core/audio';
 import { Difficulty } from '../../core/difficulty';
@@ -38,6 +40,10 @@ export class Enemy extends PlayerArea implements Configurable {
   static readonly GRAVITY = 0.21875;
   static readonly MAX_FALL = 16.0;
   static readonly BOUNCE_META = 'enemy_bounce_frame';
+  /** How far below the level's Bounds a falling enemy is freed. */
+  static readonly FALL_MARGIN = 64;
+  /** Without a level (or Bounds): freed below this y anyway. */
+  static readonly FALL_LIMIT_Y = 100_000;
 
   readonly destroyed = new Signal();
   /** Emitted with every attack telegraph (the sound plays at the same time). */
@@ -185,6 +191,24 @@ export class Enemy extends PlayerArea implements Configurable {
     }
     this.globalPosition = this.globalPosition.withY(this.globalPosition.y + this.fallSpeed);
     this.grounded = false;
+    if (this.globalPosition.y > this.fallLimit()) this.removeFallen();
+  }
+
+  /** Below this y an airborne enemy has left the level: the level's Bounds bottom plus a margin. */
+  private fallLimit(): number {
+    const root = this.levelRoot() as { getBounds?: () => Rect2 } | null;
+    const bottom = root?.getBounds ? root.getBounds().bottom : Infinity;
+    return Math.min(bottom, Enemy.FALL_LIMIT_Y) + Enemy.FALL_MARGIN;
+  }
+
+  /** Fell out of the level (no floor below): freed quietly, no score and no defeat. */
+  private removeFallen(): void {
+    if (!this.alive) return;
+    this.alive = false;
+    this.monitoring = false;
+    this.monitorable = false;
+    this.hide();
+    this.queueFree();
   }
 
   /** The floor y under local x offset (searching `up` px above to `down` below the feet), or Infinity. */

@@ -1,8 +1,11 @@
-// Moves between title, zone select, acts and boss arenas. Missing scenes fall
-// back to the dev menu so nothing hard-crashes. Only the first scene change
+// Moves between title, zone select, acts and boss arenas. Scenes missing from
+// the registry fall back to the dev menu so nothing hard-crashes; a scene that
+// fails to load (a stage chunk after a deploy, a dropped connection) halts the
+// game with the "Something broke / RETRY" panel instead. Only the first scene change
 // requested in a frame takes effect, so a goal and a death landing on the same
 // frame can't both fire.
 
+import { crashGuard } from '../runtime/crash_guard';
 import { Signal } from '../runtime/signal';
 import { tree } from '../runtime/tree';
 import { Audio } from './audio';
@@ -161,7 +164,10 @@ class SceneRouterImpl {
   private doStartZone(zoneId: string, stage: number): void {
     const wait = this.beforeStage?.() ?? null;
     if (wait) {
-      // The current scene keeps running meanwhile; a newer scene change cancels this one.
+      // A menu keeps running meanwhile. An act or arena (RESTART ACT, RETRY, the next stage)
+      // stands still, so the attempt being left can't be played on; changeTo unpauses.
+      // A newer scene change cancels this one.
+      if (this.inGameplay()) tree.paused = true;
       const token = ++this.loadToken;
       void wait.then(() => {
         if (token === this.loadToken) this.startZoneNow(zoneId, stage);
@@ -241,8 +247,10 @@ class SceneRouterImpl {
       // and none of that is act time. LevelRoot.ready() starts the clock when the level is in.
       GameState.timerRunning = false;
       made.then(apply, (err: unknown) => {
+        if (token !== this.loadToken) return;
         console.error(`[SceneRouter] could not load "${id}"`, err);
-        if (id !== MAIN_SCENE) this.changeTo(MAIN_SCENE);
+        // Players never see the dev menu: the crash panel offers RETRY (a reload).
+        crashGuard.report(err, 'load');
       });
     } else {
       apply(made);

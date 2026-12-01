@@ -38,6 +38,8 @@ export const DESKTOP_LIVES_POSITION = new Vec2(6, 216);
 /** Power-up row: right of the counters, under the sound hint band. */
 export const POWER_UPS_POSITION = new Vec2(142, 18);
 const POWER_UP_STEP = 30;
+/** Right edge of the HUD's top rows (counters, then up to three power-ups): overlays keep right of it. */
+export const HUD_RIGHT_X = POWER_UPS_POSITION.x + 3 * POWER_UP_STEP;
 /** The teaching prompt's line. */
 export const PROMPT_Y = 196;
 /** The TIME counter flashes for the last minute before time over. */

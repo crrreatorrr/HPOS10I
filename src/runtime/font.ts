@@ -29,6 +29,10 @@ interface Glyph {
 
 export type HAlign = 'left' | 'center' | 'right';
 
+/** Tries per font page at boot, FONT_RETRY_MS apart (growing), before boot fails. */
+export const FONT_LOAD_TRIES = 3;
+export const FONT_RETRY_MS = 500;
+
 export class BitmapFont {
   readonly lineHeight: number;
   readonly base: number;
@@ -68,8 +72,21 @@ export class BitmapFont {
     this.base = base;
   }
 
+  /**
+   * Loads the glyph page, trying again after a failure (FONT_LOAD_TRIES in all). Throws when it
+   * never loads in a browser: without a page no text is drawn, so boot fails with RETRY instead.
+   */
   async load(): Promise<void> {
-    this.page = await loadImage(this.url);
+    for (let i = 0; i < FONT_LOAD_TRIES && !this.page; i++) {
+      if (i > 0) await new Promise((r) => setTimeout(r, FONT_RETRY_MS * i));
+      this.page = await loadImage(this.url);
+    }
+    if (!this.page && typeof Image !== 'undefined') throw new Error(`font page ${this.url} could not load`);
+  }
+
+  /** True once the glyph page is in (text can be drawn). */
+  isLoaded(): boolean {
+    return this.page !== null;
   }
 
   private glyph(code: number): Glyph | undefined {

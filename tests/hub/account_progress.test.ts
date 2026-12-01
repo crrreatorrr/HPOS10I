@@ -13,6 +13,7 @@ import { GAME_ID, HubClient } from '../../src/hub/hub_client';
 import { HubSave } from '../../src/hub/hub_save';
 import { emptyProgress, mergeProgress, normalizeProgress, type Progress } from '../../src/hub/progress';
 import { memoryStore, SAVE_KEYS, Storage, type KeyValue } from '../../src/hub/storage';
+import { isActUnlocked, ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
 const ZONE_A = 'z1_retro_rush_hills';
 const ZONE_B = 'z2_wizard_academy';
@@ -328,6 +329,25 @@ describe('HubClient and progress owners', () => {
     expect(stored(store, SAVE_KEYS.progress)).toMatchObject({ cleared: [`${ZONE_A}:1`] });
     expect(store.getItem(accountKey('local-guest'))).toBeNull();
     expect(hub.writes()).toBe(0);
+  });
+
+  it('the zone select reads the account\'s progress when it arrives late from the cloud', async () => {
+    const hub = fakeHub();
+    Storage.use(memoryStore());
+    await hub.as('alice').writeSave!({ ...emptyProgress(), cleared: [`${ZONE_A}:1`], best_times: { [`${ZONE_A}:1`]: 42 } });
+    const { sdk, resolve } = clientSdk(hub, 'alice', true);
+    const done = HubClient.init({ sdk, hubUrl: '/hub/', visitStarting: true });
+    const menu = new ZoneSelect();
+    const act2 = menu.tickets.findIndex((t) => t.zone.id === ZONE_A && t.act === 2 && !t.boss);
+    (menu as unknown as { index: number }).index = act2;
+    expect(isActUnlocked(ZONE_A, 2)).toBe(false);
+    await resolve({ playerId: 'alice', relics: [], effects: {} });
+    await done;
+    await HubClient.save.flush();
+    expect(isActUnlocked(ZONE_A, 2)).toBe(true);
+    // The press reads these every frame (no cached copy): the late progress shows at once.
+    expect(HubClient.bestTime(ZONE_A, 1)).toBe(42);
+    expect(menu.selected().act).toBe(2);
   });
 
   it('a failed init gives the held progress to the device', async () => {

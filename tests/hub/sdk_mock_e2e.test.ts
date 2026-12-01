@@ -85,26 +85,67 @@ describe('hub client against the SDK mock server', () => {
     clearAct('z1_retro_rush_hills', 1, 5, 60);
     await flush();
     expect(HubClient.balanceKnown).toBe(false);
-    // The earn stays saved (unacked) for the next session, with its key.
-    expect(HubClient.save.unackedEarns().length).toBe(1);
+    // Standalone clears pay no hub Tickets: nothing is queued for a later session.
+    expect(HubClient.save.unackedEarns()).toEqual([]);
+    expect(HubClient.lastBanked).toBeNull();
   });
 
-  it('resends an earn saved before a lost answer, with the same key, after the next init', async () => {
+  it('resends an in-session earn whose answer was lost, with the same key, after the next init', async () => {
     const token = await mintMockTicket({ game: 'hpos10i', playerId: 'player-2', ranked: false });
     const hash = { value: `#t=${token}` };
     const local = memoryKeyValue();
     const session = memoryKeyValue();
-    // First visit: no session yet (no ticket), so the clear is saved but not paid.
-    await HubClient.init({ sdk: makeSdk({ value: '' }, local, memoryKeyValue()), hubUrl: '/hub/' });
+    // First visit: the earn is sent in the session but its answer never comes back.
+    const lossy = makeSdk(hash, local, session);
+    const sent: string[] = [];
+    lossy.earnTickets = ((_a: number, _r: string, key: string) => {
+      sent.push(key);
+      return new Promise(() => undefined);
+    }) as typeof lossy.earnTickets;
+    await HubClient.init({ sdk: lossy, hubUrl: '/hub/' });
     clearAct('z2_wizard_academy', 1, 19, 140);
     await flush();
     const pending = HubClient.save.unackedEarns();
-    expect(pending.length).toBe(1);
-    // Next visit through the portal: the saved earn goes out with its original run id.
+    expect(pending.map((p) => p.runId)).toEqual(sent);
+    // The tab is reloaded: the saved earn goes out with its original run id.
     HubClient.shutdown();
     await HubClient.init({ sdk: makeSdk(hash, local, session), hubUrl: '/hub/' });
     await flush();
     expect(HubClient.ticketBalance).toBe(19);
+    expect(HubClient.save.unackedEarns()).toEqual([]);
+  });
+
+  it('a clear made while the visit is still starting pays once its init answers with a session', async () => {
+    const token = await mintMockTicket({ game: 'hpos10i', playerId: 'player-held', ranked: false });
+    const sdk = makeSdk({ value: `#t=${token}` });
+    const init = sdk.init.bind(sdk);
+    let answer: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (answer = r));
+    sdk.init = (async (game: Parameters<typeof sdk.init>[0]) => {
+      await gate;
+      return init(game);
+    }) as typeof sdk.init;
+    const done = HubClient.init({ sdk, hubUrl: '/hub/', visitStarting: true });
+    expect(HubClient.reach).toBe('pending');
+    clearAct('z1_retro_rush_hills', 2, 8, 70);
+    await flush();
+    expect(HubClient.save.unackedEarns()).toEqual([]);
+    answer();
+    await done;
+    await flush();
+    expect(HubClient.ticketBalance).toBe(8);
+  });
+
+  it('a clear made while the visit is starting pays nothing when init fails', async () => {
+    const sdk = makeSdk({ value: '' });
+    let fail: (e: Error) => void = () => undefined;
+    sdk.init = (() => new Promise((_, reject) => (fail = reject))) as typeof sdk.init;
+    const done = HubClient.init({ sdk, hubUrl: '/hub/', visitStarting: true });
+    clearAct('z1_retro_rush_hills', 2, 8, 70);
+    fail(new Error('offline'));
+    await done;
+    await flush();
+    expect(HubClient.reach).toBe('offline');
     expect(HubClient.save.unackedEarns()).toEqual([]);
   });
 });
@@ -133,18 +174,18 @@ describe('the per-act earn maximum', () => {
     SceneRouter.freeScene = '';
     GameState.startLevel('z1_retro_rush_hills', 1);
     const runId = HubClient.save.currentRunId();
-    expect(HubClient.save.commitEarn(runId, 137)).toBe(true);
+    expect(HubClient.save.commitEarn(runId, 137, 'player-old')).toBe(true);
     HubClient.shutdown();
     await HubClient.init({ sdk: makeSdk({ value: `#t=${first}` }), hubUrl: '/hub/' });
     await flush();
     expect(HubClient.ticketBalance).toBe(20);
-    expect(HubClient.save.earnRecord(runId)).toEqual({ amount: 20, acked: true });
+    expect(HubClient.save.earnRecord(runId)).toEqual({ amount: 20, acked: true, owner: 'player-old' });
   });
 
   it('a refused over-cap earn is retried capped, and final errors are dropped', async () => {
     const calls: { amount: number; key: string }[] = [];
     const sdk = {
-      init: async () => ({ ranked: false, relics: [], effects: {}, ticketsCapLeft: 1000 }),
+      init: async () => ({ ranked: false, relics: [], effects: {}, ticketsCapLeft: 1000, playerId: 'p' }),
       getSession: () => ({ token: 't', playerId: 'p', game: 'hpos10i', ranked: false, expiresAt: 0 }),
       reportEvent: async () => ({}),
       submitScore: async () => undefined,
@@ -162,7 +203,7 @@ describe('the per-act earn maximum', () => {
     SceneRouter.freeScene = '';
     GameState.startLevel('z1_retro_rush_hills', 1);
     const runId = HubClient.save.currentRunId();
-    HubClient.save.commitEarn(runId, 50);
+    HubClient.save.commitEarn(runId, 50, 'p');
     HubClient.shutdown();
     await HubClient.init({ sdk, hubUrl: '/hub/' });
     await flush();
@@ -215,14 +256,25 @@ describe('pending earns belong to the account that earned them', () => {
     expect(HubClient.save.unackedEarns()).toEqual([]);
   });
 
-  it('still banks a standalone clear on the next account that signs in', async () => {
+  it('never banks a standalone clear on a later account, including one queued by an older build', async () => {
     await HubClient.init({ sdk: makeSdk({ value: '' }), hubUrl: '/hub/' });
     clearAct('z1_retro_rush_hills', 1, 6, 60);
     await flush();
+    // An older build queued standalone clears with no owner.
+    GameState.startLevel('z1_retro_rush_hills', 2);
+    expect(HubClient.save.commitEarn(HubClient.save.currentRunId(), 9)).toBe(true);
     HubClient.shutdown();
     const token = await mintMockTicket({ game: 'hpos10i', playerId: 'player-c', ranked: false });
-    await HubClient.init({ sdk: makeSdk({ value: `#t=${token}` }), hubUrl: '/hub/' });
+    const sdk = makeSdk({ value: `#t=${token}` });
+    const sent: string[] = [];
+    const earn = sdk.earnTickets.bind(sdk);
+    sdk.earnTickets = ((amount: number, reason: string, key: string) => {
+      sent.push(key);
+      return earn(amount, reason, key);
+    }) as typeof sdk.earnTickets;
+    await HubClient.init({ sdk, hubUrl: '/hub/' });
     await flush();
-    expect(HubClient.ticketBalance).toBe(6);
+    expect(sent).toEqual([]);
+    expect(HubClient.ticketBalance).toBe(0);
   });
 });

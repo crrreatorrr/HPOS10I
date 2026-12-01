@@ -80,13 +80,13 @@ async function reply(call: Call, ok: boolean, payload: Record<string, unknown>):
 }
 
 /** Starts the client on a new SDK double and answers its init. */
-async function boot(sessionOn = true): Promise<FakeSdk> {
+async function boot(sessionOn = true, playerId: string | null = 'player'): Promise<FakeSdk> {
   HubClient.shutdown();
   const sdk = new FakeSdk();
   sdk.sessionOn = sessionOn;
   const done = HubClient.init({ sdk, hubUrl: '/hub/' });
   const init = sdk.of('init')[0]!;
-  init.resolve({ effects: {}, ticketsCapLeft: 40 });
+  init.resolve({ effects: {}, ticketsCapLeft: 40, ...(playerId ? { playerId } : {}) });
   await done;
   await settle();
   return sdk;
@@ -96,7 +96,7 @@ async function boot(sessionOn = true): Promise<FakeSdk> {
 async function reinit(sdk: FakeSdk): Promise<void> {
   const done = HubClient.init({ sdk, hubUrl: '/hub/' });
   const inits = sdk.of('init');
-  inits[inits.length - 1]!.resolve({ effects: {}, ticketsCapLeft: 40 });
+  inits[inits.length - 1]!.resolve({ effects: {}, ticketsCapLeft: 40, playerId: 'player' });
   await done;
   await settle();
 }
@@ -275,11 +275,11 @@ describe('hub earns', () => {
       const idA = tabA.currentRunId();
       const idB = tabB.currentRunId();
       if (aFirst) {
-        c.true(tabA.commitEarn(idA, 11), 'tab A commitEarn');
-        c.true(tabB.commitEarn(idB, 19), 'tab B commitEarn');
+        c.true(tabA.commitEarn(idA, 11, 'player'), 'tab A commitEarn');
+        c.true(tabB.commitEarn(idB, 19, 'player'), 'tab B commitEarn');
       } else {
-        c.true(tabB.commitEarn(idB, 19), 'tab B commitEarn');
-        c.true(tabA.commitEarn(idA, 11), 'tab A commitEarn');
+        c.true(tabB.commitEarn(idB, 19, 'player'), 'tab B commitEarn');
+        c.true(tabA.commitEarn(idA, 11, 'player'), 'tab A commitEarn');
       }
       c.eq(Number(earnRow(idA).amount), 11, `${order}: tab A's earn key kept with its amount`);
       c.eq(Number(earnRow(idB).amount), 19, `${order}: tab B's earn key kept with its amount`);
@@ -320,14 +320,14 @@ describe('hub earns', () => {
     tabB.loadAll();
     c.true(tabA.beginAttempt(ZONE_A, 1), 'tab A attempt');
     const earnId = tabA.currentRunId();
-    c.true(tabA.commitEarn(earnId, 15), 'tab A earn');
+    c.true(tabA.commitEarn(earnId, 15, 'player'), 'tab A earn');
     tabB.loadAll();
     tabA.ackEarn(earnId);
     c.true(earnRow(earnId).acked === true, 'the ack reached the save before the stale write');
     // B last read the earn before the ack.
     c.true(tabB.beginAttempt(ZONE_B, 2), 'stale tab attempt');
     const staleId = tabB.currentRunId();
-    c.true(tabB.commitEarn(staleId, 8), 'stale tab earn');
+    c.true(tabB.commitEarn(staleId, 8, 'player'), 'stale tab earn');
     c.true(earnRow(earnId).acked === true, 'the stale write cleared an earn ack');
     c.eq(Number(earnRow(earnId).amount), 15, 'the stale write changed the acked earn amount');
     c.eq(Number(earnRow(staleId).amount), 8, "the stale tab's own earn key was kept");
@@ -353,12 +353,12 @@ describe('hub earns', () => {
     tabB.loadAll();
     tabA.beginAttempt(ZONE_A, 1);
     const earnId = tabA.currentRunId();
-    tabA.commitEarn(earnId, 15);
+    tabA.commitEarn(earnId, 15, 'player');
     tabB.loadAll();
     tabA.ackEarn(earnId);
     tabB.beginAttempt(ZONE_B, 2);
     const staleId = tabB.currentRunId();
-    tabB.commitEarn(staleId, 8);
+    tabB.commitEarn(staleId, 8, 'player');
     const sdk = await boot();
     const sent = sdk.earns();
     c.eq(sent.filter((r) => r.key === earnId).length, 0, `acked earn was sent again (${sdk.ledger()})`);
@@ -609,14 +609,14 @@ describe('hub reports', () => {
     expect(sdk.calls.filter((k) => k.method !== 'init' && k.method !== 'getTicketBalance')).toEqual([]);
   });
 
-  it('offline: no SDK, nothing sent, and the earn waits for the next session', async () => {
+  it('offline: no SDK, nothing sent, and the clear never pays later either (standalone pays no Tickets)', async () => {
     const c = new Checks();
     await HubClient.init({ sdk: null, hubUrl: '/hub/' });
     c.eq(HubClient.reach, 'offline', 'offline without an SDK');
-    const key = playAttempt(ZONE_A, 1, 4);
-    c.eq(pendingEarnKeys().join(), key, 'kept as a pending earn');
+    playAttempt(ZONE_A, 1, 4);
+    c.eq(pendingEarnKeys().join(), '', 'nothing queued for a later session');
     const sdk = await boot();
-    c.eq(sdk.earns()[0]?.key, key, 'sent after the first successful init');
+    c.eq(sdk.earns().length, 0, `nothing sent at the next session (${sdk.ledger()})`);
     c.done();
   });
 });
@@ -731,7 +731,7 @@ describe('progress save (v2: emeralds, ranks)', () => {
   });
 
   it('a reload keeps the emeralds: they are saved when won and loaded at boot', async () => {
-    await boot();
+    await boot(true, null);
     playAttempt(ZONE_A, 1, 5);
     playAttempt(ZONE_B, 2, 5);
     expect(GameState.emeraldCount()).toBe(2);
@@ -741,7 +741,7 @@ describe('progress save (v2: emeralds, ranks)', () => {
     GameState.resetGame();
     GameState.clearEmeralds();
     expect(GameState.emeraldCount()).toBe(0);
-    await boot();
+    await boot(true, null);
     expect(GameState.emeraldCount()).toBe(2);
     expect(GameState.hasEmerald(ZONE_A, 1)).toBe(true);
     expect(GameState.hasEmerald(ZONE_B, 2)).toBe(true);
@@ -751,7 +751,7 @@ describe('progress save (v2: emeralds, ranks)', () => {
   });
 
   it('a new run (game over -> resetGame) keeps the saved emeralds, like cleared acts', async () => {
-    await boot();
+    await boot(true, null);
     playAttempt(ZONE_A, 1, 5);
     GameState.resetGame();
     expect(GameState.hasEmerald(ZONE_A, 1)).toBe(true);
@@ -872,7 +872,7 @@ describe('hub earn answers (ticket QA)', () => {
     c.done();
   });
 
-  it("the SDK's no-session no-op answer is not a credit: the earn stays pending and no 0 balance is shown", async () => {
+  it("a clear after the SDK session ended (an Exit to Hub that never left) is standalone: nothing is sent or queued", async () => {
     const c = new Checks();
     // A live visit whose session then ends inside the SDK (an Exit to Hub that never left the
     // page): the SDK answers earnTickets with {balance: 0, capped: false} and sends nothing.
@@ -880,10 +880,10 @@ describe('hub earn answers (ticket QA)', () => {
     c.true(HubClient.inSession, 'in session');
     sdk.sessionOn = false;
     const key = playAttempt(ZONE_A, 2, 5);
-    for (const e of sdk.earns()) await reply(e.call, true, { balance: 0, capped: false });
-    c.true(earnRow(key).acked !== true, 'not acked: nothing reached the server');
-    c.eq(pendingEarnKeys().join(), key, 'still pending for the next session');
-    c.true(HubClient.lastBanked?.acked !== true, 'the tally does not claim a credit');
+    c.eq(sdk.earns().length, 0, `no earn sent without a live session (${sdk.ledger()})`);
+    c.true(earnRow(key).amount === undefined, 'nothing saved to pay later');
+    c.eq(pendingEarnKeys().join(), '', 'nothing pending');
+    c.true(HubClient.lastBanked === null, 'the tally shows no Ticket line');
     c.done();
   });
 
@@ -907,10 +907,9 @@ describe('hub earn answers (ticket QA)', () => {
       await done;
       await settle();
       c.eq(HubClient.reach, 'offline', 'offline after the failed init');
-      const key = playAttempt(ZONE_A, 2, 5);
-      for (const e of sdk.earns()) await reply(e.call, true, { balance: 0, capped: false });
-      c.true(earnRow(key).acked !== true, 'not acked');
-      c.eq(pendingEarnKeys().join(), key, 'still pending');
+      playAttempt(ZONE_A, 2, 5);
+      c.eq(sdk.earns().length, 0, 'nothing sent');
+      c.eq(pendingEarnKeys().join(), '', 'nothing queued');
       c.true(!HubClient.inSession, 'not shown as in session');
       c.eq(HubClient.ticketText(), '--', 'the chip shows -- rather than a 0 balance');
     } finally {
@@ -918,5 +917,61 @@ describe('hub earn answers (ticket QA)', () => {
       else delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
     }
     c.done();
+  });
+});
+
+describe('a hub visit whose init times out (SDK 0.12.0 requestTimeoutMs)', () => {
+  afterEach(() => {
+    HubClient.shutdown();
+  });
+
+  it('plays standalone: progress goes to this browser, a held clear pays nothing, a boss stays cleared', async () => {
+    HubClient.shutdown();
+    const sdk = new FakeSdk();
+    const done = HubClient.init({ sdk, hubUrl: '/hub/', visitStarting: true });
+    expect(HubClient.save.owner().kind).toBe('pending');
+    // Zone 1's boss arena beaten while the init hangs.
+    const boss = ZoneRegistry.getZone(ZONE_A)!.acts.length + 1;
+    playAttempt(ZONE_A, boss, 6);
+    expect(sdk.earns().length).toBe(0);
+    // The SDK gives up on the hung server.
+    sdk.of('init')[0]!.reject(Object.assign(new Error('request timed out'), { code: 'timeout', retryable: true }));
+    await done;
+    await settle();
+    expect(HubClient.reach).toBe('offline');
+    expect(HubClient.save.owner().kind).toBe('device');
+    // Durable: a reload (a fresh save on the same storage) still has the boss cleared.
+    const reopened = new HubSave();
+    reopened.loadAll();
+    expect(reopened.isCleared(ZONE_A, boss)).toBe(true);
+    expect(sdk.earns().length).toBe(0);
+    expect(pendingEarnKeys()).toEqual([]);
+  });
+
+  it("an SDK 0.12.0 no-session earn answer ({ok: false, reason: 'no_session'}) is never a credit", async () => {
+    const sdk = await boot();
+    const key = playAttempt(ZONE_A, 1, 5);
+    const e = sdk.earns().find((x) => x.key === key)!;
+    await reply(e.call, true, { ok: false, reason: 'no_session', balance: 0, capped: false });
+    expect(earnRow(key).acked).not.toBe(true);
+    expect(HubClient.lastBanked?.acked).not.toBe(true);
+    expect(HubClient.balanceKnown).toBe(false);
+  });
+});
+
+describe('the tally Ticket limit line', () => {
+  it("an older earn's cap refusal never marks this clear's earn, and an act start clears the flag", async () => {
+    const sdk = await boot();
+    const first = playAttempt(ZONE_A, 1, 5);
+    const second = playAttempt(ZONE_A, 2, 7);
+    const byKey = new Map(sdk.earns().map((e) => [e.key, e]));
+    await reply(byKey.get(first)!.call, false, { code: 'daily_cap', message: 'cap' });
+    expect(HubClient.earnCapped).toBe(true);
+    expect(HubClient.lastBanked?.runId).toBe(second);
+    expect(HubClient.lastBanked?.capped).not.toBe(true);
+    GameState.startLevel(ZONE_A, 1);
+    expect(HubClient.earnCapped).toBe(false);
+    await reply(byKey.get(second)!.call, false, { code: 'session_cap', message: 'cap' });
+    expect(HubClient.lastBanked?.capped).toBe(true);
   });
 });

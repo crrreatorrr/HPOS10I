@@ -45,7 +45,9 @@ in your final report.
   (`src/core/physics_constants.json`, reloaded live by the dev server).
 - **Missing pieces never crash.** `assetImage(path)` returns null until an
   image loads or when it doesn't exist: draw the placeholder then. A stage
-  missing from the scene registry falls back to the dev menu.
+  missing from the scene registry falls back to the dev menu (unbuilt stages,
+  dev only); a stage that fails to load (its chunk or level data) halts the
+  game with the "Something broke" panel and RETRY (crash source `load`).
 - **What ships:** `src/` (and `audio/`, `assets/`, `ui/font/src/`,
   `public/`). `tests/`, `tools/`, `qa/` and
   `docs/` never ship (`tools/qa/web_check.mjs` fails the build if they do).
@@ -70,7 +72,8 @@ in your final report.
 - `crashGuard` (`crash_guard.ts`, `tree.crash`): the main loop always
   reschedules; a frame that throws stops its remaining ticks and is counted.
   `CRASH_HALT_FRAMES` failures in a row (or a boot failure) halt the game and
-  show the "Something broke" panel (`crash_panel.ts`). Window `error` /
+  show the "Something broke" panel (`crash_panel.ts`); so does a scene that
+  fails to load (`report(err, 'load')`, RETRY). Window `error` /
   `unhandledrejection` are counted but only extend a streak that a failing
   frame started; browser noise and other origins' scripts are ignored, and
   the events are never `preventDefault`-ed. The guard writes at most
@@ -366,7 +369,7 @@ Web Audio, unlocked by the first key press, click or tap. Only `menu_move` and
 | Feedback (`feedback.ts`) | N twice, or SEND FEEDBACK in the pause menu, opens the hub SDK's feedback window (a DOM overlay; `installFeedback`, hub repo `docs/feedback.md`). `Feedback.install(canvas)` runs at boot before any other key listener, so the game never sees N or the keys typed in the window. The screenshot is the whole page: `#game` (which draws the menus, HUD and pause menu) with the page's HTML, the hub chrome bar, drawn over it (SDK 0.7.2). While it is open `tree.suspended` freezes everything and closing restores the exact state. Sends the scene id, mode, player position and state, level time, build id, crash-guard errors and breadcrumbs (act start, checkpoint, death, act clear, boss start/phase/defeat, scene changes). Signed-in hub players only; standalone shows a one-line toast |
 | Hub chrome (`hub_chrome.ts`) | DOM bar over the canvas's top-right on every screen: hub Ticket balance (`HubClient.ticketText()`, `--` with no session; display only) and RETURN TO HUB (straight away from menus, asks through the pause menu mid-run) |
 | Touch controls | Global overlay in touch mode; presses the normal actions |
-| Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); "+N Tickets sent to the hub" with a hub session ("+N Tickets saved for the hub" standalone, where the earn waits in the save), or "Hub Ticket limit reached" when the hub refused the earn for a cap |
+| Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); "+N Tickets sent to the hub" when this clear banked in a live hub session, or "Hub Ticket limit reached" when the hub refused this clear's earn for a cap (`HubClient.lastBanked.capped`); a standalone clear banks nothing and shows no Ticket line |
 | Game over | RETRY STAGE (default: a fresh game at the act or boss arena where the last life went), MAIN MENU, HUB, CONTROLS and FULL SCREEN; one continue prompt in sandbox scenes |
 | Ending | The credits roll, with the saved best rank of all eight acts |
 | Dev menu (`main`), sound hint, rotate hint | The sound hint (gamepad while audio is locked) shows once per screen, on the first press there, for 4 s. |
@@ -375,13 +378,29 @@ Web Audio, unlocked by the first key press, click or tap. Only `menu_move` and
 
 `HubClient` on the vendored `@metaverse/hub-sdk` (`vendor/hub-sdk`):
 - `init()` at boot redeems `#t=` (or the tab's saved session) and reads
-  Relics, Ranked and the loadout. Relic ids SDK 0.9.0 does not type
+  Relics, Ranked and the loadout. Relic ids the SDK does not type
   (`otherRelics`) pass through into `HubClient.relics`; without a server key or network the game
   plays standalone (`reach = 'offline'`).
 - Every fresh act start mints a run id (UUIDv7, saved first); every clear
-  banks the act's tickets with `earnTickets(n, 'level_end', runId)`, so a
-  retry, a reload or a second tab never pays twice. Unacked earns are resent
-  after the next successful init. Caps, key mismatches and bad requests are final.
+  played in a live hub session banks the act's tickets with
+  `earnTickets(n, 'level_end', runId)`, so a retry, a reload or a second tab
+  never pays twice. **Standalone clears pay no hub Tickets** (owner decision,
+  2026-12-01): no session (offline, opened directly, a failed or given-up init,
+  or after an Exit to Hub that ended the session but never left) means no earn
+  is sent or saved for later. A clear made while a hub visit's init is still
+  pending is held in memory and pays only if that init answers with a live
+  session. An in-session earn whose answer was lost is saved with its account
+  (`owner`) and resent after that account's next successful init; records with
+  no owner (standalone clears queued by older builds) are never sent. Caps, key
+  mismatches and bad requests are final.
+- A hub visit's init that has not answered after `VISIT_PENDING_LIMIT_MS`
+  (10 s) is treated as unranked while it keeps trying. Every hub request gives
+  up after `HUB_REQUEST_TIMEOUT_MS` (15 s, SDK 0.12.0 `requestTimeoutMs`), so a
+  hung server makes init fail with `timeout`: the visit plays standalone,
+  progress held for it goes to this browser (so boss clears are saved), and
+  held clears pay nothing. An init answer from an older init is ignored.
+- Without a live session the SDK's `earnTickets` answers
+  `{ ok: false, reason: 'no_session' }` (SDK 0.12.0): never a credit.
 - One `level_end` earn carries at most **20** Tickets (`EARN_MAX_PER_ACT`, the
   hub's `event_rule.max_amount`): the server refuses more with
   `amount_over_rule` and stores nothing, so an over-cap earn saved by an older
