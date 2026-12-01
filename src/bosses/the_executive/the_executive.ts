@@ -552,7 +552,8 @@ export class TheExecutive extends Boss {
 
   protected override onFinalHit(player: Player): void {
     // The fight is won: a platform already shaking settles instead of dropping Sproto into the
-    // pit during the explosions (the level only completes after them, and a death there loses the win).
+    // pit during the explosions (the level only completes after them; a fall now is caught by
+    // LevelRoot.pitRescue, which the arena sets at this hit).
     for (const p of this.platforms) if (p.state === 'shaking') p.restore();
     tree.timeScale = SLOW_MOTION;
     this.slowFrames = SLOW_FRAMES;

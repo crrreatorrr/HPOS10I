@@ -13,7 +13,9 @@
 //   design names (Difficulty.boss().ticket_refills: 3 = hits 2, 4, 6;
 //   2 = hits 4, 6; 1 = hit 4 only).
 // - After the defeat explosions the exit gate opens and the level completes
-//   (LevelRoot.completeLevel(): tally, then the next stage).
+//   (LevelRoot.completeLevel(): tally, then the next stage). From the final hit
+//   a fall into a pit puts Sproto back on the left of the arena floor (the
+//   Executive's left ledge) instead of killing him (LevelRoot.pitRescue).
 // - Music 'boss' (LevelRoot.music).
 // Terrain is CurveTerrain BLOCK pieces in the zone's art (placeholder colours
 // until the zone's terrain art exists).
@@ -22,6 +24,7 @@ import { assetImage } from '../runtime/assets';
 import { Layers } from '../core/layers';
 import { GameCamera } from '../camera/game_camera';
 import { SceneRouter } from '../core/scene_router';
+import { Tuning } from '../core/tuning';
 import { onBossDefeat, onBossIntro } from '../story/present';
 import { Color } from '../runtime/color';
 import type { Gfx } from '../runtime/gfx';
@@ -168,7 +171,11 @@ export class ArenaController extends Node2D implements ArenaHost {
     this.root = LevelRoot.find(this);
     this.boss.hitTaken.connect(() => this.onHit(), { owner: this });
     this.boss.exploded.connect(() => this.onExploded(), { owner: this });
-    this.boss.defeated.connect(() => onBossDefeat(SceneRouter.currentId), { owner: this });
+    this.boss.defeated.connect(() => {
+      // The fight is won at the final hit: a pit during the explosions must not void it.
+      if (this.root) this.root.pitRescue = () => new Vec2(this.info.left + 24, this.info.floorY - Tuning.physics.height_radius);
+      onBossDefeat(SceneRouter.currentId);
+    }, { owner: this });
   }
 
   override physicsProcess(): void {

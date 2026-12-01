@@ -546,6 +546,27 @@ describe('the Executive over the split roof', () => {
       for (const p of boss.platforms) expect(p.state, `${p.name}, ${i} ticks after the final hit`).toBe('solid');
     }
   }, 60_000);
+
+  it('falling into the pit after the final hit does not void the win', async () => {
+    const { w, boss } = await splitFight(7);
+    const keepSafe = (): void => {
+      if (GameState.tickets < 20) GameState.addTickets(20);
+      if (w.player.state !== 'dead' && w.player.globalPosition.y > w.arena.info.floorY + 4) w.player.respawnAt(floorPoint(w, safeX(w)));
+    };
+    expect(waitFor(() => boss.isWeakOpen(), 3000, keepSafe)).toBeGreaterThanOrEqual(0);
+    expect(landHit(w)).toBe(true);
+    expect(boss.isDefeated).toBe(true);
+    // Sproto drops into the first gap between the ledge and the platforms.
+    const [gapFrom, gapTo] = boss.splitGaps()[0]!;
+    w.player.respawnAt(new Vec2((gapFrom + gapTo) / 2, w.arena.info.floorY + 8));
+    let died = false;
+    for (let i = 0; i < 600 && !w.root.isFinishing(); i++) {
+      step(1);
+      if (w.player.state === 'dead') died = true;
+    }
+    expect(died, 'the pit after the win does not kill').toBe(false);
+    expect(w.root.isFinishing(), 'the win completes').toBe(true);
+  }, 60_000);
 });
 
 /** One tick of a passive fight: tickets topped up, Sproto kept on the floor away from the boss. */
