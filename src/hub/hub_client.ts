@@ -639,11 +639,17 @@ class HubClientImpl {
     if (!this.inSession && !this.readSession()) return;
     this.inSession = true;
     this.save.ackEarn(runId);
-    this.balanceStamp++;
-    this.ticketBalance = Number(payload.balance);
-    this.balanceKnown = true;
     this.earnCapped = payload.capped === true;
     if (this.lastBanked) this.lastBanked = { ...this.lastBanked, acked: true };
+    const balance = Number(payload.balance);
+    if (Number.isFinite(balance)) {
+      this.balanceStamp++;
+      this.ticketBalance = balance;
+      this.balanceKnown = true;
+    } else {
+      // Credited, but the answer's balance is not a number: read it from the server instead.
+      void this.refreshBalance();
+    }
     this.changed();
   }
 

@@ -849,3 +849,26 @@ describe('hub SDK 0.9.0 answers', () => {
     expect(HubClient.grantedItems).toEqual([]);
   });
 });
+
+// --- Ticket QA (2026-12): earn answers the game must not take at face value -------------
+
+describe('hub earn answers (ticket QA)', () => {
+  it('an earn answer with a non-numeric balance acks the earn but never shows NaN', async () => {
+    const c = new Checks();
+    const sdk = await boot();
+    const key = playAttempt(ZONE_A, 2, 5);
+    const sent = sdk.earns();
+    c.eq(sent.length, 1, `sent once (${sdk.ledger()})`);
+    await reply(sent[0]!.call, true, { balance: 'not-a-number', capped: false });
+    c.true(earnRow(key).acked === true, 'the server answered success: the earn is acked');
+    c.true(HubClient.ticketText() !== 'NaN', `chip text is ${HubClient.ticketText()}`);
+    c.true(Number.isFinite(HubClient.ticketBalance), 'balance stays a number');
+    c.true(HubClient.lastBanked?.acked === true, 'the tally knows the earn landed');
+    // The balance is read again from the server instead.
+    const reads = sdk.of('getTicketBalance');
+    c.true(reads.length >= 2, `the balance is re-read after the bad answer (${reads.length} reads)`);
+    await reply(reads[reads.length - 1]!, true, { balance: 42 });
+    c.eq(HubClient.ticketText(), '42', 'the re-read balance is shown');
+    c.done();
+  });
+});
