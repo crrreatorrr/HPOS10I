@@ -106,6 +106,8 @@ function errorPayload(err: unknown): Payload {
 
 class HubClientImpl {
   readonly stateChanged = new Signal();
+  /** An Exit to Hub that never left the page gave the game back: the menu that asked takes input again. */
+  readonly exitAbandoned = new Signal();
   reach: Reach = 'offline';
   inSession = false;
   /**
@@ -303,6 +305,7 @@ class HubClientImpl {
         if (this.exiting !== leaving) return;
         this.exiting = null;
         tree.suspended = wasSuspended;
+        this.exitAbandoned.emit();
       }, EXIT_RETRY_MS);
     });
     this.exiting = leaving;

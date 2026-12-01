@@ -4,7 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HubSdk } from '@hub-sdk';
 import { EXIT_FLUSH_MS, GAME_ID, HubClient } from '../../src/hub/hub_client';
 import { memoryStore, Storage } from '../../src/hub/storage';
+import type { Node } from '../../src/runtime/node';
 import { tree } from '../../src/runtime/tree';
+import { GameOverScreen } from '../../src/ui/game_over/game_over';
+import { TitleScreen } from '../../src/ui/title/title_screen';
+import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
 const assign = vi.fn();
 const g = globalThis as unknown as { window?: unknown };
@@ -91,6 +95,34 @@ describe('Exit to Hub', () => {
     await HubClient.exitToHub();
     expect(assign).toHaveBeenCalledTimes(2);
   });
+
+  // The menus latch on their first choice ("only the first choice counts"). When the exit gives
+  // the game back (a blocked navigation, or the page restored by the browser's Back from the
+  // hub), the menu that asked must take input again, or the screen is dead until a reload.
+  const menus: [string, () => Node & { toHub(): void }][] = [
+    ['the title', () => new TitleScreen()],
+    ['the zone select', () => new ZoneSelect()],
+    ['the game over screen', () => new GameOverScreen()],
+  ];
+  for (const [name, make] of menus) {
+    it(`${name} can ask again after an exit that never navigated`, async () => {
+      await HubClient.init({ sdk: sdkWith(false), hubUrl: '/hub/', visitStarting: false });
+      const screen = tree.changeSceneNow(make) as Node & { toHub(): void };
+      vi.useFakeTimers();
+      screen.toHub();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(assign).toHaveBeenCalledTimes(1);
+      // Leaving: a second press does nothing.
+      screen.toHub();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(assign).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(tree.suspended).toBe(false);
+      screen.toHub();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(assign).toHaveBeenCalledTimes(2);
+    });
+  }
 
   it('sends the keepalive save after the bounded wait, then navigates once', async () => {
     const order: string[] = [];

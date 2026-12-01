@@ -150,6 +150,8 @@ export class GameOverScreen extends Node {
     if (this.leaving) return;
     this.leaving = true;
     Audio.playSfx('menu_select');
+    // Still here later (a blocked navigation, Back from the hub): the menu works again.
+    HubClient.exitAbandoned.once(() => (this.leaving = false), this);
     void HubClient.exitToHub();
   }
 

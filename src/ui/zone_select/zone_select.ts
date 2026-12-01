@@ -344,6 +344,8 @@ export class ZoneSelect extends Node {
   toHub(): void {
     if (this.busy) return;
     this.busy = true;
+    // Still here later (a blocked navigation, Back from the hub): the menu works again.
+    HubClient.exitAbandoned.once(() => (this.busy = false), this);
     void HubClient.exitToHub();
   }
 
