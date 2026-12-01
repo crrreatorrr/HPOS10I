@@ -1,5 +1,4 @@
 import { Audio } from '../../core/audio';
-import { Emeralds } from '../../core/emeralds';
 import { GameState } from '../../core/game_state';
 import { SceneRouter } from '../../core/scene_router';
 import { Scenes } from '../../core/scenes';
@@ -16,6 +15,7 @@ import { MenuList, type MenuItem } from '../common/menu';
 import { UiLayer } from '../common/theme';
 import { ControlsScreen, openControls } from '../controls/controls_screen';
 import { Display } from '../display';
+import { countLine } from '../../story/lines';
 import { COURSE_ART, COURSE_HEIGHT, drawStamp, focusMarks, footer, machine, machineEvent, pressArt, print, TicketSheet, type SheetView } from '../ticket_press/press';
 import { settingHint, settingItems } from '../ticket_press/settings';
 import { BOSS_REPLAY_NOTE, isActUnlocked, isBossUnlocked, skinLabel, UNLOCK_HINT } from './course';
@@ -192,8 +192,7 @@ export class ZoneSelect extends Node {
   paint(g: Gfx): void {
     if (this.page === 'settings') { this.sheet.draw(g, this.settingsView()); return; }
     machine(g, COURSE_HEIGHT, () => this.drawMachine(g));
-    const count = `${Emeralds.NAME.toUpperCase()}  ${GameState.emeraldCount()} / ${Emeralds.total()}`;
-    footer(g, COURSE_HEIGHT, this.infoText(), this.hintText(), this.title ? DISCLAIMER : count);
+    footer(g, COURSE_HEIGHT, this.infoText(), this.hintText(), this.title ? DISCLAIMER : countLine());
   }
 
   private drawMachine(g: Gfx): void {

@@ -29,6 +29,13 @@ class SceneRouterImpl {
    * else null. A stage start waits on it so Ranked and the Relics are settled first.
    */
   beforeStage: (() => Promise<void> | null) | null = null;
+  /**
+   * Story may play a registered scene before the stage loads. Null until
+   * installStory(). Return a scene id, or null to load the stage now.
+   */
+  storyBeforeStage: ((zoneId: string, stage: number) => string | null) | null = null;
+  /** Story may play a scene before the credits when the campaign has no next stage. */
+  storyBeforeEnding: (() => string | null) | null = null;
 
   goTitle(): void {
     if (this.claim('goTitle')) this.changeTo(this.titleOrMain());
@@ -53,7 +60,21 @@ class SceneRouterImpl {
     let next = ZoneRegistry.nextZoneId(this.zoneId);
     while (next !== '' && !Scenes.exists(ZoneRegistry.stagePath(next, 1))) next = ZoneRegistry.nextZoneId(next);
     if (next !== '' && ZoneRegistry.isReleased(next)) this.doStartZone(next, 1);
+    else if (this.playEndingPrelude()) return;
     else if (Scenes.exists(ENDING_SCENE)) this.changeTo(ENDING_SCENE);
+    else this.changeTo(this.titleOrMain());
+  }
+
+  /** The story card is done: load the stage startZone already prepared. */
+  resumeAfterStory(): void {
+    if (!this.claim('resumeAfterStory')) return;
+    this.loadStage();
+  }
+
+  /** The door card is done: the credits roll. */
+  goEnding(): void {
+    if (!this.claim('goEnding')) return;
+    if (Scenes.exists(ENDING_SCENE)) this.changeTo(ENDING_SCENE);
     else this.changeTo(this.titleOrMain());
   }
 
@@ -155,7 +176,19 @@ class SceneRouterImpl {
     this.stage = stage;
     this.freeScene = '';
     GameState.startLevel(zoneId, stage);
+    const prelude = this.storyBeforeStage?.(zoneId, stage) ?? null;
+    if (prelude && Scenes.exists(prelude)) {
+      this.changeTo(prelude);
+      return;
+    }
     this.loadStage();
+  }
+
+  private playEndingPrelude(): boolean {
+    const prelude = this.storyBeforeEnding?.() ?? null;
+    if (!prelude || !Scenes.exists(prelude)) return false;
+    this.changeTo(prelude);
+    return true;
   }
 
   private loadStage(): void {
