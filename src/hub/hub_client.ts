@@ -610,12 +610,12 @@ class HubClientImpl {
     const sdk = this.sdk;
     if (!sdk) return;
     sdk.earnTickets(amount, EARN_REASON, runId).then(
-      (res) => this.onEarn(true, (res ?? {}) as unknown as Payload, runId),
-      (err: unknown) => this.onEarn(false, errorPayload(err), runId),
+      (res) => this.onEarn(true, (res ?? {}) as unknown as Payload, runId, sdk),
+      (err: unknown) => this.onEarn(false, errorPayload(err), runId, sdk),
     );
   }
 
-  private onEarn(ok: boolean, payload: Payload, runId: string): void {
+  private onEarn(ok: boolean, payload: Payload, runId: string, sdk: HubSdk): void {
     if (!ok) {
       const code = String(payload.code ?? '');
       if (code === 'amount_over_rule') {
@@ -636,14 +636,23 @@ class HubClientImpl {
       return;
     }
     if (!('balance' in payload)) return;
-    if (!this.inSession && !this.readSession()) return;
+    // Without a live SDK session earnTickets answers {balance: 0, capped: false} and sends
+    // nothing (a session that ended, or a failed init that left an old session key in
+    // sessionStorage): not a credit, so the earn stays pending and no balance is shown.
+    if (!this.hasLiveSession(sdk)) return;
     this.inSession = true;
     this.save.ackEarn(runId);
-    this.balanceStamp++;
-    this.ticketBalance = Number(payload.balance);
-    this.balanceKnown = true;
     this.earnCapped = payload.capped === true;
     if (this.lastBanked) this.lastBanked = { ...this.lastBanked, acked: true };
+    const balance = Number(payload.balance);
+    if (Number.isFinite(balance)) {
+      this.balanceStamp++;
+      this.ticketBalance = balance;
+      this.balanceKnown = true;
+    } else {
+      // Credited, but the answer's balance is not a number: read it from the server instead.
+      void this.refreshBalance();
+    }
     this.changed();
   }
 
