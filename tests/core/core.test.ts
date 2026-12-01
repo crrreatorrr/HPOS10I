@@ -601,6 +601,30 @@ describe('the act clock while a level loads', () => {
     expect(GameState.attemptTime).toBe(0);
   });
 
+  it('RESTART ACT while a hub visit is pending freezes the old act until the restart lands', async () => {
+    registerDummies();
+    SceneRouter.startZone(Z1, 1);
+    flush();
+    const act1 = ZoneRegistry.getZone(Z1)!.acts[0]!;
+    expect(sceneId()).toBe(act1);
+    SceneRouter.currentId = act1;
+    let settle: () => void = () => undefined;
+    SceneRouter.beforeStage = () => new Promise<void>((r) => (settle = r));
+    try {
+      flush();
+      SceneRouter.restartAct();
+      expect(tree.paused, 'the old act stands still while the stage start waits').toBe(true);
+      settle();
+      for (let i = 0; i < 3; i++) await Promise.resolve();
+      flush();
+      expect(tree.paused).toBe(false);
+      expect(sceneId()).toBe(act1);
+    } finally {
+      SceneRouter.beforeStage = null;
+      tree.paused = false;
+    }
+  });
+
   it('a stage that fails to load halts with the "Something broke / RETRY" panel, never the dev menu', async () => {
     registerDummies();
     const act1 = ZoneRegistry.getZone(Z1)!.acts[0]!;

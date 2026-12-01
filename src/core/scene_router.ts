@@ -164,7 +164,10 @@ class SceneRouterImpl {
   private doStartZone(zoneId: string, stage: number): void {
     const wait = this.beforeStage?.() ?? null;
     if (wait) {
-      // The current scene keeps running meanwhile; a newer scene change cancels this one.
+      // A menu keeps running meanwhile. An act or arena (RESTART ACT, RETRY, the next stage)
+      // stands still, so the attempt being left can't be played on; changeTo unpauses.
+      // A newer scene change cancels this one.
+      if (this.inGameplay()) tree.paused = true;
       const token = ++this.loadToken;
       void wait.then(() => {
         if (token === this.loadToken) this.startZoneNow(zoneId, stage);
