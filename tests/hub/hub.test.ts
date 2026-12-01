@@ -871,4 +871,52 @@ describe('hub earn answers (ticket QA)', () => {
     c.eq(HubClient.ticketText(), '42', 'the re-read balance is shown');
     c.done();
   });
+
+  it("the SDK's no-session no-op answer is not a credit: the earn stays pending and no 0 balance is shown", async () => {
+    const c = new Checks();
+    // A live visit whose session then ends inside the SDK (an Exit to Hub that never left the
+    // page): the SDK answers earnTickets with {balance: 0, capped: false} and sends nothing.
+    const sdk = await boot();
+    c.true(HubClient.inSession, 'in session');
+    sdk.sessionOn = false;
+    const key = playAttempt(ZONE_A, 2, 5);
+    for (const e of sdk.earns()) await reply(e.call, true, { balance: 0, capped: false });
+    c.true(earnRow(key).acked !== true, 'not acked: nothing reached the server');
+    c.eq(pendingEarnKeys().join(), key, 'still pending for the next session');
+    c.true(HubClient.lastBanked?.acked !== true, 'the tally does not claim a credit');
+    c.done();
+  });
+
+  it('a stale session key left in sessionStorage does not turn a no-op answer into a credit', async () => {
+    const c = new Checks();
+    const store = globalThis as { sessionStorage?: Storage | { getItem(k: string): string | null } };
+    const had = Object.prototype.hasOwnProperty.call(store, 'sessionStorage');
+    const prev = store.sessionStorage;
+    const items: Record<string, string> = { [`hub:${GAME_ID}:session`]: '{"token":"old"}' };
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      configurable: true,
+      value: { getItem: (k: string) => items[k] ?? null, setItem: (k: string, v: string) => (items[k] = v), removeItem: (k: string) => delete items[k] },
+    });
+    try {
+      // A portal ticket whose redeem failed: init rejects, the SDK has no session, the old key stays.
+      HubClient.shutdown();
+      const sdk = new FakeSdk();
+      sdk.sessionOn = false;
+      const done = HubClient.init({ sdk, hubUrl: '/hub/' });
+      sdk.of('init')[0]!.reject(Object.assign(new Error('down'), { code: 'rpc_failed' }));
+      await done;
+      await settle();
+      c.eq(HubClient.reach, 'offline', 'offline after the failed init');
+      const key = playAttempt(ZONE_A, 2, 5);
+      for (const e of sdk.earns()) await reply(e.call, true, { balance: 0, capped: false });
+      c.true(earnRow(key).acked !== true, 'not acked');
+      c.eq(pendingEarnKeys().join(), key, 'still pending');
+      c.true(!HubClient.inSession, 'not shown as in session');
+      c.eq(HubClient.ticketText(), '--', 'the chip shows -- rather than a 0 balance');
+    } finally {
+      if (had) Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: prev });
+      else delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
+    }
+    c.done();
+  });
 });
