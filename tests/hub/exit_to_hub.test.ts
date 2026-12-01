@@ -96,6 +96,25 @@ describe('Exit to Hub', () => {
     expect(assign).toHaveBeenCalledTimes(2);
   });
 
+  it('an exit that ended the SDK session but never left: the game is no longer shown as in session', async () => {
+    let live = true;
+    const sdk = {
+      init: async () => ({ playerId: 'p' }),
+      getSession: () => (live ? { token: 't', playerId: 'p', game: GAME_ID, ranked: false, expiresAt: Date.now() + 60_000 } : null),
+      exit: vi.fn(() => (live = false)),
+      getTicketBalance: async () => ({ balance: 3 }),
+    } as unknown as HubSdk;
+    await HubClient.init({ sdk, hubUrl: '/hub/', visitStarting: false });
+    expect(HubClient.inSession).toBe(true);
+    vi.useFakeTimers();
+    await HubClient.exitToHub();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(tree.suspended).toBe(false);
+    // Later clears are standalone: the tally must not say "sent to the hub" and the chip shows --.
+    expect(HubClient.inSession).toBe(false);
+    expect(HubClient.ticketText()).toBe('--');
+  });
+
   // The menus latch on their first choice ("only the first choice counts"). When the exit gives
   // the game back (a blocked navigation, or the page restored by the browser's Back from the
   // hub), the menu that asked must take input again, or the screen is dead until a reload.

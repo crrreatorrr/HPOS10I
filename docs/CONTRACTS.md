@@ -366,7 +366,7 @@ Web Audio, unlocked by the first key press, click or tap. Only `menu_move` and
 | Feedback (`feedback.ts`) | N twice, or SEND FEEDBACK in the pause menu, opens the hub SDK's feedback window (a DOM overlay; `installFeedback`, hub repo `docs/feedback.md`). `Feedback.install(canvas)` runs at boot before any other key listener, so the game never sees N or the keys typed in the window. The screenshot is the whole page: `#game` (which draws the menus, HUD and pause menu) with the page's HTML, the hub chrome bar, drawn over it (SDK 0.7.2). While it is open `tree.suspended` freezes everything and closing restores the exact state. Sends the scene id, mode, player position and state, level time, build id, crash-guard errors and breadcrumbs (act start, checkpoint, death, act clear, boss start/phase/defeat, scene changes). Signed-in hub players only; standalone shows a one-line toast |
 | Hub chrome (`hub_chrome.ts`) | DOM bar over the canvas's top-right on every screen: hub Ticket balance (`HubClient.ticketText()`, `--` with no session; display only) and RETURN TO HUB (straight away from menus, asks through the pause menu mid-run) |
 | Touch controls | Global overlay in touch mode; presses the normal actions |
-| Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); "+N Tickets sent to the hub" with a hub session ("+N Tickets saved for the hub" standalone, where the earn waits in the save), or "Hub Ticket limit reached" when the hub refused the earn for a cap |
+| Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); "+N Tickets sent to the hub" when this clear banked in a live hub session, or "Hub Ticket limit reached" when the hub refused this clear's earn for a cap (`HubClient.lastBanked.capped`); a standalone clear banks nothing and shows no Ticket line |
 | Game over | RETRY STAGE (default: a fresh game at the act or boss arena where the last life went), MAIN MENU, HUB, CONTROLS and FULL SCREEN; one continue prompt in sandbox scenes |
 | Ending | The credits roll, with the saved best rank of all eight acts |
 | Dev menu (`main`), sound hint, rotate hint | The sound hint (gamepad while audio is locked) shows once per screen, on the first press there, for 4 s. |
@@ -379,9 +379,22 @@ Web Audio, unlocked by the first key press, click or tap. Only `menu_move` and
   (`otherRelics`) pass through into `HubClient.relics`; without a server key or network the game
   plays standalone (`reach = 'offline'`).
 - Every fresh act start mints a run id (UUIDv7, saved first); every clear
-  banks the act's tickets with `earnTickets(n, 'level_end', runId)`, so a
-  retry, a reload or a second tab never pays twice. Unacked earns are resent
-  after the next successful init. Caps, key mismatches and bad requests are final.
+  played in a live hub session banks the act's tickets with
+  `earnTickets(n, 'level_end', runId)`, so a retry, a reload or a second tab
+  never pays twice. **Standalone clears pay no hub Tickets** (owner decision,
+  2026-12-01): no session (offline, opened directly, a failed or given-up init,
+  or after an Exit to Hub that ended the session but never left) means no earn
+  is sent or saved for later. A clear made while a hub visit's init is still
+  pending is held in memory and pays only if that init answers with a live
+  session. An in-session earn whose answer was lost is saved with its account
+  (`owner`) and resent after that account's next successful init; records with
+  no owner (standalone clears queued by older builds) are never sent. Caps, key
+  mismatches and bad requests are final.
+- A hub visit's init that has not answered after `VISIT_PENDING_LIMIT_MS`
+  (10 s) is treated as unranked; after `VISIT_GIVE_UP_MS` (20 s) it is given up
+  for the page load: progress held for it goes to this browser (so boss clears
+  are saved), held clears pay nothing, and a late answer is ignored, so no
+  account takes over mid-run.
 - One `level_end` earn carries at most **20** Tickets (`EARN_MAX_PER_ACT`, the
   hub's `event_rule.max_amount`): the server refuses more with
   `amount_over_rule` and stores nothing, so an over-cap earn saved by an older

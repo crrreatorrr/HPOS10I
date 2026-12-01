@@ -3,10 +3,14 @@
 // - Boot: init('hpos10i') redeems the #t= portal ticket (or reuses the tab's
 //   session) and reads Relics, Ranked and the loadout. Without a server key,
 //   a ticket or a network, the game plays standalone ("offline").
-// - Every act start mints a run id (saved first); every act clear banks the
-//   tickets collected as hub Tickets with that id as the idempotency key, so
-//   a retry, a reload or a second tab can never pay twice. Unacked earns are
-//   resent after the next successful init.
+// - Every act start mints a run id (saved first); every act clear played in a
+//   live hub session banks the tickets collected as hub Tickets with that id
+//   as the idempotency key, so a retry, a reload or a second tab can never pay
+//   twice. Clears played standalone (no session) pay nothing, ever: they are
+//   not queued for a later visit (owner decision, 2026-12-01). A clear made
+//   while a hub visit's init is still pending waits in memory and pays only if
+//   that init answers with a live session. Unacked in-session earns are resent
+//   after that account's next successful init.
 // - A boss arena banks its tickets the first time it is beaten on this save
 //   only: replays (the zone select's BOSS button) bank nothing, so the short
 //   fight is never the best Ticket source.
@@ -72,6 +76,12 @@ export const EXIT_FLUSH_MS = 500;
  * come back and stage starts stop waiting): the SDK's requests have no timeout of their own.
  */
 export const VISIT_PENDING_LIMIT_MS = 10_000;
+/**
+ * A hub visit's init that has not answered after this long is given up for this page load: it
+ * plays standalone (progress goes to this browser, a held clear pays nothing) and a late answer
+ * is ignored, so no account takes over mid-run. The SDK's requests have no timeout of their own.
+ */
+export const VISIT_GIVE_UP_MS = 20_000;
 /** When a navigation has not unloaded the page after this long, Exit to Hub can be tried again. */
 const EXIT_RETRY_MS = 3000;
 /** Longest a stage start waits for a hub visit's init (Ranked, Relics) before it starts anyway. */
@@ -127,6 +137,7 @@ class HubClientImpl {
   ticketBalance = 0;
   balanceKnown = false;
   ticketsCapLeft = 0;
+  /** The last earn answer was a cap refusal. Cleared by every act start and every credit. */
   earnCapped = false;
   /** Relic ids from init and event grants, unknown ids included (SDK 0.9.0 `otherRelics`). */
   relics: string[] = [];
@@ -136,8 +147,11 @@ class HubClientImpl {
   serverLoadout: Record<string, unknown> = {};
   /** Bumped on every state change (RelicLoadout caches on it). */
   revision = 0;
-  /** Last banked earn, for the tally ("+N Tickets to the hub"). */
-  lastBanked: { amount: number; acked: boolean } | null = null;
+  /**
+   * Last earn sent this page load, for the tally ("+N Tickets sent to the hub"). `capped`: the hub
+   * refused this earn for its Ticket limit (only this run's own answer sets it).
+   */
+  lastBanked: { amount: number; acked: boolean; runId?: string; capped?: boolean } | null = null;
   /**
    * The act clear that just happened (null from the next act start): its time,
    * the best time saved before it and whether it beat that. For the tally.
@@ -155,6 +169,11 @@ class HubClientImpl {
   private exiting: Promise<void> | null = null;
   private pendingExpired = false;
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
+  private giveUpTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Bumped by every init and give-up: an init answer from an older attempt is ignored. */
+  private initStamp = 0;
+  /** Clears made while the visit's init was pending: they pay only if it answers with a session. */
+  private heldEarns: { zone: string; act: number; runId: string; tickets: number }[] = [];
   /** The act ("zone:act") that started while the visit was pending: the only one a late Golden life may go to. */
   private pendingAct = '';
   private exitRetry: ReturnType<typeof setTimeout> | null = null;
@@ -194,6 +213,16 @@ class HubClientImpl {
     }
     this.reach = 'pending';
     this.pendingExpired = false;
+    this.heldEarns = [];
+    const stamp = ++this.initStamp;
+    if (this.giveUpTimer) clearTimeout(this.giveUpTimer);
+    this.giveUpTimer = setTimeout(() => {
+      this.giveUpTimer = null;
+      if (stamp !== this.initStamp || this.reach !== 'pending') return;
+      console.warn('[Hub] init did not answer; playing standalone for this page load');
+      this.initStamp++;
+      this.onInit(false, { code: 'timeout', message: 'hub init timed out' });
+    }, VISIT_GIVE_UP_MS);
     if (this.pendingTimer) clearTimeout(this.pendingTimer);
     this.pendingTimer = setTimeout(() => {
       this.pendingTimer = null;
@@ -202,12 +231,19 @@ class HubClientImpl {
       this.changed();
     }, VISIT_PENDING_LIMIT_MS);
     this.changed();
+    let ok = true;
+    let payload: Payload;
     try {
-      const result = (await sdk.init(GAME_ID)) as unknown as Payload;
-      this.onInit(true, result ?? {});
+      payload = ((await sdk.init(GAME_ID)) as unknown as Payload) ?? {};
     } catch (err) {
-      this.onInit(false, errorPayload(err));
+      ok = false;
+      payload = errorPayload(err);
     }
+    // Given up (VISIT_GIVE_UP_MS), shut down or re-initialised meanwhile: this answer is stale.
+    if (stamp !== this.initStamp || this.sdk !== sdk) return;
+    if (this.giveUpTimer) clearTimeout(this.giveUpTimer);
+    this.giveUpTimer = null;
+    this.onInit(ok, payload);
   }
 
   /** Disconnects listeners (tests). */
@@ -223,6 +259,11 @@ class HubClientImpl {
     this.pendingAct = '';
     if (this.pendingTimer) clearTimeout(this.pendingTimer);
     this.pendingTimer = null;
+    if (this.giveUpTimer) clearTimeout(this.giveUpTimer);
+    this.giveUpTimer = null;
+    this.initStamp++;
+    this.heldEarns = [];
+    this.earnCapped = false;
     if (this.exitRetry) clearTimeout(this.exitRetry);
     this.exitRetry = null;
     this.playerId = null;
@@ -311,6 +352,13 @@ class HubClientImpl {
         if (this.exiting !== leaving) return;
         this.exiting = null;
         tree.suspended = wasSuspended;
+        // sdk.exit() ended the SDK session: later clears are standalone and the tally must not
+        // claim they were sent. Progress stays with its owner.
+        const sdk = this.sdk;
+        if (this.inSession && !(sdk && this.hasLiveSession(sdk))) {
+          this.inSession = false;
+          this.changed();
+        }
         this.exitAbandoned.emit();
       }, EXIT_RETRY_MS);
     });
@@ -438,10 +486,15 @@ class HubClientImpl {
   }
 
   private onInit(ok: boolean, payload: Payload): void {
+    const held = this.heldEarns;
+    this.heldEarns = [];
+    if (this.pendingTimer) clearTimeout(this.pendingTimer);
+    this.pendingTimer = null;
     if (!ok) {
       this.reach = 'offline';
       this.inSession = false;
       this.playerId = null;
+      // A clear held while the visit was pending was played without a session: it pays nothing.
       this.save.release();
       this.relics = [];
       this.ranked = false;
@@ -464,6 +517,8 @@ class HubClientImpl {
     // must not clear the slot while the outbox may still drain the key.
     if (this.inSession) {
       this.resendPendingEarns();
+      // Clears made while this visit's init was pending were played in this session.
+      if (this.playerId) for (const h of held) this.sendHeld(h);
       this.startRefresh();
       void this.refreshBalance();
     }
@@ -498,6 +553,7 @@ class HubClientImpl {
 
   private onLevelStarted(zone: string, act: number): void {
     this.lastClear = null;
+    this.earnCapped = false;
     this.pendingAct = this.visitPending && zone !== '' ? `${zone}:${act}` : '';
     // Respawns keep the attempt; only a fresh start (startLevel) mints a run id.
     if (SceneRouter.freeScene !== '' || zone === '') return;
@@ -576,13 +632,35 @@ class HubClientImpl {
     });
   }
 
+  /** True when an earn now would be credited: a live SDK session and its account. */
+  private canPay(): boolean {
+    const sdk = this.sdk;
+    return !!sdk && this.inSession && this.playerId !== null && this.hasLiveSession(sdk);
+  }
+
   private bankTickets(zone: string, act: number, tickets: number): void {
     if (!this.save.runMatches(zone, act)) this.save.beginAttempt(zone, act);
-    if (!this.save.isRunOnDisk() && !this.save.persistRun()) {
+    const runId = this.save.currentRunId();
+    if (this.reach === 'pending') {
+      // The visit may still turn out to be a session: hold the clear until init answers.
+      if (!this.heldEarns.some((h) => h.runId === runId)) this.heldEarns.push({ zone, act, runId, tickets });
+      return;
+    }
+    // Standalone play (no live session) never pays, now or later.
+    if (!this.canPay()) return;
+    this.commitAndSend(runId, tickets);
+  }
+
+  private sendHeld(h: { zone: string; act: number; runId: string; tickets: number }): void {
+    if (!this.canPay()) return;
+    this.commitAndSend(h.runId, h.tickets);
+  }
+
+  private commitAndSend(runId: string, tickets: number): void {
+    if (runId === this.save.currentRunId() && !this.save.isRunOnDisk() && !this.save.persistRun()) {
       console.warn('[Hub] earn left pending; run id was not saved, so earnTickets was not sent');
       return;
     }
-    const runId = this.save.currentRunId();
     const existing = this.save.earnRecord(runId);
     const amount = existing ? existing.amount : Math.min(tickets, EARN_MAX_PER_ACT);
     if (!this.save.commitEarn(runId, amount, this.playerId)) {
@@ -591,7 +669,7 @@ class HubClientImpl {
     }
     const saved = this.save.earnRecord(runId);
     if (!saved || saved.acked) return;
-    this.lastBanked = { amount: saved.amount, acked: false };
+    this.lastBanked = { amount: saved.amount, acked: false, runId };
     this.sendEarn(runId, saved.amount);
   }
 
@@ -630,7 +708,10 @@ class HubClientImpl {
       if (code === 'amount_over_rule' || FINAL_EARN_ERRORS.includes(code) || code.endsWith('_cap')) {
         this.save.ackEarn(runId);
         console.warn(`[Hub] dropped earn ${runId} (${code}): ${String(payload.message ?? '')}`);
-        if (code.endsWith('_cap')) this.earnCapped = true;
+        if (code.endsWith('_cap')) {
+          this.earnCapped = true;
+          if (this.lastBanked?.runId === runId) this.lastBanked = { ...this.lastBanked, capped: true };
+        }
         this.changed();
       }
       return;
@@ -643,7 +724,7 @@ class HubClientImpl {
     this.inSession = true;
     this.save.ackEarn(runId);
     this.earnCapped = payload.capped === true;
-    if (this.lastBanked) this.lastBanked = { ...this.lastBanked, acked: true };
+    if (this.lastBanked?.runId === runId) this.lastBanked = { ...this.lastBanked, acked: true };
     const balance = Number(payload.balance);
     if (Number.isFinite(balance)) {
       this.balanceStamp++;
