@@ -14,6 +14,7 @@ import boldGoldFnt from '../../ui/font/src/sproto_bold_gold.fnt?raw';
 import smallPng from '../../ui/font/src/sproto_small.png?url';
 import smallOutlinePng from '../../ui/font/src/sproto_small_outline.png?url';
 import boldPng from '../../ui/font/src/sproto_bold.png?url';
+import inkPng from '../../ui/font/src/sproto_ink.png?url';
 import boldGoldPng from '../../ui/font/src/sproto_bold_gold.png?url';
 
 interface Glyph {
@@ -178,9 +179,11 @@ export const Fonts = {
   smallOutline: new BitmapFont(smallOutlineFnt, smallOutlinePng, false),
   /** 7x7 bold with outline and soft shade. Tintable body. */
   bold: new BitmapFont(boldFnt, boldPng, true),
+  /** Solid printing face on paper, with the outline removed from the bold atlas. */
+  ink: new BitmapFont(boldFnt, inkPng, true),
   /** Bold with a baked gold gradient (HUD labels). */
   boldGold: new BitmapFont(boldGoldFnt, boldGoldPng, false),
   async load(): Promise<void> {
-    await Promise.all([this.small.load(), this.smallOutline.load(), this.bold.load(), this.boldGold.load()]);
+    await Promise.all([this.small.load(), this.smallOutline.load(), this.bold.load(), this.boldGold.load(), this.ink.load()]);
   },
 };

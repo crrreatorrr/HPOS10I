@@ -16,6 +16,7 @@
 import { drawPropSprite, PropSprite } from './prop_sprite';
 import { Audio } from '../../core/audio';
 import { GameState } from '../../core/game_state';
+import { onSecretWall } from '../../story/present';
 import { Layers } from '../../core/layers';
 import type { Player } from '../../player/player';
 import { Color } from '../../runtime/color';
@@ -137,6 +138,7 @@ export class BreakableWall extends StaticBody2D implements Configurable {
     LevelFx.debris(this.parent, this.wallRect(), STONE, OUTLINE, 10);
     this.hide();
     this.broken.emit();
+    onSecretWall(GameState.zoneId, GameState.act);
   }
 
   private layout(): void {

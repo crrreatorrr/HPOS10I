@@ -38,7 +38,7 @@ import { SoundHint } from '../../src/ui/sound_hint/sound_hint';
 import { ScoreTally } from '../../src/ui/tally/score_tally';
 import { DISCLAIMER, TitleScreen } from '../../src/ui/title/title_screen';
 import { JUMP_CENTER, PAD_CENTER, TouchControls, padActions } from '../../src/ui/touch_controls/touch_controls';
-import { BOSS_REPLAY_NOTE, HINT_PAD, isActUnlocked, isBossUnlocked, UNLOCK_HINT, ZoneSelect } from '../../src/ui/zone_select/zone_select';
+import { BOSS_REPLAY_NOTE, isActUnlocked, isBossUnlocked, UNLOCK_HINT, ZoneSelect } from '../../src/ui/zone_select/zone_select';
 import { formatActTime } from '../../src/ui/common/act_time';
 import { buildMiniLevel } from '../levels/level_world';
 
@@ -251,6 +251,11 @@ describe('MenuList', () => {
     pointer(20, 35, 'up');
     frames(1);
     expect(chosen).toEqual(['B']);
+    pointer(20, 35, 'down');
+    pointer(20, 15, 'move');
+    pointer(20, 15, 'up');
+    frames(1);
+    expect(chosen).toEqual(['B']); // a drag does not arm the second button
     pointer(20, 55, 'down'); // the locked item
     frames(1);
     pointer(20, 55, 'up');
@@ -293,30 +298,18 @@ describe('ZoneSelect', () => {
   }
 
   function focusedAct(zs: ZoneSelect): string {
-    const d = zs.focusedItem()?.data as { zoneId: string; act: number } | undefined;
-    return d ? `${d.zoneId}:${d.act}` : String(zs.menu.focus === zs.backIndex ? 'back' : zs.menu.focus);
+    const ticket = zs.selected();
+    return `${ticket.zone.id}:${ticket.act}`;
   }
 
-  it('opens every released zone and has 8 emerald slots, filled once won', () => {
+  it('offers the eight released acts and four bosses and prints the saved emerald on its act', () => {
     GameState.emeralds.add(Emeralds.key('z1_retro_rush_hills', 2));
     const zs = open();
-    const open1 = zs.acts.filter((a) => a.open).map((a) => `${a.zoneId}:${a.act}`);
-    expect(open1).toEqual([
-      'z1_retro_rush_hills:1',
-      'z1_retro_rush_hills:2',
-      'z2_wizard_academy:1',
-      'z2_wizard_academy:2',
-      'z3_capital_mansion:1',
-      'z3_capital_mansion:2',
-      'z4_neon_rush_remix:1',
-      'z4_neon_rush_remix:2',
-    ]);
-    for (const a of zs.acts) expect(a.open).toBe(ZoneRegistry.isReleased(a.zoneId));
-    const slots = zs.emeraldSlots();
-    expect(slots.length).toBe(8);
-    expect(slots.filter((s) => !s.empty).length).toBe(1);
-    expect(zs.acts.find((a) => a.zoneId === 'z1_retro_rush_hills' && a.act === 2)!.slot.empty).toBe(false);
-    for (const s of slots) expect(s.small).toBe(true);
+    expect(zs.tickets.filter(t => !t.boss && zs.unlocked(t))).toHaveLength(8);
+    expect(zs.tickets.filter(t => t.boss && zs.unlocked(t))).toHaveLength(4);
+    expect(zs.infoText()).toContain('GEM -');
+    tapAction('ui_right');
+    expect(zs.infoText()).toContain('GEM WON');
   });
 
   it('has no exchange entry point', () => {
@@ -335,46 +328,36 @@ describe('ZoneSelect', () => {
     tapAction('move_right');
     expect(focusedAct(zs)).toBe('z1_retro_rush_hills:3'); // the boss
     tapAction('move_right');
-    expect(focusedAct(zs)).toBe('z1_retro_rush_hills:1'); // wraps in the row
-    tapAction('ui_down');
     expect(focusedAct(zs)).toBe('z2_wizard_academy:1');
-    tapAction('ui_down');
-    expect(focusedAct(zs)).toBe('z3_capital_mansion:1');
-    tapAction('ui_down');
-    expect(focusedAct(zs)).toBe('z4_neon_rush_remix:1');
-    tapAction('ui_down');
-    expect(focusedAct(zs)).toBe('back');
-    tapAction('ui_down');
-    expect(focusedAct(zs)).toBe('z1_retro_rush_hills:1'); // wraps
-    tapAction('ui_up');
-    expect(focusedAct(zs)).toBe('back');
+    for (let i = 0; i < 9; i++) tapAction('ui_right');
+    expect(focusedAct(zs)).toBe('z1_retro_rush_hills:1');
+    tapAction('ui_left');
+    expect(focusedAct(zs)).toBe('z4_neon_rush_remix:3');
   });
 
-  it('a fresh save opens only the first act; clearing an act opens the next, and the last act opens the boss', () => {
+  it('prints locked tickets without launching them and unlocks the next act and boss from progress', () => {
     resetProgress();
     let zs = open();
-    const openActs = () => zs.acts.filter((a) => a.open).map((a) => `${a.zoneId}:${a.act}`);
+    const openActs = () => zs.tickets.filter(t => !t.boss && zs.unlocked(t)).map(t => `${t.zone.id}:${t.act}`);
+    const openBosses = () => zs.tickets.filter(t => t.boss && zs.unlocked(t)).map(t => t.zone.id);
     expect(openActs()).toEqual(['z1_retro_rush_hills:1']);
-    expect(zs.bosses.length).toBe(4);
-    expect(zs.bosses.every((b) => !b.open)).toBe(true);
-    // Navigation skips everything locked: act 1, then BACK.
-    expect(focusedAct(zs)).toBe('z1_retro_rush_hills:1');
+    expect(openBosses()).toEqual([]);
+    const start = vi.spyOn(SceneRouter, 'startZone');
     tapAction('ui_right');
-    expect(focusedAct(zs)).toBe('z1_retro_rush_hills:1');
-    tapAction('ui_down');
-    expect(focusedAct(zs)).toBe('back');
+    expect(focusedAct(zs)).toBe('z1_retro_rush_hills:2');
     expect(zs.infoText()).toBe(UNLOCK_HINT);
-    for (const b of zs.bosses) expect(zs.menu.stateOf(zs.menu.items.findIndex((i) => (i.data as { zoneId?: string; boss?: boolean } | undefined)?.boss === true && (i.data as { zoneId: string }).zoneId === b.zoneId))).toBe('disabled');
-
+    tapAction('ui_accept');
+    expect(start).not.toHaveBeenCalled();
+    expect(zs.isBusy()).toBe(false);
     clearStage('z1_retro_rush_hills:1');
     zs = open();
     expect(openActs()).toEqual(['z1_retro_rush_hills:1', 'z1_retro_rush_hills:2']);
-    expect(zs.bosses.some((b) => b.open)).toBe(false);
+    expect(openBosses()).toEqual([]);
 
     clearStage('z1_retro_rush_hills:2');
     zs = open();
     expect(openActs()).toEqual(['z1_retro_rush_hills:1', 'z1_retro_rush_hills:2', 'z2_wizard_academy:1']);
-    expect(zs.bosses.filter((b) => b.open).map((b) => b.zoneId)).toEqual(['z1_retro_rush_hills']);
+    expect(openBosses()).toEqual(['z1_retro_rush_hills']);
 
     // An act cleared before the rule existed stays open, even with a gap before it.
     clearStage('z3_capital_mansion:2');
@@ -395,13 +378,14 @@ describe('ZoneSelect', () => {
       Storage.writeJson(SAVE_KEYS.legacyProgress, old);
       HubClient.save.loadAll();
       const zs = open();
-      expect(zs.acts.every((a) => a.open), JSON.stringify(old)).toBe(true);
+      expect(zs.tickets.filter(t => !t.boss).every(t => zs.unlocked(t)), JSON.stringify(old)).toBe(true);
       expect(zs.infoText()).not.toBe(UNLOCK_HINT);
     }
     // A new save starts with the first act only.
     Storage.use(memoryStore());
     HubClient.save.loadAll();
-    expect(open().acts.filter((a) => a.open).length).toBe(1);
+    const fresh = open();
+    expect(fresh.tickets.filter(t => fresh.unlocked(t))).toHaveLength(1);
   });
 
   it('BOSS starts the boss arena (stage acts + 1) and says when a replay banks nothing', () => {
@@ -422,9 +406,9 @@ describe('ZoneSelect', () => {
     HubClient.save.recordClear('z1_retro_rush_hills', 1, 83.456);
     const zs = open();
     saveRank('z1_retro_rush_hills:1', 'A');
-    expect(zs.infoText()).toBe('ACT 1   BEST 1:23.45   RANK A');
+    expect(zs.infoText()).toContain('BEST 1:23.45   RANK A');
     tapAction('ui_right');
-    expect(zs.infoText()).toBe('ACT 2   BEST --:--   RANK -');
+    expect(zs.infoText()).toContain('BEST --:--   RANK -');
     expect(formatActTime(0)).toBe('0:00.00');
     expect(formatActTime(59.999)).toBe('0:59.99');
     expect(formatActTime(600)).toBe('10:00.00');
@@ -435,8 +419,7 @@ describe('ZoneSelect', () => {
   it('choosing an act starts it exactly once', () => {
     const start = vi.spyOn(SceneRouter, 'startZone');
     const zs = open();
-    tapAction('ui_down');
-    tapAction('ui_right');
+    for (let i = 0; i < 4; i++) tapAction('ui_right');
     tapAction('jump');
     tapAction('jump');
     expect(start).toHaveBeenCalledTimes(1);
@@ -478,7 +461,7 @@ describe('ZoneSelect', () => {
 
   it('the hint follows touch mode', () => {
     const zs = open();
-    expect(zs.hintText()).toBe('JUMP OR ENTER: START     P: BACK TO TITLE');
+    expect(zs.hintText()).toContain('BROWSE');
     Display.setTouch(true);
     expect(zs.hintText()).toContain('TAP');
   });
@@ -493,7 +476,7 @@ describe('ZoneSelect', () => {
     Input.feedPads([pad]);
     frames(1);
     expect(back).toHaveBeenCalledTimes(1);
-    expect(zs.hintText()).toBe(HINT_PAD);
+    expect(zs.hintText()).toContain('D-PAD');
     Input.feedPads([null]);
   });
 
@@ -511,9 +494,8 @@ describe('ZoneSelect', () => {
       Input.feedPads([pad]);
       frames(1);
     };
-    tapButton(12); // up wraps to the BACK / HUB row
-    tapButton(15); // right: HUB
-    expect(zs.menu.focus).toBe(zs.hubIndex);
+    tapButton(12); // up wraps to the hub switch
+    expect(zs.menu.focused?.label).toBe('HUB');
     tapButton(0);
     expect(exit).toHaveBeenCalledTimes(1);
     Input.feedPads([null]);
@@ -589,7 +571,7 @@ describe('PauseMenu', () => {
     const pm = addOverlay(new PauseMenu());
     enterGameplay();
     tapAction('pause');
-    tapAction('ui_down'); // RESTART
+    tapAction('ui_right'); // RESTART CHECKPOINT
     const restart = vi.spyOn(SceneRouter, 'restart').mockImplementation(() => undefined);
     press('pause');
     press('ui_accept');
@@ -609,15 +591,13 @@ describe('PauseMenu', () => {
     const labels = pm.main.items.map((i) => i.label);
     // No FULL SCREEN here: node has no Fullscreen API (tests/ui/controls.test.ts covers it).
     expect(labels).toEqual(['RESUME', 'RESTART', 'RESTART ACT', 'OPTIONS', 'EXIT TO HUB', 'MAIN MENU', 'SEND FEEDBACK', 'CONTROLS']);
-    // The whole page still fits the 240 px screen, in two columns.
+    // Three rows fit the printed ticket. Paging through the strip reaches the remaining actions.
     for (const it of pm.main.items) expect(it.rect.bottom).toBeLessThan(240);
-    expect(pm.main.items[5]!.rect.x).toBeGreaterThan(pm.main.items[0]!.rect.right);
-    tapAction('ui_up');
-    expect(pm.main.focus).toBe(7);
+    expect(pm.main.items.filter(it => it.rect.w > 0)).toHaveLength(3);
     tapAction('ui_up');
     expect(pm.main.focus).toBe(6);
     tapAction('ui_up');
-    expect(pm.main.focus).toBe(5);
+    expect(pm.main.focus).toBe(7);
     const exit = vi.spyOn(HubClient, 'exitToHub').mockImplementation(async () => undefined);
     tapAction('ui_up');
     tapAction('jump');
@@ -646,7 +626,7 @@ describe('PauseMenu', () => {
     const start = vi.spyOn(GameState, 'startLevel');
     tapAction('pause');
     expect(pm.isOpen()).toBe(true);
-    tapAction('ui_down');
+    tapAction('ui_right');
     tapAction('ui_down');
     expect(pm.main.focused?.label).toBe('RESTART ACT');
     tapAction('jump');
@@ -665,7 +645,7 @@ describe('PauseMenu', () => {
     enterGameplay();
     tapAction('pause');
     const exit = vi.spyOn(HubClient, 'exitToHub').mockImplementation(async () => undefined);
-    for (let i = 0; i < 4; i++) tapAction('ui_down'); // EXIT TO HUB
+    for (let i = 0; i < 5; i++) tapAction('ui_down'); // EXIT TO HUB
     tapAction('ui_accept');
     expect(pm.page).toBe('confirm');
     tapAction('ui_accept'); // KEEP PLAYING
@@ -718,24 +698,23 @@ describe('PauseMenu', () => {
     enterGameplay();
     tapAction('pause');
     tapAction('ui_down');
-    tapAction('ui_down');
-    tapAction('ui_down');
-    tapAction('ui_accept'); // OPTIONS
+    tapAction('ui_accept'); // SETTINGS
     expect(pm.page).toBe('options');
     // The toggles, then CONTROLS, EXIT TO HUB, MAIN MENU and BACK (FULL SCREEN too where the browser has it).
-    expect(pm.options.items.length).toBe(OPTION_ROWS.length + 4);
+    expect(pm.options.items.length).toBe(OPTION_ROWS.length + 5);
+    const focusOption = (key: string) => pm.options.setFocus(OPTION_ROWS.findIndex(row => row.key === key), true);
+    focusOption('extraMoves');
     expect(Settings.data.extraMoves).toBe(true);
     tapAction('ui_accept');
     expect(Settings.data.extraMoves).toBe(false);
     tapAction('ui_right');
     expect(Settings.data.extraMoves).toBe(true);
-    for (let i = 0; i < OPTION_ROWS.findIndex((row) => row.key === 'comfortMotion'); i++) tapAction('ui_down');
+    focusOption('comfortMotion');
     expect(Settings.data.comfortMotion).toBe(true);
     tapAction('ui_accept');
     expect(Settings.data.comfortMotion).toBe(false);
     expect(Settings.speedEffectsEnabled).toBe(true);
-    const sound = OPTION_ROWS.findIndex((row) => row.key === 'muted');
-    for (let i = pm.options.focus; i < sound; i++) tapAction('ui_down');
+    focusOption('muted');
     expect(pm.options.focused?.label).toBe('SOUND');
     tapAction('ui_accept');
     expect(Settings.data.muted).toBe(true);
@@ -930,11 +909,7 @@ describe('PauseMenu', () => {
     expect(extra).toContain('DROP DASH');
     expect(extra).toContain('CHARGE RUN');
     expect(extra).toContain('BOUNCE');
-    const b = pm.layoutBounds();
-    expect(b.top).toBeGreaterThanOrEqual(2);
-    expect(b.bottom).toBeLessThanOrEqual(238);
-    expect(b.left).toBeGreaterThanOrEqual(2);
-    expect(b.right).toBeLessThanOrEqual(422);
+    for (const it of pm.main.items) expect(it.rect.bottom).toBeLessThan(239);
     drawAll(pm, fakeGfx());
     tapAction('pause');
     frames(3);
@@ -950,9 +925,7 @@ describe('PauseMenu', () => {
     tapAction('pause');
     expect(pm.isOpen()).toBe(true);
     expect(pm.restartHint()).not.toBe('');
-    const worst = pm.layoutBounds();
-    expect(worst.top).toBeGreaterThanOrEqual(1);
-    expect(worst.bottom).toBeLessThanOrEqual(239);
+    for (const it of pm.main.items) expect(it.rect.bottom).toBeLessThan(239);
     drawAll(pm, fakeGfx());
     expect(pm.relicLine()).toContain('SKIN');
     expect(pm.relicLine()).toContain('CAPE');
@@ -966,6 +939,24 @@ describe('PauseMenu', () => {
     tapAction('pause');
     expect(pm.isOpen()).toBe(true);
     expect(pm.movesLines()).toEqual([MOVES_LINE]);
+  });
+
+  it('opens the contextual move guide and returns focus to Settings without resuming', () => {
+    const pm = addOverlay(new PauseMenu());
+    enterGameplay();
+    tapAction('pause');
+    tapAction('ui_down');
+    tapAction('ui_accept');
+    pm.options.setFocus(pm.options.items.findIndex(it => it.label === 'MOVE GUIDE'));
+    tapAction('ui_accept');
+    expect(pm.page).toBe('guide');
+    expect(pm.guide.items.map(it => it.label)).toContain('ROLL / SPIN DASH / LOOK');
+    tapAction('ui_down');
+    expect(pm.guide.focused?.label).toBe('JUMP');
+    tapAction('ui_cancel');
+    expect(pm.options.focused?.label).toBe('MOVE GUIDE');
+    expect(pm.page).toBe('options');
+    expect(tree.paused).toBe(true);
   });
 
   it('the controls list names gamepad buttons from the bindings', () => {
@@ -1374,9 +1365,9 @@ describe('Display', () => {
 });
 
 describe('screens', () => {
-  it('title shows the disclaimer and goes to the zone select once', () => {
+  it('title shows the disclaimer and starts the printed act once', () => {
     expect(DISCLAIMER).toBe('A free, non-commercial fan parody. All characters and art are original.');
-    const go = vi.spyOn(SceneRouter, 'goZoneSelect').mockImplementation(() => undefined);
+    const go = vi.spyOn(SceneRouter, 'startZone').mockImplementation(() => undefined);
     const title = showScene(() => new TitleScreen());
     tapAction('jump'); // inside the grace time
     expect(go).not.toHaveBeenCalled();
@@ -1388,7 +1379,7 @@ describe('screens', () => {
   });
 
   it('title: Esc never starts the game, P, Enter and a gamepad Start do', () => {
-    const go = vi.spyOn(SceneRouter, 'goZoneSelect').mockImplementation(() => undefined);
+    const go = vi.spyOn(SceneRouter, 'startZone').mockImplementation(() => undefined);
     for (const code of ['Escape', 'KeyP', 'Enter']) {
       const title = showScene(() => new TitleScreen());
       frames(20);

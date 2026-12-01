@@ -12,6 +12,9 @@
 //   fight is never the best Ticket source.
 // - Every act clear is reported as hpos10i.level_complete {zone, act}: the
 //   server grants the HPOS10I Core for Zone 1 Act 1 and pets for later acts.
+// - A boss clear is also reported as hpos10i.boss_defeated {boss}. The Life
+//   Medal is that grant for boss "deathbot", and only once his fight is in
+//   the build. This build does not grant it. The Core grant is unchanged.
 //   The answer (SDK 0.9.0) names a Relic it granted (`granted`, or `grantedOther`
 //   for an id this SDK does not type) and the pets (`granted_items`): the Relic
 //   joins `relics` at once, the pets are kept in `grantedItems`.
@@ -35,6 +38,8 @@
 
 import { createHubSdk, feedbackTransportFromSdk, hubVisitStarting, type FeedbackTransport, type HubSdk, type GameId } from '@hub-sdk';
 import { Difficulty } from '../core/difficulty';
+import { shouldGrantLifeMedal } from '../story/defaults';
+import { StoryFlags } from '../story/flags';
 import { GameState } from '../core/game_state';
 import { betterRank, rankFor, type Rank } from '../core/rank';
 import { SceneRouter } from '../core/scene_router';
@@ -46,6 +51,7 @@ import { pageServerKey } from './server_key';
 
 export const GAME_ID: GameId = 'hpos10i';
 export const EVENT_LEVEL_COMPLETE = 'hpos10i.level_complete';
+export const EVENT_BOSS_DEFEATED = 'hpos10i.boss_defeated';
 export const BOARD_ACT_TIME = 'hpos10i_act_time';
 export const BOARD_ZONE = 'z1_retro_rush_hills';
 export const BOARD_ACT = 1;
@@ -515,7 +521,11 @@ class HubClientImpl {
     const isAct = !!zoneDef && act >= 1 && act <= zoneDef.acts.length;
     // A boss beaten before on this save is a replay: it banks nothing.
     const bossReplay = !isAct && !!zoneDef && act === zoneDef.acts.length + 1 && this.save.isCleared(zone, act);
-    if (!isAct && zoneDef && act === zoneDef.acts.length + 1) this.save.recordStageClear(zone, act);
+    if (!isAct && zoneDef && act === zoneDef.acts.length + 1) {
+      this.save.recordStageClear(zone, act);
+      const bossId = zoneDef.boss.startsWith('boss:') ? zoneDef.boss.slice('boss:'.length) : '';
+      if (bossId !== '') this.reportBossDefeated(bossId);
+    }
     if (isAct) {
       const clean = GameState.cleanRun;
       const par = Difficulty.parFor(zone, act);
@@ -550,6 +560,20 @@ class HubClientImpl {
       });
     }
     if (tickets > 0 && !bossReplay) this.bankTickets(zone, act, tickets);
+  }
+
+  /**
+   * Reports hpos10i.boss_defeated {boss}. The same key is reused per boss, so
+   * a replay does not look like a second grant. The Life Medal is recorded
+   * only when shouldGrantLifeMedal says this fight drops it.
+   */
+  reportBossDefeated(bossId: string): void {
+    if (shouldGrantLifeMedal(bossId)) StoryFlags.grantLifeMedal();
+    const eventKey = this.save.keyFor('boss', bossId);
+    const sdk = this.sdk;
+    void this.call(async () => {
+      await sdk!.reportEvent(EVENT_BOSS_DEFEATED, { boss: bossId }, eventKey);
+    });
   }
 
   private bankTickets(zone: string, act: number, tickets: number): void {

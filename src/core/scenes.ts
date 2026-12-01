@@ -31,4 +31,6 @@ export const TITLE_SCENE = 'title';
 export const ZONE_SELECT_SCENE = 'zone_select';
 export const GAME_OVER_SCENE = 'game_over';
 export const ENDING_SCENE = 'ending';
-export const MENU_SCENES: readonly string[] = [MAIN_SCENE, TITLE_SCENE, ZONE_SELECT_SCENE, GAME_OVER_SCENE, ENDING_SCENE];
+/** Skippable story card (opening, zone title, door). Not a level. */
+export const STORY_SCENE = 'story';
+export const MENU_SCENES: readonly string[] = [MAIN_SCENE, TITLE_SCENE, ZONE_SELECT_SCENE, GAME_OVER_SCENE, ENDING_SCENE, STORY_SCENE];

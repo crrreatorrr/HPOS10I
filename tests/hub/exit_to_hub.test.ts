@@ -99,10 +99,11 @@ describe('Exit to Hub', () => {
   // The menus latch on their first choice ("only the first choice counts"). When the exit gives
   // the game back (a blocked navigation, or the page restored by the browser's Back from the
   // hub), the menu that asked must take input again, or the screen is dead until a reload.
+  // toHub() is private on these screens; the test drives it directly.
   const menus: [string, () => Node & { toHub(): void }][] = [
-    ['the title', () => new TitleScreen()],
-    ['the zone select', () => new ZoneSelect()],
-    ['the game over screen', () => new GameOverScreen()],
+    ['the title', () => new TitleScreen() as unknown as Node & { toHub(): void }],
+    ['the zone select', () => new ZoneSelect() as unknown as Node & { toHub(): void }],
+    ['the game over screen', () => new GameOverScreen() as unknown as Node & { toHub(): void }],
   ];
   for (const [name, make] of menus) {
     it(`${name} can ask again after an exit that never navigated`, async () => {
