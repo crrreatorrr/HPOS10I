@@ -585,7 +585,7 @@ class HubClientImpl {
     const runId = this.save.currentRunId();
     const existing = this.save.earnRecord(runId);
     const amount = existing ? existing.amount : Math.min(tickets, EARN_MAX_PER_ACT);
-    if (!this.save.commitEarn(runId, amount)) {
+    if (!this.save.commitEarn(runId, amount, this.playerId)) {
       console.warn('[Hub] earn left pending; could not save the idempotency key, so earnTickets was not sent');
       return;
     }
@@ -596,7 +596,7 @@ class HubClientImpl {
   }
 
   private resendPendingEarns(): void {
-    for (const rec of this.save.unackedEarns()) {
+    for (const rec of this.save.unackedEarns(this.playerId)) {
       if (rec.runId === '' || rec.amount <= 0) continue;
       // Earns saved by older builds may be over the per-act maximum: the server
       // refused them without storing anything, so the same key can carry the
