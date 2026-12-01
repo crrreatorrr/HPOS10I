@@ -334,7 +334,7 @@ describe('HubClient and progress owners', () => {
   it('the zone select reads the account\'s progress when it arrives late from the cloud', async () => {
     const hub = fakeHub();
     Storage.use(memoryStore());
-    await hub.as('alice').writeSave({ ...emptyProgress(), cleared: [`${ZONE_A}:1`], best_times: { [`${ZONE_A}:1`]: 42 } });
+    await hub.as('alice').writeSave!({ ...emptyProgress(), cleared: [`${ZONE_A}:1`], best_times: { [`${ZONE_A}:1`]: 42 } });
     const { sdk, resolve } = clientSdk(hub, 'alice', true);
     const done = HubClient.init({ sdk, hubUrl: '/hub/', visitStarting: true });
     const menu = new ZoneSelect();
