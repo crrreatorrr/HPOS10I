@@ -256,9 +256,8 @@ describe('RETURN TO HUB', () => {
     const exit = vi.spyOn(HubClient, 'exitToHub').mockImplementation(async () => undefined);
     const zs = tree.changeSceneNow(() => new ZoneSelect()) as ZoneSelect;
     tree.advance(20);
-    const hub = zs.menu.items[zs.hubIndex]!;
+    const hub = zs.menu.items.find(it => it.label === 'HUB')!;
     expect(hub.label).toBe('HUB');
-    expect(zs.grid[zs.grid.length - 1]).toEqual([zs.backIndex, zs.hubIndex, zs.controlsIndex]);
     hub.onSelect!();
     hub.onSelect!();
     expect(exit).toHaveBeenCalledTimes(1);

@@ -6,7 +6,7 @@
 // names one): boots the game in
 // headless Chromium, opens every registered scene for a couple of seconds and
 // fails on any page error or console error, a scene that never shows up, or a
-// blank screen. Also plays the title -> zone select -> act 1 path by keyboard,
+// blank screen. Also plays the ticket press -> act 1 path by keyboard,
 // and opens the feedback window (N twice) over a level.
 //
 //   npm run build && node tools/qa/smoke.mjs [build_dir]
@@ -160,14 +160,11 @@ for (const id of ids) {
   await page.close();
 }
 
-// 2. Title -> zone select -> first act, by keyboard.
+// 2. Ticket press -> first act, by keyboard.
 {
   const { page, errors } = await open('mute');
   try {
     await page.waitForFunction(() => window.hpos.router.currentId === 'title', null, { timeout: 15000 });
-    await frames(page, 30);
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(() => window.hpos.router.currentId === 'zone_select', null, { timeout: 10000 });
     await frames(page, 30);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.hpos.router.inGameplay(), null, { timeout: 15000 });
@@ -176,7 +173,7 @@ for (const id of ids) {
     await page.keyboard.up('ArrowRight');
     const moved = await page.evaluate(() => window.hpos.tree.getFirstNodeInGroup('player')?.globalPosition.x ?? 0);
     if (!(moved > 200)) fail(`play path: Sproto did not run right (x = ${moved})`);
-    else console.log(`OK    title -> zone select -> ${await page.evaluate(() => window.hpos.router.currentId)} (x = ${Math.round(moved)})`);
+    else console.log(`OK    ticket press -> ${await page.evaluate(() => window.hpos.router.currentId)} (x = ${Math.round(moved)})`);
   } catch (e) {
     fail(`play path: ${String(e).split('\n')[0]}`);
   }
