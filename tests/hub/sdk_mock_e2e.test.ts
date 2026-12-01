@@ -171,3 +171,58 @@ describe('the per-act earn maximum', () => {
     expect(HubClient.ticketBalance).toBe(20);
   });
 });
+
+describe('pending earns belong to the account that earned them', () => {
+  beforeEach(() => {
+    Storage.use(memoryStore());
+    HubClient.shutdown();
+  });
+
+  it("never sends one account's unacked earn under another account on the same browser", async () => {
+    // Account A clears an act in a hub session, but the answer is lost: the earn stays unacked.
+    const tokenA = await mintMockTicket({ game: 'hpos10i', playerId: 'player-a', ranked: false });
+    const sdkA = makeSdk({ value: `#t=${tokenA}` });
+    sdkA.earnTickets = (() => new Promise(() => undefined)) as typeof sdkA.earnTickets;
+    await HubClient.init({ sdk: sdkA, hubUrl: '/hub/' });
+    expect(HubClient.playerId).toBe('player-a');
+    const sent: string[] = [];
+    clearAct('z1_retro_rush_hills', 1, 12, 80);
+    await flush();
+    expect(HubClient.save.unackedEarns().length).toBe(1);
+
+    // Account B signs in on the same browser: A's earn must not go out under B.
+    HubClient.shutdown();
+    const tokenB = await mintMockTicket({ game: 'hpos10i', playerId: 'player-b', ranked: false });
+    const sdkB = makeSdk({ value: `#t=${tokenB}` });
+    const earn = sdkB.earnTickets.bind(sdkB);
+    sdkB.earnTickets = ((amount: number, reason: string, key: string) => {
+      sent.push(key);
+      return earn(amount, reason, key);
+    }) as typeof sdkB.earnTickets;
+    await HubClient.init({ sdk: sdkB, hubUrl: '/hub/' });
+    await flush();
+    expect(HubClient.playerId).toBe('player-b');
+    expect(sent).toEqual([]);
+    expect(HubClient.ticketBalance).toBe(0);
+    // A's earn is still pending for A.
+    expect(HubClient.save.unackedEarns().length).toBe(1);
+
+    // Back as A: the earn goes out under A with its original key and pays once.
+    HubClient.shutdown();
+    await HubClient.init({ sdk: makeSdk({ value: `#t=${tokenA}` }), hubUrl: '/hub/' });
+    await flush();
+    expect(HubClient.ticketBalance).toBe(12);
+    expect(HubClient.save.unackedEarns()).toEqual([]);
+  });
+
+  it('still banks a standalone clear on the next account that signs in', async () => {
+    await HubClient.init({ sdk: makeSdk({ value: '' }), hubUrl: '/hub/' });
+    clearAct('z1_retro_rush_hills', 1, 6, 60);
+    await flush();
+    HubClient.shutdown();
+    const token = await mintMockTicket({ game: 'hpos10i', playerId: 'player-c', ranked: false });
+    await HubClient.init({ sdk: makeSdk({ value: `#t=${token}` }), hubUrl: '/hub/' });
+    await flush();
+    expect(HubClient.ticketBalance).toBe(6);
+  });
+});

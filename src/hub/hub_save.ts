@@ -31,6 +31,20 @@ type Json = Record<string, unknown>;
 export interface EarnRecord {
   amount: number;
   acked: boolean;
+  /** Hub account that earned it; absent for a clear played outside a hub session. */
+  owner?: string;
+}
+
+/** The record's owner, or undefined for an earn made outside a hub session. */
+function ownerOf(rec: Json): string | undefined {
+  return typeof rec.owner === 'string' && rec.owner !== '' ? rec.owner : undefined;
+}
+
+/** A stored record with `fields` changed and its owner kept. */
+function withOwner(rec: EarnRecord, fields: Json): Json {
+  const out: Json = { amount: rec.amount, acked: rec.acked, ...fields };
+  if (rec.owner) out.owner = rec.owner;
+  return out;
 }
 
 function isObj(v: unknown): v is Json {
@@ -298,20 +312,24 @@ export class HubSave {
   earnRecord(runId: string): EarnRecord | null {
     const rec = this.earnMap()[runId];
     if (!isObj(rec) || !('amount' in rec)) return null;
-    return { amount: Number(rec.amount), acked: rec.acked === true };
+    const owner = ownerOf(rec);
+    return owner ? { amount: Number(rec.amount), acked: rec.acked === true, owner } : { amount: Number(rec.amount), acked: rec.acked === true };
   }
 
   /**
    * Saves {amount, acked: false} for this run id. An existing amount is kept,
    * so a second completion cannot change the body that belongs to the key.
-   * False means it is not stored; do not send.
+   * `owner` is the hub account playing (null outside a hub session); only that
+   * account resends it (unackedEarns). False means it is not stored; do not send.
    */
-  commitEarn(runId: string, amount: number): boolean {
+  commitEarn(runId: string, amount: number, owner: string | null = null): boolean {
     if (runId === '' || amount <= 0) return false;
     if (this.earnOnDisk(runId)) return true;
     const earns = this.earnMap();
     const existing = this.earnRecord(runId);
-    earns[runId] = existing ? { amount: existing.amount, acked: existing.acked } : { amount, acked: false };
+    const fresh: Json = { amount, acked: false };
+    if (owner) fresh.owner = owner;
+    earns[runId] = existing ? withOwner(existing, {}) : fresh;
     this.keys.earn_by_run = earns;
     if (!this.writeKeys()) return false;
     return this.earnOnDisk(runId);
@@ -326,7 +344,7 @@ export class HubSave {
     if (!rec) return 0;
     if (rec.acked || rec.amount <= max) return rec.amount;
     const earns = this.earnMap();
-    earns[runId] = { amount: max, acked: false, capped: true };
+    earns[runId] = withOwner(rec, { amount: max, acked: false, capped: true });
     this.keys.earn_by_run = earns;
     this.writeKeys();
     return this.earnRecord(runId)?.amount ?? max;
@@ -340,23 +358,29 @@ export class HubSave {
       const disk = Storage.readJson(SAVE_KEYS.writeKeys).earn_by_run;
       if (isObj(disk) && isObj(disk[runId]) && 'amount' in (disk[runId] as Json)) {
         const d = disk[runId] as Json;
-        rec = { amount: Number(d.amount), acked: d.acked === true };
+        const owner = ownerOf(d);
+        rec = owner ? { amount: Number(d.amount), acked: d.acked === true, owner } : { amount: Number(d.amount), acked: d.acked === true };
       }
     }
     if (!rec) return;
-    earns[runId] = { amount: rec.amount, acked: true };
+    earns[runId] = withOwner(rec, { acked: true });
     this.keys.earn_by_run = earns;
     this.writeKeys();
   }
 
-  /** Unacked earns that were actually stored: {runId, amount}. */
-  unackedEarns(): { runId: string; amount: number }[] {
+  /**
+   * Unacked earns that were actually stored: {runId, amount}. With `account`,
+   * only that account's earns and those made outside a hub session (which go
+   * to the next account that signs in); another account's earns stay for it.
+   */
+  unackedEarns(account?: string | null): { runId: string; amount: number }[] {
     const out: { runId: string; amount: number }[] = [];
     for (const [runId, rec] of Object.entries(this.earnMap())) {
-      if (isObj(rec) && rec.acked !== true && this.earnOnDisk(runId)) {
-        const amount = Number(rec.amount ?? 0);
-        if (amount > 0) out.push({ runId, amount });
-      }
+      if (!isObj(rec) || rec.acked === true || !this.earnOnDisk(runId)) continue;
+      const owner = ownerOf(rec);
+      if (account !== undefined && owner !== undefined && owner !== account) continue;
+      const amount = Number(rec.amount ?? 0);
+      if (amount > 0) out.push({ runId, amount });
     }
     return out;
   }
