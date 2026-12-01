@@ -1,87 +1,33 @@
-// Global pause menu. installUi() returns it as an overlay, added once above
-// every scene; processMode is ALWAYS so it keeps running while the tree is
-// paused.
-//
-// The `pause` action (Enter, Esc, P, gamepad Start, the touch pause button)
-// toggles it, but only while SceneRouter.inGameplay(). Items:
-//   RESUME         back to the game
-//   RESTART        reload the stage from its checkpoint (or the playground),
-//                  without losing a life (SceneRouter.restart()). Greyed out,
-//                  with a hint line, unless the level is 'playing'
-//                  (LevelRoot.phase()): restarting while dying would skip the
-//                  life the respawn takes (owner decision HPOS-DEC-01). The
-//                  HUD clock goes back to the checkpoint; the attempt clock
-//                  that best times and ranks use does not, and the run is no
-//                  longer clean.
-//   RESTART ACT    the whole stage again from 0:00 as a fresh attempt
-//                  (SceneRouter.restartAct()): lives and score are kept, the
-//                  attempt clock starts over. Greyed out with RESTART.
-//   OPTIONS        the Settings toggles (OptionsMenu below)
-//   EXIT TO HUB    asks first (this is mid-run: the act's tickets are not
-//                  banked yet), then HubClient.exitToHub(); always offered,
-//                  like the original. The hub chrome's Return to Hub button
-//                  opens the same question (confirmExitToHub()).
-//   MAIN MENU      asks first (QUIT TO MAIN MENU?: the run ends), then
-//                  SceneRouter.goTitle() (the title is the main menu)
-//   SEND FEEDBACK  the hub's feedback window (ui/feedback.ts; N twice does the
-//                  same anywhere). The menu is still open when it closes.
-//   CONTROLS       the controller settings overlay (ui/controls), over the
-//                  menu; its MAIN MENU and HUB ask the same questions
-//   FULL SCREEN    on/off (ui/fullscreen.ts), where the browser allows it
-// The buttons stand in two columns (the first five, then the rest); up/down
-// walk them in that order. OPTIONS also offers FULL SCREEN, CONTROLS, EXIT TO
-// HUB and MAIN MENU under the toggles.
-// Arrows/WASD/D-pad/stick move, Enter/Space/any jump button choose, mouse and
-// touch tap. Esc or the gamepad's B goes back: on the main page it resumes,
-// like Start (B is also a jump button, so without this it would choose the
-// focused item). Left/right cycle the Relic skin when there is a choice, and
-// otherwise move between the columns. The
-// panel also lists the controls for every device; key and button names come
-// from the bindings (InputHints), and Esc is never offered for pause. Under
-// the table one line names the classic moves and, while the extra moves are
-// on, two more name the drop dash, charge run and shield bounce.
-//
-// Pausing releases every held game input. Resuming waits for two physics
-// frames without a fresh jump press, so the key that closed the menu never
-// makes Sproto jump. On the web, losing focus (tab switch, phone call)
-// pauses the game.
+// The global pause overlay runs while the simulation is stopped. The press feeds
+// its paper strip from the existing action, settings and confirmation lists.
+// Resume waits for two quiet physics frames so its button cannot jump in-game.
 
 import { Audio } from '../../core/audio';
 import { SceneRouter } from '../../core/scene_router';
-import { Settings, type SettingsData } from '../../core/settings';
 import { HubClient } from '../../hub/hub_client';
 import { LevelRoot } from '../../levels/common/level_root';
 import { Moves } from '../../player/moves';
 import { RelicLoadout } from '../../hub/relic_loadout';
-import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
 import { Input } from '../../runtime/input';
 import { ProcessMode, type InputEventLike } from '../../runtime/node';
 import { Signal } from '../../runtime/signal';
-import { tree, VIEW_H, VIEW_W } from '../../runtime/tree';
+import { tree } from '../../runtime/tree';
 import { Rect2 } from '../../runtime/vec2';
 import { InputHints } from '../common/input_hints';
 import { MenuList, type Direction, type MenuItem } from '../common/menu';
 import { CONTROLS_LABEL, fullScreenItem, MAIN_MENU_LABEL } from '../common/standard_items';
 import { ControlsScreen, controlsScreen, openControls } from '../controls/controls_screen';
 import { FullScreen } from '../fullscreen';
-import { COLORS, drawButton, drawCentered, drawPanel, drawText, lineHeight, measure, PANEL_MARGIN_X, PANEL_MARGIN_Y, UiLayer, type ButtonState } from '../common/theme';
+import { UiLayer } from '../common/theme';
+import { TicketSheet, type SheetView } from '../ticket_press/press';
+import { settingItems, settingHint } from '../ticket_press/settings';
+export { OPTION_ROWS, optionOn, toggleOption } from '../ticket_press/settings';
 import { Display } from '../display';
 import { Feedback } from '../feedback';
-import { skinLabel } from '../zone_select/zone_select';
+import { skinLabel } from '../zone_select/course';
 
 export const QUIET_FRAMES_TO_RESUME = 2;
-const BUTTON_W = 150;
-const BUTTON_H = 16;
-const BUTTON_SEP = 2;
-const LAYOUT_SEP = 6;
-const BACKDROP = new Color(0.02, 0.03, 0.09, 0.62);
-const HEADER_ACTIVE = COLORS.gold;
-const HEADER_IDLE = COLORS.idle;
-const OPTION_W = 236;
-/** The main page's buttons: this many in the first column, the rest in the second. */
-export const FIRST_COLUMN = 5;
-const COLUMN_SEP = 6;
 /** Under EXIT TO HUB? (tickets bank only when an act is cleared). */
 export const EXIT_CONFIRM_NOTE = 'THIS RUN ENDS HERE. TICKETS FROM THIS ACT ARE NOT BANKED.';
 /** Under QUIT TO MAIN MENU?. */
@@ -101,42 +47,6 @@ const RESTART_ACT_INDEX = 2;
 type Device = 'keyboard' | 'pad' | 'touch';
 const DEVICE_COLUMN: Record<Device, number> = { keyboard: 1, pad: 2, touch: 3 };
 
-export interface OptionRow {
-  key: keyof SettingsData;
-  label: string;
-  /** Shown as OFF IN RANKED while the session is ranked. */
-  rankedOff: boolean;
-  /** Sound is stored as `muted`: the row shows the opposite. */
-  inverted?: boolean;
-  /** One line under the list while the row is focused. */
-  help: string;
-}
-
-export const OPTION_ROWS: readonly OptionRow[] = [
-  { key: 'extraMoves', label: 'EXTRA MOVES', rankedOff: true, help: 'DROP DASH, CHARGE RUN, SHIELD BOUNCE, JUMP ASSIST' },
-  { key: 'itemBoxes', label: 'ITEM BOXES', rankedOff: true, help: 'SHIELDS, SPEED SHOES AND INVINCIBILITY' },
-  { key: 'comfortMotion', label: 'COMFORT MOTION', rankedOff: false, help: 'SLOWER PLAY AND GENTLER CAMERA MOTION' },
-  { key: 'screenShake', label: 'SCREEN SHAKE', rankedOff: false, help: 'SHAKE AND HIT-STOP ON BIG IMPACTS' },
-  { key: 'speedEffects', label: 'SPEED EFFECTS', rankedOff: false, help: 'SPEED LINES AND THE AFTERIMAGE TRAIL' },
-  { key: 'muted', label: 'SOUND', rankedOff: false, inverted: true, help: 'MUSIC AND SOUND EFFECTS' },
-];
-
-/** Whether an option row reads ON. */
-export function optionOn(row: OptionRow): boolean {
-  if (row.key === 'screenShake') return Settings.screenShakeEnabled;
-  if (row.key === 'speedEffects') return Settings.speedEffectsEnabled;
-  const v = Settings.data[row.key];
-  return row.inverted ? !v : v;
-}
-
-/** Flips an option and applies it (sound goes to Audio at once). */
-export function toggleOption(row: OptionRow): void {
-  if (Settings.data.comfortMotion && (row.key === 'screenShake' || row.key === 'speedEffects')) return;
-  const next = !Settings.data[row.key];
-  Settings.set(row.key, next);
-  if (row.key === 'muted') Audio.setMuted(next);
-}
-
 export class PauseMenu extends UiLayer {
   readonly opened = new Signal();
   readonly closed = new Signal();
@@ -145,13 +55,15 @@ export class PauseMenu extends UiLayer {
 
   readonly main: MenuList;
   readonly options: MenuList;
+  readonly guide: MenuList;
   /** EXIT TO HUB (or MAIN MENU) / KEEP PLAYING: the question before leaving a run. */
   readonly confirm: MenuList;
   /** 'main', 'options' or 'confirm' while open. */
-  page: 'main' | 'options' | 'confirm' = 'main';
+  page: 'main' | 'options' | 'confirm' | 'guide' = 'main';
   /** What the confirm page asks about: leaving for the hub or for the main menu. */
   confirmKind: 'hub' | 'title' = 'hub';
 
+  private readonly sheet = new TicketSheet();
   private open = false;
   /** KEEP PLAYING goes back to the pause list, or (asked from the hub chrome) straight back to the game. */
   private confirmBack: 'main' | 'options' | 'resume' = 'main';
@@ -191,31 +103,14 @@ export class PauseMenu extends UiLayer {
     if (fs) items.push(fs);
     for (const it of items) it.onStep = (step) => this.cycleSkin(step);
     this.main = new MenuList(items, { onCancel: () => this.requestResume(), repeatHorizontal: false, links: (i, d) => this.mainLink(i, d) });
-    const rows: MenuItem[] = OPTION_ROWS.map((row) => ({
-      label: row.label,
-      rect: new Rect2(),
-      data: row,
-      onSelect: () => toggleOption(row),
-      onStep: () => {
-        toggleOption(row);
-        return true;
-      },
-      draw: (g, item, state) => this.drawOption(g, item, state, row),
-    }));
-    const fsRow = fullScreenItem();
-    if (fsRow) {
-      fsRow.onStep = () => {
-        FullScreen.toggle();
-        return true;
-      };
-      fsRow.draw = (g, item, state) => this.drawToggle(g, item, state, 'FULL SCREEN', FullScreen.isOn(), false);
-      rows.push(fsRow);
-    }
+    const rows = settingItems();
     rows.push({ label: CONTROLS_LABEL, rect: new Rect2(), onSelect: () => this.showControls('options') });
+    rows.push({ label: 'MOVE GUIDE', rect: new Rect2(), onSelect: () => this.showGuide() });
     rows.push({ label: 'EXIT TO HUB', rect: new Rect2(), onSelect: () => this.showConfirm('options', 'hub') });
     rows.push({ label: MAIN_MENU_LABEL, rect: new Rect2(), onSelect: () => this.showConfirm('options', 'title') });
     rows.push({ label: 'BACK', rect: new Rect2(), onSelect: () => this.showMain() });
     this.options = new MenuList(rows, { onCancel: () => this.showMain(), repeatHorizontal: false });
+    this.guide = new MenuList([], { onCancel: () => this.closeGuide() });
     this.confirm = new MenuList(
       [
         { label: 'EXIT TO HUB', rect: new Rect2(), onSelect: () => this.confirmLeave() },
@@ -252,6 +147,7 @@ export class PauseMenu extends UiLayer {
   /** The list now taking input. */
   activeMenu(): MenuList {
     if (this.page === 'confirm') return this.confirm;
+    if (this.page === 'guide') return this.guide;
     return this.page === 'options' ? this.options : this.main;
   }
 
@@ -306,7 +202,7 @@ export class PauseMenu extends UiLayer {
 
   override input(ev: InputEventLike): void {
     if (!this.open || this.resumePending || ControlsScreen.blocking()) return;
-    this.activeMenu().handleEvent(ev);
+    this.sheet.input(ev, this.view());
   }
 
   /** Pauses the game and shows the menu. */
@@ -418,34 +314,24 @@ export class PauseMenu extends UiLayer {
     });
   }
 
-  /** Main page navigation: up/down walk the list in order (skipping greyed items), left/right switch columns. */
+  /** Focus follows the printed order. Horizontal navigation advances one ticket page. */
+  private mainOrder(): number[] {
+    return [0, 3, 5, 1, 2, 4, 7, 6, ...(this.main.items.length > 8 ? [8] : [])];
+  }
+
   private mainLink(index: number, dir: Direction): number {
-    const n = this.main.items.length;
-    if (dir === 'up' || dir === 'down') {
-      const delta = dir === 'up' ? -1 : 1;
-      for (let k = 1; k <= n; k++) {
-        const i = (((index + delta * k) % n) + n) % n;
-        if (this.main.isUsable(i)) return i;
-      }
-      return index;
+    const order = this.mainOrder();
+    if (dir === 'left' || dir === 'right') {
+      this.sheet.turn(this.view(), dir === 'left' ? -1 : 1);
+      return this.main.focus;
     }
-    const col = index < FIRST_COLUMN ? 0 : 1;
-    const row = col === 0 ? index : index - FIRST_COLUMN;
-    const other = col === 0 ? FIRST_COLUMN + Math.min(row, n - FIRST_COLUMN - 1) : Math.min(row, FIRST_COLUMN - 1);
-    if (this.main.isUsable(other)) return other;
-    // A greyed item (RESTART while dying): the nearest usable one in that column.
-    const start = col === 0 ? FIRST_COLUMN : 0;
-    const end = col === 0 ? n : FIRST_COLUMN;
-    let best = index;
-    let bestD = Infinity;
-    for (let i = start; i < end; i++) {
-      const d = Math.abs(i - other);
-      if (this.main.isUsable(i) && d < bestD) {
-        best = i;
-        bestD = d;
-      }
+    const start = order.indexOf(index);
+    const step = dir === 'up' ? -1 : 1;
+    for (let k = 1; k <= order.length; k++) {
+      const target = order[(start + step * k + order.length) % order.length]!;
+      if (this.main.isUsable(target)) return target;
     }
-    return best;
+    return index;
   }
 
   /**
@@ -502,6 +388,27 @@ export class PauseMenu extends UiLayer {
     this.options.reset(0);
   }
 
+  private showGuide(): void {
+    const bindRows = this.controlsRows().slice(1);
+    const row = (label: string, help: () => string): MenuItem => ({
+      label, data: help, rect: new Rect2(), onSelect: () => this.closeGuide(),
+    });
+    this.guide.items = bindRows.map((binding) =>
+      row(binding[0]!, () => binding[this.activeColumn()]!),
+    );
+    const moves = ['ROLL / SPIN DASH / LOOK', 'DROP DASH / CHARGE RUN', 'SHIELD BOUNCE'];
+    this.movesLines().forEach((line, i) => this.guide.items.push(row(moves[i]!, () => line)));
+    this.page = 'guide';
+    this.guide.reset(0);
+    this.layout();
+  }
+
+  private closeGuide(): void {
+    this.page = 'options';
+    this.options.reset(this.options.items.findIndex(it => it.label === 'MOVE GUIDE'));
+    this.layout();
+  }
+
   private showMain(): void {
     this.page = 'main';
     this.layout();
@@ -553,12 +460,7 @@ export class PauseMenu extends UiLayer {
 
   /** The moves lines under the controls table (the second only with the extra moves on). */
   movesLines(): string[] {
-    return this.extraMoves ? [MOVES_LINE, ...EXTRA_MOVES_LINES] : [MOVES_LINE];
-  }
-
-  /** @internal Tests: the controls panel and the title line of the open page. */
-  layoutBounds(): { top: number; bottom: number; left: number; right: number } {
-    return { top: this.titleY, bottom: this.controls.bottom, left: this.controls.x, right: this.controls.right };
+    return Moves.extrasOn() ? [MOVES_LINE, ...EXTRA_MOVES_LINES] : [MOVES_LINE];
   }
 
   /** The device column to highlight: the one the player used last. */
@@ -567,210 +469,40 @@ export class PauseMenu extends UiLayer {
     return DEVICE_COLUMN[device];
   }
 
-  // --- Layout and drawing ----------------------------------------------------------
-
-  private titleY = 0;
-  private relicY = 0;
-  private hintY = 0;
-  private controls = new Rect2();
-  private extraMoves = false;
-  private controlsHeader = true;
-  private columnX: number[] = [];
-
-  /** Places the items for the current page (centred vertically, like the VBox). */
-  private layout(): void {
-    const titleH = lineHeight('title');
-    if (this.page === 'confirm') {
-      const n = this.confirm.items.length;
-      const noteH = lineHeight('outline');
-      const listH = n * BUTTON_H + (n - 1) * BUTTON_SEP;
-      const total = titleH + LAYOUT_SEP + noteH + LAYOUT_SEP + listH;
-      let y = Math.floor((VIEW_H - total) / 2);
-      this.titleY = y;
-      y += titleH + LAYOUT_SEP;
-      this.relicY = y;
-      y += noteH + LAYOUT_SEP;
-      const x = Math.floor((VIEW_W - BUTTON_W) / 2);
-      for (const it of this.confirm.items) {
-        it.rect = new Rect2(x, y, BUTTON_W, BUTTON_H);
-        y += BUTTON_H + BUTTON_SEP;
-      }
-      return;
-    }
-    if (this.page === 'options') {
-      // The toggles, then the standard options (FULL SCREEN, CONTROLS, EXIT TO HUB, MAIN MENU) and BACK.
-      const n = this.options.items.length;
-      const noteH = lineHeight('outline') * 2;
-      let sep = LAYOUT_SEP;
-      let buttonSep = BUTTON_SEP;
-      let total = 0;
-      const measureAll = () => (total = titleH + sep + n * BUTTON_H + (n - 1) * buttonSep + sep + noteH);
-      measureAll();
-      if (total > VIEW_H - 4) {
-        sep = 3;
-        buttonSep = 1;
-        measureAll();
-      }
-      let y = Math.floor((VIEW_H - total) / 2);
-      this.titleY = y;
-      y += titleH + sep;
-      const x = Math.floor((VIEW_W - OPTION_W) / 2);
-      for (const it of this.options.items) {
-        it.rect = new Rect2(x, y, OPTION_W, BUTTON_H);
-        y += BUTTON_H + buttonSep;
-      }
-      this.relicY = y - buttonSep + sep;
-      return;
-    }
-    // Two columns of buttons: the first FIRST_COLUMN items, then the rest.
-    const n = Math.max(Math.min(FIRST_COLUMN, this.main.items.length), this.main.items.length - FIRST_COLUMN);
-    // Controls panel: header, the 4-row grid, the moves lines.
-    const smallH = lineHeight('label');
-    const gridH = 4 * smallH + 3;
-    this.extraMoves = Moves.extrasOn();
-    const rows = this.controlsRows();
-    const widths = [0, 1, 2, 3].map((c) => Math.max(...rows.map((r) => measure(r[c]!, 'label'))));
-    const gridW = widths.reduce((a, b) => a + b, 0) + 10 * 3;
-    const innerW = Math.max(gridW, measure(MOVES_LINE, 'label'), ...(this.extraMoves ? EXTRA_MOVES_LINES.map((l) => measure(l, 'label')) : []), measure('CONTROLS', 'header'));
-    const panelW = innerW + PANEL_MARGIN_X * 2;
-    // The page must fit 240 px with the Relic line, the restart hint and the
-    // extra moves all showing: tighten the gaps first, then drop the panel's header,
-    // then use shorter buttons.
-    let sep = LAYOUT_SEP;
-    let buttonSep = BUTTON_SEP;
-    let buttonH = BUTTON_H;
-    this.controlsHeader = true;
-    let listH = 0;
-    let relicH = 0;
-    let hintH = 0;
-    let panelH = 0;
-    let total = 0;
-    const measureAll = (): void => {
-      listH = n * buttonH + (n - 1) * buttonSep;
-      relicH = this.relicText !== '' ? smallH + sep : 0;
-      // With the Relic line under it too, the hint sits tight on it.
-      hintH = this.restartText !== '' ? smallH + (this.relicText !== '' ? 1 : sep) : 0;
-      const header = this.controlsHeader ? lineHeight('header') + 3 : 0;
-      const panelInner = header + gridH + 3 + smallH + (this.extraMoves ? EXTRA_MOVES_LINES.length * (smallH + 1) : 0);
-      panelH = panelInner + PANEL_MARGIN_Y * 2;
-      total = titleH + sep + listH + sep + hintH + relicH + panelH;
+  private view(): SheetView {
+    const zone = SceneRouter.currentZone();
+    const stage = zone ? (SceneRouter.stage > zone.acts.length ? 'BOSS' : `ACT ${SceneRouter.stage}`) : '';
+    const context = zone ? `${zone.name.toUpperCase()} / ${stage}` : 'PRACTICE';
+    const confirm = this.page === 'confirm';
+    const settings = this.page === 'options';
+    const guide = this.page === 'guide';
+    const help = this.guide.focused?.data;
+    return {
+      menu: this.activeMenu(), order: this.page === 'main' ? this.mainOrder() : undefined,
+      title: confirm ? (this.confirmKind === 'title' ? 'LEAVE ACT?' : 'EXIT TO HUB?') : settings ? 'SETTINGS' : guide ? 'MOVE GUIDE' : 'PAUSED',
+      context, stamp: zone ? { zoneId: zone.id, act: SceneRouter.stage } : undefined, lever: settings || guide ? 'BACK' : 'SELECT',
+      hint: guide && typeof help === 'function' ? help() : confirm ? EXIT_CONFIRM_NOTE : settings ? settingHint(this.options.focused) : FullScreen.notice() || this.restartText,
+      note: !confirm && !settings ? this.relicText : '',
+      action: (key) => {
+        if (key === 'lever') { if (guide) this.closeGuide(); else if (settings) this.showMain(); else this.activeMenu().activate(); }
+        else if (key === 'settings') {
+          if (guide) this.closeGuide();
+          else if (settings) this.showMain();
+          else this.showOptions();
+        } else if (key === 'hub') {
+          if (confirm && this.confirmKind === 'hub') this.confirm.setFocus(0);
+          else this.showConfirm(settings || guide ? 'options' : 'main', 'hub');
+        }
+      },
     };
-    measureAll();
-    if (total > VIEW_H - 4) {
-      sep = 3;
-      buttonSep = 1;
-      measureAll();
-    }
-    if (total > VIEW_H - 4) {
-      this.controlsHeader = false;
-      measureAll();
-    }
-    if (total > VIEW_H - 4) {
-      buttonH = 14;
-      measureAll();
-    }
-    let y = Math.floor((VIEW_H - total) / 2);
-    this.titleY = y;
-    y += titleH + sep;
-    const x = Math.floor((VIEW_W - BUTTON_W * 2 - COLUMN_SEP) / 2);
-    this.main.items.forEach((it, i) => {
-      const col = i < FIRST_COLUMN ? 0 : 1;
-      const row = col === 0 ? i : i - FIRST_COLUMN;
-      it.rect = new Rect2(x + col * (BUTTON_W + COLUMN_SEP), y + row * (buttonH + buttonSep), BUTTON_W, buttonH);
-    });
-    y += n * (buttonH + buttonSep);
-    y += sep - buttonSep;
-    this.hintY = y;
-    y += hintH;
-    this.relicY = y;
-    y += relicH;
-    this.controls = new Rect2(Math.floor((VIEW_W - panelW) / 2), y, panelW, panelH);
-    const gx = this.controls.x + PANEL_MARGIN_X + Math.floor((innerW - gridW) / 2);
-    this.columnX = [];
-    let cx = gx;
-    for (const w of widths) {
-      this.columnX.push(cx);
-      cx += w + 10;
-    }
+  }
+
+  private layout(): void {
+    this.sheet.reset();
+    this.sheet.layout(this.view());
   }
 
   protected override paint(g: Gfx): void {
-    // SEND FEEDBACK: one frame without the menu, so the screenshot shows the game.
-    if (!this.open || Feedback.hidesMenus) return;
-    g.rect(0, 0, VIEW_W, VIEW_H, BACKDROP);
-    if (this.page === 'options') {
-      this.paintOptions(g);
-      return;
-    }
-    if (this.page === 'confirm') {
-      drawCentered(g, this.confirmKind === 'title' ? 'QUIT TO MAIN MENU?' : 'EXIT TO HUB?', this.titleY, 'title');
-      drawCentered(g, this.confirmKind === 'title' ? QUIT_CONFIRM_NOTE : EXIT_CONFIRM_NOTE, this.relicY, 'outline');
-      this.confirm.draw(g);
-      return;
-    }
-    drawCentered(g, 'PAUSED', this.titleY, 'title');
-    this.main.draw(g);
-    const hint = FullScreen.notice() || this.restartText;
-    if (hint !== '') drawCentered(g, hint, this.hintY, 'label', { color: COLORS.soft });
-    if (this.relicText !== '') drawCentered(g, this.relicText, this.relicY, 'label');
-    const r = this.controls;
-    drawPanel(g, r);
-    let y = r.y + PANEL_MARGIN_Y;
-    if (this.controlsHeader) {
-      drawText(g, 'CONTROLS', r.x, y, 'header', { align: 'center', width: r.w });
-      y += lineHeight('header') + 3;
-    }
-    const rows = this.controlsRows();
-    const active = this.activeColumn();
-    const smallH = lineHeight('label');
-    rows.forEach((row, ri) => {
-      row.forEach((cell, ci) => {
-        let color: Color | null = null;
-        if (ri === 0) color = ci === active ? HEADER_ACTIVE : HEADER_IDLE;
-        else if (ci === 0) color = COLORS.gold;
-        drawText(g, cell, this.columnX[ci]!, y, 'label', { color });
-      });
-      y += smallH + 1;
-    });
-    y += 2;
-    drawText(g, MOVES_LINE, r.x, y, 'label', { align: 'center', width: r.w, color: COLORS.soft });
-    if (this.extraMoves) {
-      EXTRA_MOVES_LINES.forEach((line, i) => drawText(g, line, r.x, y + (i + 1) * (smallH + 1), 'label', { align: 'center', width: r.w, color: COLORS.soft }));
-    }
-  }
-
-  private paintOptions(g: Gfx): void {
-    drawCentered(g, 'OPTIONS', this.titleY, 'title');
-    this.options.draw(g);
-    const data = this.options.focused?.data;
-    const row = data && typeof data === 'object' ? (data as OptionRow) : undefined;
-    const notice = FullScreen.notice();
-    if (notice !== '') drawCentered(g, notice, this.relicY, 'outline');
-    else if (row) {
-      let help = row.help;
-      if (Settings.data.comfortMotion && (row.key === 'screenShake' || row.key === 'speedEffects')) help = 'TURN OFF COMFORT MOTION TO USE THIS EFFECT';
-      if (row.key === 'comfortMotion' && RelicLoadout.resolve().ranked) help = 'RANKED KEEPS FULL SPEED AND REDUCES CAMERA MOTION';
-      drawCentered(g, help, this.relicY, 'outline');
-    }
-    else if (data === 'fullscreen') drawCentered(g, 'THE WHOLE SCREEN FOR THE GAME (ESC LEAVES IT)', this.relicY, 'outline');
-    if (RelicLoadout.resolve().ranked) drawCentered(g, 'RANKED: EXTRA MOVES AND ITEM BOXES ARE OFF', this.relicY + lineHeight('outline'), 'outline');
-  }
-
-  private drawOption(g: Gfx, item: MenuItem, state: ButtonState, row: OptionRow): void {
-    this.drawToggle(g, item, state, row.label, optionOn(row), row.rankedOff && RelicLoadout.resolve().ranked);
-  }
-
-  /** An ON/OFF row: the label left, the value right (OFF IN RANKED beside it when ranked). */
-  private drawToggle(g: Gfx, item: MenuItem, state: ButtonState, label: string, on: boolean, ranked: boolean): void {
-    drawButton(g, item.rect, label, state, 'left');
-    const value = on ? 'ON' : 'OFF';
-    const r = item.rect;
-    const ty = Math.round(r.y + (r.h - 11) / 2) + 1 + (state === 'pressed' ? 1 : 0);
-    const valueColor = on ? COLORS.gold : COLORS.idle;
-    drawText(g, value, r.x + 6, ty, 'hudValue', { align: 'right', width: r.w - 12, color: valueColor });
-    if (ranked) {
-      const vw = measure(value, 'hudValue');
-      drawText(g, 'OFF IN RANKED', r.x + 6, ty + 1, 'label', { align: 'right', width: r.w - 12 - vw - 8, color: COLORS.warning });
-    }
+    if (this.open && !Feedback.hidesMenus) this.sheet.draw(g, this.view());
   }
 }

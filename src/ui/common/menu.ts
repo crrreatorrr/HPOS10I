@@ -255,10 +255,7 @@ export class MenuList {
       return true;
     }
     if (phase === 'move') {
-      if (i >= 0 && this.pressed.has(id)) {
-        this.setFocus(i);
-        this.pressed.set(id, i);
-      }
+      // A drag can leave a control, but it must never arm a different action.
       return i >= 0;
     }
     const was = this.pressed.get(id);

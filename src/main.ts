@@ -30,7 +30,7 @@ import { Node, ProcessMode } from './runtime/node';
 import { tree, VIEW_H, VIEW_W } from './runtime/tree';
 import { Vec2 } from './runtime/vec2';
 import { installUi } from './ui/setup';
-import { MENU_ART } from './ui/common/menu_backdrop';
+import { COURSE_ART, SHEET_ART, STAMP_ART } from './ui/ticket_press/press';
 import { SPROTO_SHEET } from './player/player_visual';
 import { Display } from './ui/display';
 import { Feedback } from './ui/feedback';
@@ -101,7 +101,9 @@ function wirePointer(canvas: HTMLCanvasElement): void {
     Input.pointerEvent(toGame(e), 'up', e.pointerId, touch(e));
   };
   canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', up);
+  // Release a cancelled finger outside every control. Its last coordinates can
+  // still be on a button if the browser interrupted the gesture.
+  canvas.addEventListener('pointercancel', (e) => Input.pointerEvent(new Vec2(-1, -1), 'up', e.pointerId, touch(e)));
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
@@ -138,7 +140,7 @@ async function boot(): Promise<void> {
       assetUrl('assets/sprites/common/emerald/emerald_small.png'),
       // The title and zone select draw these on their first frame. Level art (tiles,
       // hazards, backdrops, boss sheets) loads with each level (levels/common/level_preload.ts).
-      ...MENU_ART.map((p) => assetUrl(p)),
+      assetUrl(COURSE_ART), assetUrl(SHEET_ART), assetUrl(STAMP_ART),
       assetUrl(SPROTO_SHEET),
     ].filter((u): u is string => !!u)),
   ]);

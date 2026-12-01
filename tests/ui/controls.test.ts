@@ -333,18 +333,16 @@ describe('FULL SCREEN', () => {
 // --- Every menu's options ----------------------------------------------------------
 
 describe('standard options on every menu', () => {
-  it('title: START, CONTROLS, FULL SCREEN, HUB (no MAIN MENU: it is the main menu)', () => {
+  it('title: physical lever, course arrows, settings and hub switches', () => {
     const title = showScene(() => new TitleScreen());
-    expect(menuLabels(title.menu.items)).toEqual(['START', 'CONTROLS', 'FULL SCREEN: OFF', 'HUB']);
+    expect(menuLabels(title.menu.items)).toEqual(['START ACT', 'SETTINGS', 'HUB', 'PREVIOUS TICKET', 'NEXT TICKET']);
     for (const it of title.menu.items) expect(it.rect.bottom).toBeLessThan(240);
   });
 
-  it('zone select: MAIN MENU, HUB, CONTROLS and FULL SCREEN in its bottom row', () => {
+  it('zone select: hub switch, plus main menu, controls and fullscreen in settings', () => {
     const zs = showScene(() => new ZoneSelect());
-    const row = zs.grid[zs.grid.length - 1]!.map((i) => zs.menu.items[i]!);
-    expect(menuLabels(row)).toEqual(['MAIN MENU', 'HUB', 'CONTROLS', 'FULL SCREEN: OFF']);
-    const last = row[row.length - 1]!.rect;
-    expect(last.right).toBeLessThanOrEqual(424);
+    expect(menuLabels(zs.menu.items)).toContain('HUB');
+    expect(menuLabels(zs.options.items)).toEqual(expect.arrayContaining(['MAIN MENU', 'CONTROLS', 'FULL SCREEN: OFF']));
   });
 
   it('pause menu and its OPTIONS page: MAIN MENU, EXIT TO HUB, CONTROLS, FULL SCREEN', () => {
@@ -377,11 +375,12 @@ describe('standard options on every menu', () => {
     const title = showScene(() => new TitleScreen());
     frames(20);
     tapAction('ui_down');
-    tapAction('ui_down');
-    expect(menuLabels([title.menu.focused!])).toEqual(['FULL SCREEN: OFF']);
+    tapAction('ui_accept');
+    title.options.setFocus(title.options.items.findIndex(it => it.data === 'fullscreen'));
+    expect(menuLabels([title.options.focused!])).toEqual(['FULL SCREEN: OFF']);
     tapAction('ui_accept');
     expect(doc.requests).toBe(1);
-    expect(menuLabels([title.menu.focused!])).toEqual(['FULL SCREEN: ON']);
+    expect(menuLabels([title.options.focused!])).toEqual(['FULL SCREEN: ON']);
     expect(title.isLeaving()).toBe(false);
   });
 
@@ -407,17 +406,17 @@ describe('standard options on every menu', () => {
     expect(tree.paused).toBe(false);
   });
 
-  it('pause columns: left/right move between them when there is no skin to cycle', () => {
+  it('pause tickets: left/right turn the page when there is no skin to cycle', () => {
     const pm = addOverlay(new PauseMenu());
     enterGameplay();
     tapAction('pause');
     expect(pm.main.focus).toBe(0);
     tapAction('ui_right');
-    expect(pm.main.focus).toBe(5);
-    tapAction('ui_down');
-    expect(pm.main.focus).toBe(6);
-    tapAction('ui_left');
     expect(pm.main.focus).toBe(1);
+    tapAction('ui_down');
+    expect(pm.main.focus).toBe(2);
+    tapAction('ui_left');
+    expect(pm.main.focus).toBe(0);
   });
 });
 
@@ -427,7 +426,9 @@ describe('CONTROLS screen', () => {
   function openFromTitle(): { title: TitleScreen; screen: ControlsScreen } {
     const title = showScene(() => new TitleScreen());
     frames(20);
-    tapAction('ui_down'); // CONTROLS
+    tapAction('ui_down'); // SETTINGS
+    tapAction('ui_accept');
+    title.options.setFocus(title.options.items.findIndex(it => it.label === 'CONTROLS'));
     tapAction('ui_accept');
     const screen = controlsScreen();
     expect(screen.isOpen()).toBe(true);
@@ -468,7 +469,8 @@ describe('CONTROLS screen', () => {
     expect(screen.isOpen()).toBe(false);
     frames(2);
     expect(title.isLeaving()).toBe(false);
-    expect(title.menu.focused?.label).toBe('CONTROLS');
+    expect(title.options.focused?.label).toBe('CONTROLS');
+    tapAction('ui_cancel');
     // The new key starts the game from the title (jump chooses START).
     title.menu.setFocus(0, true);
     tapKey('KeyJ');
@@ -531,7 +533,9 @@ describe('CONTROLS screen', () => {
     const back = vi.spyOn(SceneRouter, 'goTitle');
     const zs = showScene(() => new ZoneSelect());
     frames(20);
-    zs.menu.setFocus(zs.controlsIndex, true);
+    zs.showSettings();
+    frames(2);
+    zs.options.setFocus(zs.options.items.findIndex(it => it.label === 'CONTROLS'), true);
     tapAction('ui_accept');
     const screen = controlsScreen();
     expect(screen.isOpen()).toBe(true);
@@ -540,7 +544,7 @@ describe('CONTROLS screen', () => {
     expect(screen.isOpen()).toBe(false);
     frames(2);
     expect(back).not.toHaveBeenCalled();
-    expect(zs.menu.focus).toBe(zs.controlsIndex);
+    expect(zs.options.focused?.label).toBe('CONTROLS');
     expect(ControlsScreen.blocking()).toBe(false);
   });
 
