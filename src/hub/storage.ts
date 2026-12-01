@@ -75,5 +75,7 @@ export const SAVE_KEYS = {
   settings: 'hpos10i/settings.json',
   /** Remapped keys and pad buttons, stick deadzone (src/core/controls.ts). */
   controls: 'hpos10i/controls.json',
+  /** One-shot story flags (opening, door, secrets). Not part of hub progress. */
+  story: 'hpos10i/story.json',
   migrated: 'hpos10i/migrated_from_godot',
 } as const;

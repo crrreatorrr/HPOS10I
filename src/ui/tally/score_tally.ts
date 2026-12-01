@@ -42,6 +42,7 @@ import { Rect2, Vec2 } from '../../runtime/vec2';
 import { formatActTime } from '../common/act_time';
 import { COLORS, drawPanel, drawText, lineHeight, measure, PANEL_MARGIN_X, PANEL_MARGIN_Y, UiLayer } from '../common/theme';
 import { BIG_SIZE, EmeraldIcon } from '../emerald/emerald_icon';
+import { emeraldBark } from '../../story/lines';
 
 /** Stages with no par: [under this many seconds, bonus]. Slower than the last entry: no bonus. */
 export const TIME_BONUS: readonly [number, number][] = [
@@ -107,6 +108,8 @@ export class ScoreTally extends UiLayer {
   private mode: EmeraldMode = 'none';
   private textAlpha = 0;
   private continueAlpha = 0;
+  private bark = '';
+  private ring = false;
   private heading = '';
   private zoneName = '';
   private countText = '';
@@ -171,6 +174,9 @@ export class ScoreTally extends UiLayer {
     this.fillHeading();
     this.countText = `${GameState.emeraldCount()} / ${Emeralds.total()}`;
     this.mode = ScoreTally.emeraldMode(this.zoneId, this.act);
+    const bark = emeraldBark(this.zoneId, this.act, GameState.emeraldCount(), this.mode === 'won');
+    this.bark = bark?.text ?? '';
+    this.ring = bark?.ring ?? false;
     this.banked = ScoreTally.bankedThisAct();
     const clear = HubClient.lastClear;
     this.clear = clear && clear.zone === this.zoneId && clear.act === this.act ? clear : null;
@@ -207,6 +213,16 @@ export class ScoreTally extends UiLayer {
 
   hasEmeraldMoment(): boolean {
     return this.mode === 'won';
+  }
+
+  /** The first-win line, or '' on a replay. */
+  barkText(): string {
+    return this.bark;
+  }
+
+  /** True when this clear knit the eight shards into a ring. */
+  showsRing(): boolean {
+    return this.ring;
   }
 
   emeraldModeShown(): EmeraldMode {
@@ -494,6 +510,19 @@ export class ScoreTally extends UiLayer {
           if (this.continueAlpha > 0) drawText(g, 'JUMP OR TAP TO CONTINUE', x, row.y, 'outline', { align: 'center', width: w });
           break;
       }
+    }
+    if (this.bark !== '' && this.textAlpha > 0) {
+      drawText(g, this.bark, 0, 227, 'outline', { align: 'center', width: 424, color: COLORS.gold, alpha: this.textAlpha });
+    }
+    if (this.ring && this.textAlpha > 0) this.paintRing(g);
+  }
+
+  /** Eight shards in a ring around the emerald. Drawn only on the clear that completes the set. */
+  private paintRing(g: Gfx): void {
+    const c = this.emerald.position;
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * 2 * i) / 8 - Math.PI / 2;
+      g.rect(Math.round(c.x + Math.cos(a) * 28) - 1, Math.round(c.y + Math.sin(a) * 14) - 1, 3, 3, COLORS.gold);
     }
   }
 }

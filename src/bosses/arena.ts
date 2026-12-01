@@ -21,6 +21,8 @@
 import { assetImage } from '../runtime/assets';
 import { Layers } from '../core/layers';
 import { GameCamera } from '../camera/game_camera';
+import { SceneRouter } from '../core/scene_router';
+import { onBossDefeat, onBossIntro } from '../story/present';
 import { Color } from '../runtime/color';
 import type { Gfx } from '../runtime/gfx';
 import { moveToward } from '../runtime/math';
@@ -166,6 +168,7 @@ export class ArenaController extends Node2D implements ArenaHost {
     this.root = LevelRoot.find(this);
     this.boss.hitTaken.connect(() => this.onHit(), { owner: this });
     this.boss.exploded.connect(() => this.onExploded(), { owner: this });
+    this.boss.defeated.connect(() => onBossDefeat(SceneRouter.currentId), { owner: this });
   }
 
   override physicsProcess(): void {
@@ -183,6 +186,7 @@ export class ArenaController extends Node2D implements ArenaHost {
     this.entryGate.close();
     GameCamera.current()?.lockTo(this.info.view, 0.6);
     this.boss.engage();
+    onBossIntro(SceneRouter.currentId);
   }
 
   private onHit(): void {
