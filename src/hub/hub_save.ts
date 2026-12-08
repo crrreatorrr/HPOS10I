@@ -20,6 +20,12 @@
 // Each clear adds an event key and an earn record, so every write then prunes
 // (pruneKeys): the newest RELIC_KEYS_KEPT event keys and ACKED_EARNS_KEPT
 // acked earns stay, and a pending earn is never dropped.
+//
+// Cloud save problems (SDK 0.13.0) are kept as cloudIssue() so the game can show them: a
+// write refused because another device saved first (`save_conflict`: this copy stays
+// unsynced and merges on the next push or visit, it is never written over the newer save),
+// a visit whose session ended (`session_closed`: saving stops), a save the hub refused for
+// good, or a hub that can't be reached (retried). A sync that lands clears it.
 
 import type { ProgressCloud, ProgressOwner, ProgressStore, ProgressSync } from '@hub-sdk';
 import { Emeralds } from '../core/emeralds';
@@ -36,6 +42,30 @@ type Json = Record<string, unknown>;
 export const RELIC_KEYS_KEPT = 24;
 /** Acked earn records kept for the cross-tab merge; pending (unacked) earns are always kept. */
 export const ACKED_EARNS_KEPT = 24;
+
+/** A cloud save problem the player should see (null: none, or not an account's progress). */
+export type CloudIssue = 'offline' | 'conflict' | 'ended' | 'failed';
+
+/** The error code of a cloud save failure ('' when it has none, e.g. a network error). */
+function errorCode(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : '';
+}
+
+/** What a progress store error means for the player. */
+export function cloudIssueFor(error: unknown): CloudIssue {
+  switch (errorCode(error)) {
+    case 'save_conflict':
+      return 'conflict';
+    case 'session_closed':
+      return 'ended';
+    case 'bad_save':
+    case 'save_too_large':
+      return 'failed';
+    default:
+      return 'offline';
+  }
+}
 
 export interface EarnRecord {
   amount: number;
@@ -77,8 +107,9 @@ interface View {
 }
 
 export class HubSave {
-  private store: ProgressStore<Progress> = createHposProgress(liveStorage);
+  private store: ProgressStore<Progress> = this.openStore();
   private unsubscribe: () => void = () => {};
+  private issue: CloudIssue | null = null;
   private readonly listeners = new Set<() => void>();
   private view: View | null = null;
   private keys: Json = {};
@@ -101,7 +132,8 @@ export class HubSave {
     // A push still waiting for the cloud stops; its account keeps the "unsynced"
     // mark, so the next attach pushes it.
     if (this.store.owner().kind === 'account') this.store.release();
-    this.store = createHposProgress(liveStorage);
+    this.store = this.openStore();
+    this.issue = null;
     this.watch();
     this.keys = Storage.readJson(SAVE_KEYS.writeKeys);
     this.runId = String(this.keys.run_id ?? '');
@@ -194,18 +226,29 @@ export class HubSave {
     return this.store.persistent();
   }
 
+  /**
+   * The account's cloud save problem, for the player to see: null when there is none (or the
+   * progress is not an account's). Cleared when a sync lands or the owner changes.
+   */
+  cloudIssue(): CloudIssue | null {
+    return this.store.owner().kind === 'account' ? this.issue : null;
+  }
+
   /** A hub visit is starting: progress is held in memory until attach() or release(). */
   hold(): void {
+    this.issue = null;
     this.store.hold();
   }
 
   /** Shows and saves `playerId`'s progress, synced with their cloud save. Held progress goes to them. */
   attach(cloud: ProgressCloud, playerId: string): Promise<void> {
+    this.issue = null;
     return this.store.attach(cloud, playerId);
   }
 
   /** Back to this browser's progress (no hub session). Held progress goes to the device. */
   release(): void {
+    this.issue = null;
     this.store.release();
   }
 
@@ -217,7 +260,10 @@ export class HubSave {
   /**
    * For page exit: sends unsynced account progress as one keepalive save, so it outlives the
    * page. Feature-detected (SDK 0.9.0's ProgressStore.flushKeepalive); false when nothing was
-   * sent, the store has no keepalive path, or it threw.
+   * sent, the store has no keepalive path, or it threw. From SDK 0.13.0 the save names the cloud
+   * version this copy last synced with, so when another device saved since (a slow read at
+   * exit) the hub refuses it (`save_conflict`, see cloudIssue) instead of writing over that
+   * save; the copy stays unsynced here and merges on the next visit.
    */
   flushKeepalive(): boolean {
     const store = this.store as ProgressStore<Progress> & { flushKeepalive?: () => boolean };
@@ -246,9 +292,28 @@ export class HubSave {
     return () => this.listeners.delete(listener);
   }
 
+  private openStore(): ProgressStore<Progress> {
+    return createHposProgress(liveStorage, (error) => this.onCloudError(error));
+  }
+
+  private onCloudError(error: unknown): void {
+    console.warn('[Save] progress could not sync with the hub', error);
+    if (this.store.owner().kind !== 'account') return;
+    const issue = cloudIssueFor(error);
+    // A refused page-exit save that arrives after a push already synced everything is moot.
+    if (issue === 'conflict' && this.store.sync() === 'synced') return;
+    // A visit that ended stays ended; a later network error does not hide it.
+    if (this.issue === 'ended') return;
+    this.issue = issue;
+    this.emit();
+  }
+
   private watch(): void {
     this.view = null;
-    this.unsubscribe = this.store.subscribe(() => this.emit());
+    this.unsubscribe = this.store.subscribe(() => {
+      if (this.store.sync() === 'synced') this.issue = null;
+      this.emit();
+    });
   }
 
   private emit(): void {

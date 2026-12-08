@@ -369,9 +369,9 @@ Web Audio, unlocked by the first key press, click or tap. Only `menu_move` and
 | Pause menu | During gameplay, pause freezes the simulation and opens a three-row paper strip. Resume, Settings and Leave Act appear first. Further pages offer checkpoint restart, full act restart, hub exit, controls, feedback and browser fullscreen. Leaving the run requires confirmation. Settings shares the paper and machine controls with Pause and includes a move guide for the active input device. |
 | Controls (`controls/controls_screen.ts`) | Global overlay any menu opens over itself (title, zone select, pause, game over): per action, its keys and pad buttons; choose one and press the new key or button (Esc, B, a tap or 8 s cancel); stick deadzone; RESET TO DEFAULTS; BACK, plus MAIN MENU / HUB as the menu under it offers them, and FULL SCREEN. The menu under it takes no input while it is open. Bindings live in `src/core/controls.ts` |
 | Feedback (`feedback.ts`) | N twice, or SEND FEEDBACK in the pause menu, opens the hub SDK's feedback window (a DOM overlay; `installFeedback`, hub repo `docs/feedback.md`). `Feedback.install(canvas)` runs at boot before any other key listener, so the game never sees N or the keys typed in the window. The screenshot is the whole page: `#game` (which draws the menus, HUD and pause menu) with the page's HTML, the hub chrome bar, drawn over it (SDK 0.7.2). While it is open `tree.suspended` freezes everything and closing restores the exact state. Sends the scene id, mode, player position and state, level time, build id, crash-guard errors and breadcrumbs (act start, checkpoint, death, act clear, boss start/phase/defeat, scene changes). Signed-in hub players only; standalone shows a one-line toast |
-| Hub chrome (`hub_chrome.ts`) | DOM bar over the canvas's top-right on every screen: hub Ticket balance (`HubClient.ticketText()`, `--` with no session; display only) and RETURN TO HUB (straight away from menus, asks through the pause menu mid-run) |
+| Hub chrome (`hub_chrome.ts`) | DOM bar over the canvas's top-right on every screen: hub Ticket balance (`HubClient.ticketText()`, `--` with no session; display only) and RETURN TO HUB (straight away from menus, asks through the pause menu mid-run). Before them, only when something went wrong, a notice (`HubClient.hubNotice()`): VISIT ENDED (the hub answered a write with a closed session), SAVE NOT SYNCED (a stale cloud save was refused, `save_conflict`), SAVE OFFLINE (the hub can't be reached; retried) or SAVE FAILED; its tooltip and accessible name say what it means |
 | Touch controls | Global overlay in touch mode; presses the normal actions |
-| Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); "+N Tickets sent to the hub" when this clear banked in a live hub session, or "Hub Ticket limit reached" when the hub refused this clear's earn for a cap (`HubClient.lastBanked.capped`); a standalone clear banks nothing and shows no Ticket line |
+| Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); a Ticket line when this clear banked in a live hub session, following the hub's answer (`bankedLineFor(n, HubClient.lastBanked)`): "Sending +N Tickets to the hub" until it answers, "+N Tickets sent to the hub" only once credited, "Hub Ticket limit reached" for a cap refusal, "+N Tickets wait for next visit" (no answer or a retryable one), "Visit ended: +N Tickets next visit" (closed session), "The hub refused these Tickets" (final refusal), "Tickets not saved: storage full" (not credited and its key could not be saved); the panel is sized for every one of them; a standalone clear banks nothing and shows no Ticket line |
 | Game over | RETRY STAGE (default: a fresh game at the act or boss arena where the last life went), MAIN MENU, HUB, CONTROLS and FULL SCREEN; one continue prompt in sandbox scenes |
 | Ending | The credits roll, with the saved best rank of all eight acts |
 | Dev menu (`main`), sound hint, rotate hint | The sound hint (gamepad while audio is locked) shows once per screen, on the first press there, for 4 s. |
@@ -395,6 +395,16 @@ Web Audio, unlocked by the first key press, click or tap. Only `menu_move` and
   (`owner`) and resent after that account's next successful init; records with
   no owner (standalone clears queued by older builds) are never sent. Caps, key
   mismatches and bad requests are final.
+- When browser storage is full the earn is still sent: its key (the attempt's
+  run id) stays in memory for this page, so nothing can send that clear under
+  another key, and the SDK's outbox keeps the queued write. The tally says so
+  when it is not credited (HPOS-ON-004).
+- An earn, event or board post answered with a closed session
+  (`session_closed`, `not_game_session`, `unauthorized`, a 401) sets
+  `HubClient.visitEnded` (the chrome shows VISIT ENDED); the earn stays saved
+  for the account's next visit. Back online (`online`), the page resends its
+  own unacked earns and a Zone 1 Act 1 post that failed for the network, with
+  the same keys; the SDK's outbox otherwise waits for the next init.
 - A hub visit's init that has not answered after `VISIT_PENDING_LIMIT_MS`
   (10 s) is treated as unranked while it keeps trying. Every hub request gives
   up after `HUB_REQUEST_TIMEOUT_MS` (15 s, SDK 0.12.0 `requestTimeoutMs`), so a
@@ -432,7 +442,13 @@ Web Audio, unlocked by the first key press, click or tap. Only `menu_move` and
 - `exitToHub()`: waits at most `EXIT_FLUSH_MS` for the cloud save, then sends
   what is still unsynced with `store.flushKeepalive()` (SDK 0.9.0,
   feature-detected; the request outlives the page) and navigates once to
-  `<hubUrl>#from=hpos10i`.
+  `<hubUrl>#from=hpos10i`. Since SDK 0.13.0 that save names the cloud version
+  this copy last synced with: after a slow read, a newer save from another
+  device is refused (`save_conflict`), never written over, and this copy stays
+  unsynced and merges on the device's next visit (HPOS-ON-003).
+- Cloud save problems are `HubSave.cloudIssue()` (`conflict`, `ended`,
+  `offline`, `failed`, from the progress store's `onError`), cleared when a
+  sync lands or the owner changes.
 - With a session, `init()` reads the Ticket balance once (`getTicketBalance`);
   earn answers update it after that. `ticketText()` is the balance, or `--`
   with no session. Read-only: nothing in the game spends or exchanges Tickets.

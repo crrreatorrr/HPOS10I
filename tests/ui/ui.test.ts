@@ -1099,6 +1099,9 @@ describe('ScoreTally', () => {
     const tally = new ScoreTally('z1_retro_rush_hills');
     tree.root.addChild(tally);
     // Only an earn sent in a session is banked; there is no standalone "saved for the hub" line.
+    // It says "sent" only once the hub credited it (HPOS-ON-005).
+    expect(tally.bankedLine()).toBe('Sending +12 Tickets to the hub');
+    HubClient.lastBanked = { ...HubClient.lastBanked, acked: true };
     expect(tally.bankedLine()).toBe('+12 Tickets sent to the hub');
     const r = tally.panelRect();
     expect(r.y).toBeGreaterThanOrEqual(44);
@@ -1158,10 +1161,10 @@ describe('ScoreTally', () => {
     HubClient.lastBanked = { amount: 12, acked: false, runId: 'r1' };
     const tally = new ScoreTally('z1_retro_rush_hills');
     tree.root.addChild(tally);
-    expect(tally.bankedLine()).toBe('+12 Tickets sent to the hub');
+    expect(tally.bankedLine()).toBe('Sending +12 Tickets to the hub');
     // An older earn's cap refusal (earnCapped) is not this clear's.
     HubClient.earnCapped = true;
-    expect(tally.bankedLine()).toBe('+12 Tickets sent to the hub');
+    expect(tally.bankedLine()).toBe('Sending +12 Tickets to the hub');
     HubClient.lastBanked = { amount: 12, acked: false, runId: 'r1', capped: true };
     expect(tally.bankedLine()).toBe('Hub Ticket limit reached');
     HubClient.earnCapped = false;

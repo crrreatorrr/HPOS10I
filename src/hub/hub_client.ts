@@ -27,7 +27,16 @@
 //   only from a clean run. Times are the attempt clock (GameState.attemptTime).
 // - Exit to Hub waits briefly for the cloud save, sends what is still unsynced as a
 //   keepalive save (SDK 0.9.0, so it outlives the page) and returns to
-//   <hubUrl>#from=hpos10i.
+//   <hubUrl>#from=hpos10i. That save names the cloud version this copy last synced with
+//   (SDK 0.13.0): after a slow read, a newer save from another device is not written over.
+// - What the player is told is what happened (HPOS-ON-004/005): the tally says an earn was
+//   sent only once the hub acked it, and otherwise that it is on its way, waits for the next
+//   visit (offline, or this visit ended), was refused, or could not be kept because browser
+//   storage is full. A full storage no longer stops the earn: its key stays in memory for this
+//   page (the SDK's outbox keeps the queued write). The hub chrome shows a visit that ended
+//   and a cloud save that is not synced (HubSave.cloudIssue).
+// - Back online (the `online` event), this page resends its own unacked earns and an act-time
+//   post that failed for the network, with the same keys.
 // - With a session, the Ticket balance is read once after init
 //   (getTicketBalance) and then follows earn answers. ticketText() is what
 //   the hub chrome shows: the balance, or '--' with no session.
@@ -113,11 +122,50 @@ export interface ClearResult {
 type Payload = Record<string, unknown>;
 
 function errorPayload(err: unknown): Payload {
-  const e = err as { code?: unknown; message?: unknown } | null;
-  return {
+  const e = err as { code?: unknown; message?: unknown; status?: unknown; retryable?: unknown } | null;
+  const out: Payload = {
     code: e && e.code ? String(e.code) : 'rejected',
     message: e && e.message ? String(e.message) : String(err),
   };
+  if (e && typeof e.status === 'number') out.status = e.status;
+  if (e && e.retryable === true) out.retryable = true;
+  return out;
+}
+
+/** The hub says this visit's game session is over (closed by a newer entry or by exit, or expired). */
+export function sessionEnded(payload: Payload): boolean {
+  const code = String(payload.code ?? '');
+  return code === 'session_closed' || code === 'not_game_session' || code === 'unauthorized' || (code === 'rpc_failed' && payload.status === 401);
+}
+
+/**
+ * A failure that may succeed if sent again later: no answer at all (offline, a lost answer:
+ * no error code), or one the SDK marks retryable (a timeout, 408, 429, 5xx, maintenance).
+ */
+function retryLater(payload: Payload): boolean {
+  return payload.code === 'rejected' || payload.retryable === true;
+}
+
+/**
+ * How an earn sent this page load ended, when it was not credited: `queued` (no answer, or a
+ * retryable one: the same key goes out again, at the latest on the account's next visit),
+ * `ended` (the visit's session is over: it goes out on the account's next visit) or `refused`
+ * (final: it will never be credited).
+ */
+export type EarnFailure = 'queued' | 'ended' | 'refused';
+
+/** The tally's Ticket line (HubClient.lastBanked). */
+export interface BankedEarn {
+  amount: number;
+  /** The hub credited it. */
+  acked: boolean;
+  runId?: string;
+  /** The hub refused it for its session or daily Ticket limit (only this run's own answer sets it). */
+  capped?: boolean;
+  /** Not credited, and why. Absent while the answer is pending. */
+  failure?: EarnFailure;
+  /** Its key could not be saved (browser storage full): only this page and the SDK outbox have it. */
+  unsaved?: boolean;
 }
 
 class HubClientImpl {
@@ -148,10 +196,15 @@ class HubClientImpl {
   /** Bumped on every state change (RelicLoadout caches on it). */
   revision = 0;
   /**
-   * Last earn sent this page load, for the tally ("+N Tickets sent to the hub"). `capped`: the hub
-   * refused this earn for its Ticket limit (only this run's own answer sets it).
+   * Last earn sent this page load, for the tally: "+N Tickets sent to the hub" only once acked,
+   * else what became of it (BankedEarn).
    */
-  lastBanked: { amount: number; acked: boolean; runId?: string; capped?: boolean } | null = null;
+  lastBanked: BankedEarn | null = null;
+  /**
+   * The hub answered a write of this visit with a closed session (a newer entry on another tab or
+   * device, or an exit): nothing more is credited or saved until the player re-enters from the hub.
+   */
+  visitEnded = false;
   /**
    * The act clear that just happened (null from the next act start): its time,
    * the best time saved before it and whether it beat that. For the tally.
@@ -171,6 +224,8 @@ class HubClientImpl {
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
   /** Bumped by every init and shutdown: an init answer from an older attempt is ignored. */
   private initStamp = 0;
+  /** A Zone 1 Act 1 time whose post failed for the network: sent again when the browser is back online. */
+  private pendingScore: { time: number; zone: string; act: number } | null = null;
   /** Clears made while the visit's init was pending: they pay only if it answers with a session. */
   private heldEarns: { zone: string; act: number; runId: string; tickets: number }[] = [];
   /** The act ("zone:act") that started while the visit was pending: the only one a late Golden life may go to. */
@@ -213,6 +268,8 @@ class HubClientImpl {
     this.reach = 'pending';
     this.pendingExpired = false;
     this.heldEarns = [];
+    this.visitEnded = false;
+    this.pendingScore = null;
     const stamp = ++this.initStamp;
     if (this.pendingTimer) clearTimeout(this.pendingTimer);
     this.pendingTimer = setTimeout(() => {
@@ -253,6 +310,8 @@ class HubClientImpl {
     this.initStamp++;
     this.heldEarns = [];
     this.earnCapped = false;
+    this.visitEnded = false;
+    this.pendingScore = null;
     if (this.exitRetry) clearTimeout(this.exitRetry);
     this.exitRetry = null;
     this.playerId = null;
@@ -427,6 +486,27 @@ class HubClientImpl {
     };
   }
 
+  /**
+   * A short notice for the hub chrome ('' when all is well) and what it means: this visit ended,
+   * or the account's cloud save is not synced (refused as stale, offline, or refused for good).
+   */
+  hubNotice(): { text: string; detail: string } {
+    const issue = this.save.cloudIssue();
+    if (this.visitEnded || issue === 'ended') {
+      return { text: 'VISIT ENDED', detail: 'This hub visit ended. Re-enter from the hub to keep saving and earning Tickets.' };
+    }
+    if (issue === 'conflict') {
+      return { text: 'SAVE NOT SYNCED', detail: 'Another device saved first. Your progress is kept on this device and merges on your next hub visit.' };
+    }
+    if (issue === 'offline') {
+      return { text: 'SAVE OFFLINE', detail: 'The hub can\'t be reached. Your progress is kept on this device and syncs when it can.' };
+    }
+    if (issue === 'failed') {
+      return { text: 'SAVE FAILED', detail: 'The hub refused this cloud save. Your progress is kept on this device only.' };
+    }
+    return { text: '', detail: '' };
+  }
+
   /** The hub URL players return to (shown in the pause menu). */
   get hubTarget(): string {
     return this.hubUrl;
@@ -456,6 +536,7 @@ class HubClientImpl {
         if (this.save.watches(e.key)) this.save.refresh();
       });
       window.addEventListener('pagehide', () => void this.save.flush());
+      window.addEventListener('online', () => this.onOnline());
     }
   }
 
@@ -531,6 +612,20 @@ class HubClientImpl {
     }
   }
 
+  /**
+   * Back online: this page's unacked earns (saved ones, and one whose key storage could not
+   * keep) and a failed act-time post go out again, each with its own key. The SDK's outbox
+   * otherwise waits for the next init.
+   */
+  private onOnline(): void {
+    if (!this.canPay()) return;
+    this.resendPendingEarns();
+    const b = this.lastBanked;
+    if (b?.runId && b.unsaved && !b.acked && b.failure === 'queued') this.sendEarn(b.runId, b.amount);
+    const score = this.pendingScore;
+    if (score) this.postScore(score.time, score.zone, score.act);
+  }
+
   private startRefresh(): void {
     if (this.refreshTimer || !this.sdk?.refreshSession) return;
     this.refreshTimer = setInterval(() => {
@@ -591,9 +686,7 @@ class HubClientImpl {
       };
       // The board takes a clean run's honest time only (and only Zone 1 Act 1).
       // This run's own time: the saved best may come from an unclean run or the old rewinding clock.
-      if (zone === BOARD_ZONE && act === BOARD_ACT && clean) {
-        void this.call(() => this.sdk!.submitScore(BOARD_ACT_TIME, timeSec, { zone, act }));
-      }
+      if (zone === BOARD_ZONE && act === BOARD_ACT && clean) this.postScore(timeSec, zone, act);
       // One key per clear: the attempt's run id is part of the id, so two
       // attempts that clear the same act in the same time are two reports.
       if (!this.save.runMatches(zone, act)) this.save.beginAttempt(zone, act);
@@ -605,6 +698,30 @@ class HubClientImpl {
       });
     }
     if (tickets > 0 && !bossReplay) this.bankTickets(zone, act, tickets);
+  }
+
+  /** Posts a Zone 1 Act 1 time; one that failed for the network waits for the `online` event. */
+  private postScore(time: number, zone: string, act: number): void {
+    const sdk = this.sdk;
+    if (!sdk) return;
+    this.pendingScore = null;
+    sdk.submitScore(BOARD_ACT_TIME, time, { zone, act }).then(
+      () => undefined,
+      (err: unknown) => {
+        const payload = errorPayload(err);
+        console.info('[Hub] call failed', payload);
+        if (this.sdk !== sdk) return;
+        this.noteEnded(payload);
+        if (retryLater(payload) && !this.pendingScore) this.pendingScore = { time, zone, act };
+      },
+    );
+  }
+
+  /** A write answered with a closed session: the visit is over, and the chrome says so. */
+  private noteEnded(payload: Payload): void {
+    if (this.visitEnded || !sessionEnded(payload)) return;
+    this.visitEnded = true;
+    this.changed();
   }
 
   /**
@@ -645,20 +762,27 @@ class HubClientImpl {
     this.commitAndSend(h.runId, h.tickets);
   }
 
+  /**
+   * Saves the earn's key, then sends it. When browser storage is full (HPOS-ON-004) the key
+   * stays in memory for this page and the earn goes anyway: the key is this clear's run id, so
+   * nothing else can send this clear under another key, and the SDK's outbox (IndexedDB) keeps
+   * the queued write with that key. The tally says so if it is not credited.
+   */
   private commitAndSend(runId: string, tickets: number): void {
+    let unsaved = false;
     if (runId === this.save.currentRunId() && !this.save.isRunOnDisk() && !this.save.persistRun()) {
-      console.warn('[Hub] earn left pending; run id was not saved, so earnTickets was not sent');
-      return;
+      console.warn('[Hub] run id was not saved (browser storage full?); sending the earn with the key kept in memory');
+      unsaved = true;
     }
     const existing = this.save.earnRecord(runId);
     const amount = existing ? existing.amount : Math.min(tickets, EARN_MAX_PER_ACT);
     if (!this.save.commitEarn(runId, amount, this.playerId)) {
-      console.warn('[Hub] earn left pending; could not save the idempotency key, so earnTickets was not sent');
-      return;
+      if (!unsaved) console.warn('[Hub] could not save the idempotency key (browser storage full?); sending the earn with the key kept in memory');
+      unsaved = true;
     }
-    const saved = this.save.earnRecord(runId);
-    if (!saved || saved.acked) return;
-    this.lastBanked = { amount: saved.amount, acked: false, runId };
+    const saved = this.save.earnRecord(runId) ?? { amount, acked: false };
+    if (saved.acked || saved.amount <= 0) return;
+    this.lastBanked = unsaved ? { amount: saved.amount, acked: false, runId, unsaved: true } : { amount: saved.amount, acked: false, runId };
     this.sendEarn(runId, saved.amount);
   }
 
@@ -676,6 +800,8 @@ class HubClientImpl {
   private sendEarn(runId: string, amount: number): void {
     const sdk = this.sdk;
     if (!sdk) return;
+    // Sent again: pending until this answer.
+    if (this.lastBanked?.runId === runId && this.lastBanked.failure) this.lastBanked = { ...this.lastBanked, failure: undefined };
     sdk.earnTickets(amount, EARN_REASON, runId).then(
       (res) => this.onEarn(true, (res ?? {}) as unknown as Payload, runId, sdk),
       (err: unknown) => this.onEarn(false, errorPayload(err), runId, sdk),
@@ -700,22 +826,39 @@ class HubClientImpl {
         if (code.endsWith('_cap')) {
           this.earnCapped = true;
           if (this.lastBanked?.runId === runId) this.lastBanked = { ...this.lastBanked, capped: true };
+        } else if (this.lastBanked?.runId === runId) {
+          this.lastBanked = { ...this.lastBanked, failure: 'refused' };
         }
         this.changed();
+        return;
       }
+      // Anything else stays unacked: the same key goes out again (back online, or after the
+      // account's next init; the SDK outbox keeps it too). A closed session ends this visit.
+      if (this.lastBanked?.runId === runId && !this.lastBanked.acked) {
+        this.lastBanked = { ...this.lastBanked, failure: sessionEnded(payload) ? 'ended' : 'queued' };
+      }
+      if (this.sdk === sdk) this.noteEnded(payload);
+      this.changed();
       return;
     }
     // Without a live SDK session earnTickets sends nothing and answers (SDK 0.12.0)
     // {ok: false, reason: 'no_session', balance: 0}: not a credit, so the earn stays pending and
     // no balance is shown. A server answer has no `ok`. An SDK double without the flag is
     // checked for a live session as before.
-    if (payload.ok === false) return;
+    if (payload.ok === false) {
+      // Nothing went out: the record (saved with its account) goes on the account's next visit.
+      if (this.lastBanked?.runId === runId && !this.lastBanked.acked) {
+        this.lastBanked = { ...this.lastBanked, failure: 'ended' };
+        this.changed();
+      }
+      return;
+    }
     if (!('balance' in payload)) return;
     if (!this.hasLiveSession(sdk)) return;
     this.inSession = true;
     this.save.ackEarn(runId);
     this.earnCapped = payload.capped === true;
-    if (this.lastBanked?.runId === runId) this.lastBanked = { ...this.lastBanked, acked: true };
+    if (this.lastBanked?.runId === runId) this.lastBanked = { ...this.lastBanked, acked: true, failure: undefined };
     const balance = Number(payload.balance);
     if (Number.isFinite(balance)) {
       this.balanceStamp++;
@@ -748,11 +891,14 @@ class HubClientImpl {
   }
 
   private async call(fn: () => Promise<unknown>): Promise<void> {
-    if (!this.sdk) return;
+    const sdk = this.sdk;
+    if (!sdk) return;
     try {
       await fn();
     } catch (err) {
-      console.info('[Hub] call failed', errorPayload(err));
+      const payload = errorPayload(err);
+      console.info('[Hub] call failed', payload);
+      if (this.sdk === sdk) this.noteEnded(payload);
     }
   }
 }
