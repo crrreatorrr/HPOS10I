@@ -34,6 +34,7 @@ export const EXIT_CONFIRM_NOTE = 'THIS RUN ENDS HERE. TICKETS FROM THIS ACT ARE 
 export const QUIT_CONFIRM_NOTE = 'THIS RUN ENDS HERE. TICKETS FROM THIS ACT ARE NOT BANKED.';
 export const MAIN_MENU_INDEX = 5;
 export const CONTROLS_INDEX = 7;
+export const EXIT_HUB_INDEX = 4;
 export const MOVES_LINE = 'DOWN: ROLL   HOLD DOWN + JUMP: SPIN DASH   UP: LOOK';
 /** Shown under it only while the extra moves are on (Moves.extrasOn()). One line is wider than the screen. */
 export const EXTRA_MOVES_LINES: readonly string[] = ['JUMP TWICE AND HOLD: DROP DASH   HOLD UP + JUMP: CHARGE RUN', 'JUMP WITH A SHIELD: BOUNCE'];
@@ -76,6 +77,16 @@ export class PauseMenu extends UiLayer {
   private readonly onBlur = () => {
     // Not under the feedback window (tree.suspended): closing it must leave the game as it was.
     if (this.pauseOnFocusLoss && !this.open && SceneRouter.inGameplay() && !tree.paused && !tree.suspended) this.openMenu();
+  };
+  /**
+   * EXIT TO HUB gave the game back (the navigation was blocked or cancelled, or the page came
+   * back from the browser's back-forward cache): reopen the pause list on EXIT TO HUB instead of
+   * dropping the player into a live, unpaused run.
+   */
+  private readonly onExitAbandoned = () => {
+    if (this.isFreed() || this.open || !SceneRouter.inGameplay()) return;
+    this.openMenu();
+    this.main.reset(EXIT_HUB_INDEX);
   };
   private readonly onVisibility = () => {
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') this.onBlur();
@@ -302,7 +313,12 @@ export class PauseMenu extends UiLayer {
   /** The confirm page's first item: leave for the hub or the main menu. */
   private confirmLeave(): void {
     if (this.confirmKind === 'title') this.leave(() => SceneRouter.goTitle());
-    else this.leave(() => HubClient.exitToHub());
+    else {
+      // The run stands still while leaving (tree.suspended); if the page is still here after
+      // the exit's retry window, the menu comes back (onExitAbandoned).
+      HubClient.exitAbandoned.once(this.onExitAbandoned, this);
+      this.leave(() => HubClient.exitToHub());
+    }
   }
 
   /** CONTROLS over the menu; its MAIN MENU and HUB ask the same questions as these pages. */
@@ -378,7 +394,7 @@ export class PauseMenu extends UiLayer {
     }
     this.page = 'main';
     this.layout();
-    this.main.reset(this.confirmKind === 'title' ? MAIN_MENU_INDEX : 4);
+    this.main.reset(this.confirmKind === 'title' ? MAIN_MENU_INDEX : EXIT_HUB_INDEX);
     Audio.playSfx('menu_select');
   }
 
