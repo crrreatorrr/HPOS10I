@@ -93,7 +93,13 @@ class ControlsStore {
   readonly changed = new Signal();
   private data: ControlsData = { keys: {}, pad: {}, deadzone: LEFT_STICK_DEADZONE };
 
-  /** Reads the save (bad entries fall back to the defaults) and applies it. */
+  /**
+   * Reads the save (bad entries fall back to the defaults) and applies it.
+   * A reserved key is kept only where the defaults have it (Esc on pause), as
+   * bindKey keeps it. When the loaded lists put one key or button on two
+   * actions (a list was refused, or a hand-edited save), that whole part
+   * falls back to the defaults, so a key is never on two actions or on none.
+   */
   load(): void {
     const raw = Storage.readJson(SAVE_KEYS.controls);
     const next: ControlsData = { keys: {}, pad: {}, deadzone: LEFT_STICK_DEADZONE };
@@ -101,10 +107,13 @@ class ControlsStore {
     const pad = raw.pad && typeof raw.pad === 'object' ? (raw.pad as Record<string, unknown>) : {};
     for (const action of REMAP_ACTIONS) {
       const k = keys[action];
-      if (Array.isArray(k) && k.length > 0 && k.every((c) => typeof c === 'string' && /^[A-Za-z0-9]+$/.test(c) && !isReservedKey(c))) next.keys[action] = [...new Set(k as string[])];
+      const keyOk = (c: unknown): boolean => typeof c === 'string' && /^[A-Za-z0-9]+$/.test(c) && (!isReservedKey(c) || DEFAULT_KEY_BINDINGS[action].includes(c));
+      if (Array.isArray(k) && k.length > 0 && k.every(keyOk)) next.keys[action] = [...new Set(k as string[])];
       const p = pad[action];
       if (Array.isArray(p) && p.length > 0 && p.every((b) => typeof b === 'number' && Number.isInteger(b) && b >= 0 && b < PAD_BUTTON_COUNT)) next.pad[action] = [...new Set(p as number[])];
     }
+    if (!eachOnOneAction(next.keys, DEFAULT_KEY_BINDINGS)) next.keys = {};
+    if (!eachOnOneAction(next.pad, DEFAULT_PAD_BUTTONS)) next.pad = {};
     if (typeof raw.deadzone === 'number' && Number.isFinite(raw.deadzone)) next.deadzone = roundDeadzone(raw.deadzone);
     this.data = next;
     this.apply(false);
@@ -219,6 +228,18 @@ function rebind<T extends string | number>(
   next[action] = [value, ...mine.slice(1).filter((v) => v !== value)];
   Object.assign(lists, next);
   return { ok: true, message };
+}
+
+/** True when `saved` over the defaults leaves no value on two remappable actions. */
+function eachOnOneAction<T extends string | number>(saved: Partial<Record<RemapAction, T[]>>, defaults: Readonly<Partial<Record<Action, readonly T[]>>>): boolean {
+  const seen = new Set<T>();
+  for (const a of REMAP_ACTIONS) {
+    for (const v of saved[a] ?? defaults[a] ?? []) {
+      if (seen.has(v)) return false;
+      seen.add(v);
+    }
+  }
+  return true;
 }
 
 /** The entries that differ from the defaults (what the save keeps). */

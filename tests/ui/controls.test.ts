@@ -4,7 +4,7 @@
 // MENU (except on the title), HUB, CONTROLS and FULL SCREEN.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Controls, DEADZONE_MAX, isReservedKey, menuClashKey } from '../../src/core/controls';
+import { Controls, DEADZONE_MAX, isReservedKey, menuClashKey, REMAP_ACTIONS, type RemapAction } from '../../src/core/controls';
 import { GameState } from '../../src/core/game_state';
 import { SceneRouter } from '../../src/core/scene_router';
 import { Scenes } from '../../src/core/scenes';
@@ -169,7 +169,7 @@ describe('controller settings: mapping and storage', () => {
   });
 
   it('a broken or hostile save falls back to the defaults, and storage that throws is survived', () => {
-    Storage.store.setItem(SAVE_KEYS.controls, JSON.stringify({ keys: { jump: [], pause: ['Escape'], move_up: [42] }, pad: { jump: [99] }, deadzone: 'x' }));
+    Storage.store.setItem(SAVE_KEYS.controls, JSON.stringify({ keys: { jump: [], pause: ['Tab'], move_up: [42] }, pad: { jump: [99] }, deadzone: 'x' }));
     Controls.load();
     expect(Controls.isDefault()).toBe(true);
     Storage.store.setItem(SAVE_KEYS.controls, '{not json');
@@ -187,6 +187,117 @@ describe('controller settings: mapping and storage', () => {
     expect(() => Controls.load()).not.toThrow();
     expect(Controls.bindKey('jump', 'KeyJ').ok).toBe(true);
     expect(KEY_BINDINGS.jump[0]).toBe('KeyJ');
+  });
+
+  // HPOS-001: the default PAUSE list holds Esc, which can't be bound, so a
+  // saved PAUSE list used to be refused on load and the other lists no longer
+  // agreed with it.
+  describe('a reload gives back exactly the bindings that were saved (HPOS-001)', () => {
+    function bindings(): string {
+      return JSON.stringify(REMAP_ACTIONS.map((a) => [a, KEY_BINDINGS[a], PAD_BUTTONS[a] ?? []]));
+    }
+    /** What a page reload does: defaults in memory, then the save. */
+    function reload(): void {
+      const saved = Storage.store.getItem(SAVE_KEYS.controls);
+      Controls.resetDefaults();
+      if (saved !== null) Storage.store.setItem(SAVE_KEYS.controls, saved);
+      Controls.load();
+    }
+    function actionsOn(code: string): RemapAction[] {
+      return REMAP_ACTIONS.filter((a) => KEY_BINDINGS[a].includes(code));
+    }
+    const CODES = ['KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyK', 'KeyP', 'KeyF', 'KeyA', 'KeyW', 'Space', 'Enter', 'NumpadEnter', 'ArrowLeft', 'ArrowUp', 'ShiftLeft', 'Digit1'];
+
+    it('PAUSE on Q stays on Q', () => {
+      Controls.bindKey('pause', 'KeyQ');
+      expect(KEY_BINDINGS.pause).toEqual(['KeyQ', 'Escape', 'KeyP']);
+      reload();
+      expect(KEY_BINDINGS.pause).toEqual(['KeyQ', 'Escape', 'KeyP']);
+    });
+
+    it('Enter moved from PAUSE to JUMP is still only JUMP: one press never jumps and pauses', () => {
+      Controls.bindKey('jump', 'Enter');
+      reload();
+      expect(actionsOn('Enter')).toEqual(['jump']);
+      Input.keyDown('Enter', false);
+      expect(Input.isActionHeldNow('jump')).toBe(true);
+      expect(Input.isActionHeldNow('pause')).toBe(false);
+      Input.keyUp('Enter');
+    });
+
+    it('PAUSE given Z (taken from JUMP): Z still pauses', () => {
+      Controls.bindKey('pause', 'KeyZ');
+      reload();
+      expect(actionsOn('KeyZ')).toEqual(['pause']);
+    });
+
+    it('PAUSE left with only Esc (Enter and P moved to JUMP) loads as it was', () => {
+      Controls.bindKey('jump', 'Enter');
+      Controls.bindKey('jump', 'KeyP');
+      expect(KEY_BINDINGS.pause).toEqual(['Escape']);
+      const before = bindings();
+      reload();
+      expect(bindings()).toBe(before);
+    });
+
+    it('every single remap of every action, key or pad button, survives', () => {
+      for (const action of REMAP_ACTIONS) {
+        for (const code of CODES) {
+          Controls.resetDefaults();
+          Controls.bindKey(action, code);
+          const before = bindings();
+          reload();
+          expect(bindings(), `${action} <- ${code}`).toBe(before);
+        }
+        for (let b = 0; b < 16; b++) {
+          Controls.resetDefaults();
+          Controls.bindButton(action, b);
+          const before = bindings();
+          reload();
+          expect(bindings(), `${action} <- button ${b}`).toBe(before);
+        }
+      }
+    });
+
+    it('3000 random remap sequences: none changes on reload, and no key is on two actions', () => {
+      let seed = 12345;
+      const rnd = (n: number): number => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n);
+      };
+      const changed: string[] = [];
+      for (let run = 0; run < 3000; run++) {
+        Controls.resetDefaults();
+        const steps: string[] = [];
+        for (let i = 1 + rnd(5); i > 0; i--) {
+          const action = REMAP_ACTIONS[rnd(REMAP_ACTIONS.length)]!;
+          if (rnd(4) === 0) {
+            const b = rnd(16);
+            Controls.bindButton(action, b);
+            steps.push(`${action}<-b${b}`);
+          } else {
+            const code = CODES[rnd(CODES.length)]!;
+            Controls.bindKey(action, code);
+            steps.push(`${action}<-${code}`);
+          }
+        }
+        const before = bindings();
+        reload();
+        if (bindings() !== before) changed.push(steps.join(', '));
+        const keys = REMAP_ACTIONS.flatMap((a) => KEY_BINDINGS[a]);
+        expect(new Set(keys).size, steps.join(', ')).toBe(keys.length);
+      }
+      expect(changed.slice(0, 3)).toEqual([]);
+    });
+
+    it('a save whose lists put one key on two actions loads the default keys, never half of it', () => {
+      Storage.store.setItem(SAVE_KEYS.controls, JSON.stringify({ v: 1, keys: { jump: ['Enter', 'KeyX'], move_left: ['KeyJ', 'KeyA'] }, pad: { focus: [6, 5] } }));
+      Controls.load();
+      for (const a of REMAP_ACTIONS) expect(KEY_BINDINGS[a]).toEqual(DEFAULT_KEY_BINDINGS[a]);
+      expect(PAD_BUTTONS.focus).toEqual([6, 5]);
+    });
   });
 
   it('conflicts: a key taken from another action moves, or the two swap when it was its only one', () => {
