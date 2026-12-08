@@ -165,7 +165,7 @@ export function buildAct1(): LevelBuilder {
 
   // --- Finale: twist ---------------------------------------------------------------
   b.flat(336, 64, 192);
-  G('chaser');
+  G('chaser', 0, { patrol_distance: 48 }); // a short patrol: it never wanders into sight of checkpoint 6
   b.vanishingRun(4, { onFrames: 140, offFrames: 90, ripple: 24 });
   b.enemy('diver', new Vec2(b.x + 128, b.ground - 150));
   G('sniper');

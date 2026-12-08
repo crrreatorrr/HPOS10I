@@ -186,7 +186,7 @@ export function buildAct2(): LevelBuilder {
   b.timedPits(2, { pit: 224 });
   CP(); // 6: past the timed pits, half way to the finale
   AFTER();
-  P('armored', 'diver', 150);
+  P('armored', 'diver', 150, { patrol_distance: 48 }); // a short patrol: it never walks back to checkpoint 6
   P('spike', 'sniper', 0);
   G('dropper', 140);
   b.flat(192, 64, 192);
@@ -198,7 +198,7 @@ export function buildAct2(): LevelBuilder {
   // --- Finale: the boss approach gauntlet ------------------------------------------
   AFTER();
   P('sniper', 'diver', 150);
-  P('spike', 'dropper', 140);
+  P('spike', 'dropper', 140, { patrol_distance: 48 }); // a short patrol: it never walks back to checkpoint 7
   b.timedPits(2, { pit: 256, shuttle: 1 });
   b.enemy('diver', new Vec2(b.x - 300, b.ground - 160));
   P('armored', 'sniper', 0);
