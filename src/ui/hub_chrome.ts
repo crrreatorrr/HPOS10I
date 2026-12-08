@@ -2,6 +2,9 @@
 // every screen. It shows the hub Ticket balance (HubClient.ticketText(): the
 // server balance, or '--' with no hub session) and a RETURN TO HUB button.
 // The balance is display only: nothing here spends, exchanges or earns.
+// When something went wrong with the hub, a notice sits before them
+// (HubClient.hubNotice(): VISIT ENDED, SAVE NOT SYNCED, SAVE OFFLINE or SAVE
+// FAILED), with what it means as its tooltip and accessible name.
 //
 // RETURN TO HUB goes to the hub at once from the menus (title, zone select,
 // game over, ending). Mid-run (SceneRouter.inGameplay()) it asks first,
@@ -105,6 +108,14 @@ const STYLE = `
 #${CHROME_ID}[data-session='off'] .hub-tickets b {
   color: #8d8fa3;
 }
+#${CHROME_ID} .hub-notice {
+  padding: 0.32em 0.55em;
+  border-radius: 0.3em;
+  background: rgba(70, 18, 24, 0.86);
+  box-shadow: inset 0 0 0 1px rgba(255, 140, 120, 0.7);
+  color: #ffd2c8;
+  white-space: nowrap;
+}
 #${CHROME_ID} button {
   pointer-events: auto;
   font: inherit;
@@ -135,6 +146,8 @@ export class HubChrome {
   readonly root: HTMLElement;
   readonly value: HTMLElement;
   readonly button: HTMLButtonElement;
+  /** VISIT ENDED / SAVE NOT SYNCED / ...: hidden when all is well. */
+  readonly notice: HTMLElement;
   private readonly tickets: HTMLElement;
 
   constructor(
@@ -150,6 +163,10 @@ export class HubChrome {
     this.root.id = CHROME_ID;
     this.root.setAttribute('role', 'group');
     this.root.setAttribute('aria-label', 'Hub');
+
+    this.notice = doc.createElement('span');
+    this.notice.className = 'hub-notice';
+    this.notice.setAttribute('role', 'status');
 
     this.tickets = doc.createElement('span');
     this.tickets.className = 'hub-tickets';
@@ -171,6 +188,7 @@ export class HubChrome {
     });
     this.button.addEventListener('click', () => this.press());
 
+    this.root.appendChild(this.notice);
     this.root.appendChild(this.tickets);
     this.root.appendChild(this.button);
     doc.body.appendChild(this.root);
@@ -192,12 +210,17 @@ export class HubChrome {
     return result;
   }
 
-  /** Balance text, and whether there is a session (greys the '--'). */
+  /** Balance text, whether there is a session (greys the '--'), and the notice. */
   render(): void {
     const text = HubClient.ticketText();
     this.value.textContent = text;
     this.root.dataset.session = HubClient.inSession ? 'on' : 'off';
     this.tickets.setAttribute('aria-label', text === '--' ? `${TICKETS_LABEL}: no hub session` : `${TICKETS_LABEL}: ${text}`);
+    const notice = HubClient.hubNotice();
+    this.notice.textContent = notice.text;
+    this.notice.style.display = notice.text === '' ? 'none' : '';
+    this.notice.setAttribute('title', notice.detail);
+    this.notice.setAttribute('aria-label', notice.detail);
   }
 
   /** Follows the canvas: call after every canvas refit. */

@@ -7,8 +7,12 @@
 // (sfx `emerald_get`). If this act's emerald was won before, a quiet small
 // icon and "N / 8" instead. Nothing for the test zone or boss arenas. When
 // this clear banked tickets with the hub (HubClient.lastBanked changed since
-// the act started), a line says "+N Tickets sent to the hub", or that the
-// hub's Ticket limit was reached when the hub refused this earn for a cap.
+// the act started), a line says what became of them, and changes when the
+// hub answers: "Sending +N Tickets to the hub" until then, "+N Tickets sent
+// to the hub" only once the hub credited them, the hub's Ticket limit when
+// it refused this earn for a cap, and otherwise that they wait for the next
+// visit (offline, or this visit ended), were refused, or could not be kept
+// because browser storage is full (bankedLineFor).
 // Only clears in a live hub session bank: standalone shows no Ticket line.
 //
 // After an act, a line shows this clear's time on the attempt clock
@@ -34,7 +38,7 @@ import { Difficulty } from '../../core/difficulty';
 import { GameState } from '../../core/game_state';
 import { rankFor, type Rank } from '../../core/rank';
 import { ZoneRegistry } from '../../core/zone_registry';
-import { HubClient, type ClearResult } from '../../hub/hub_client';
+import { HubClient, type BankedEarn, type ClearResult } from '../../hub/hub_client';
 import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
 import { Input } from '../../runtime/input';
@@ -62,6 +66,37 @@ export const NEW_BEST = 'NEW BEST!';
 export const NEW_RANK = 'NEW!';
 const GAP = '   ';
 export const HUB_LIMIT_LINE = 'Hub Ticket limit reached';
+export const HUB_REFUSED_LINE = 'The hub refused these Tickets';
+export const STORAGE_FULL_LINE = 'Tickets not saved: storage full';
+
+/** The tally's Ticket line for `amount` Tickets banked as `b` (HubClient.lastBanked). */
+export function bankedLineFor(amount: number, b: BankedEarn | null): string {
+  if (amount <= 0) return '';
+  // Credited: the only state that says "sent".
+  if (b?.acked === true) return `+${amount} Tickets sent to the hub`;
+  // The hub refused this earn for its session or daily cap: nothing was added.
+  if (b?.capped === true) return HUB_LIMIT_LINE;
+  if (b?.failure === 'refused') return HUB_REFUSED_LINE;
+  // Not credited and its key is only in this page (and the SDK outbox): say why.
+  if (b?.failure && b.unsaved === true) return STORAGE_FULL_LINE;
+  if (b?.failure === 'ended') return `Visit ended: +${amount} Tickets next visit`;
+  if (b?.failure === 'queued') return `+${amount} Tickets wait for next visit`;
+  return `Sending +${amount} Tickets to the hub`;
+}
+
+/** Every line bankedLineFor can show for `amount`: the panel is as wide as the widest. */
+function bankedLines(amount: number): string[] {
+  const base: BankedEarn = { amount, acked: false };
+  return [
+    bankedLineFor(amount, base),
+    bankedLineFor(amount, { ...base, acked: true }),
+    bankedLineFor(amount, { ...base, failure: 'queued' }),
+    bankedLineFor(amount, { ...base, failure: 'ended' }),
+    HUB_LIMIT_LINE,
+    HUB_REFUSED_LINE,
+    STORAGE_FULL_LINE,
+  ];
+}
 /** Points per second moved into the score while counting (100 a frame at 60). */
 export const COUNT_RATE = 6000;
 const TICK_INTERVAL = 1 / 15;
@@ -152,7 +187,10 @@ export class ScoreTally extends UiLayer {
   /** Tickets this clear sent to the hub (0 = none). */
   static bankedThisAct(): number {
     const b = HubClient.lastBanked;
-    return b && b !== bankedAtStart && b.amount > 0 ? b.amount : 0;
+    // The answer to an earlier clear's earn (an ack, or a resend back online) replaces the record
+    // with a copy of the same run: still that clear's, not this one's.
+    const earlier = !!b?.runId && b.runId === bankedAtStart?.runId;
+    return b && b !== bankedAtStart && !earlier && b.amount > 0 ? b.amount : 0;
   }
 
   /** The time bonus: from the rank table against `par`, or the flat table when the stage has no par. */
@@ -236,13 +274,10 @@ export class ScoreTally extends UiLayer {
     return this.mode;
   }
 
+  /** This clear's Ticket line, as the hub's answer stands now ('' when it banked nothing). */
   bankedLine(): string {
-    if (this.banked <= 0) return '';
-    const b = HubClient.lastBanked;
-    // The hub refused this earn for its session or daily cap: nothing was added.
-    if (b?.capped === true && b.acked !== true) return HUB_LIMIT_LINE;
     // Only an earn sent in a live session gets here (standalone clears bank nothing).
-    return `+${this.banked} Tickets sent to the hub`;
+    return bankedLineFor(this.banked, HubClient.lastBanked);
   }
 
   isCountingDone(): boolean {
@@ -432,8 +467,9 @@ export class ScoreTally extends UiLayer {
       MIN_WIDTH,
       measure(this.heading, 'title'),
       measure(this.zoneName, 'hudValue'),
-      measure(this.bankedLine(), 'outline'),
       measure(HUB_LIMIT_LINE, 'outline'),
+      // Every line the hub's answer can turn the Ticket line into: the panel never resizes.
+      ...(this.banked > 0 ? bankedLines(this.banked).map((line) => measure(line, 'outline')) : []),
       measure(this.timesLine(), 'outline'),
       measure('JUMP OR TAP TO CONTINUE', 'outline'),
     ];

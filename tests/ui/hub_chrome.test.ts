@@ -203,6 +203,33 @@ describe('hub Ticket counter', () => {
   });
 });
 
+describe('hub notice (HPOS-ON-003/005)', () => {
+  it('is hidden while all is well, says VISIT ENDED after a closed session, and SAVE NOT SYNCED after a refused stale save', async () => {
+    const { root, chrome } = makeChrome();
+    const notice = chrome.notice as unknown as FakeElement;
+    expect(notice.style.display).toBe('none');
+    expect(notice.textContent).toBe('');
+    const sdk = new BalanceSdk();
+    await connect(sdk);
+    expect(notice.style.display).toBe('none');
+
+    HubClient.visitEnded = true;
+    HubClient.stateChanged.emit();
+    expect(notice.style.display).toBe('');
+    expect(notice.textContent).toBe('VISIT ENDED');
+    expect(notice.attrs['aria-label']).toMatch(/Re-enter from the hub/);
+    expect(root.text()).toContain('VISIT ENDED');
+
+    HubClient.visitEnded = false;
+    vi.spyOn(HubClient.save, 'cloudIssue').mockReturnValue('conflict');
+    HubClient.stateChanged.emit();
+    expect(notice.textContent).toBe('SAVE NOT SYNCED');
+    expect(notice.attrs.title).toMatch(/kept on this device/);
+    // Still display only.
+    expect(root.children.filter((c) => c.tag === 'button').map((b) => b.textContent)).toEqual([RETURN_LABEL]);
+  });
+});
+
 describe('RETURN TO HUB', () => {
   it('from a menu goes straight to the hub, with no question', () => {
     const exit = vi.spyOn(HubClient, 'exitToHub').mockImplementation(async () => undefined);

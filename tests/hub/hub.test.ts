@@ -430,7 +430,9 @@ describe('hub earns', () => {
     c.done();
   });
 
-  it('case 4: a failed persist sends nothing', async () => {
+  // HPOS-ON-004: a full browser storage used to leave the earn unsent, silently. The key is the
+  // attempt's own run id, kept in memory for this page, so the earn goes once under it.
+  it('case 4: a failed persist still sends the earn once, under the attempt id, and says the key was not saved', async () => {
     const c = new Checks();
     Storage.use(blockedKeysStore());
     const sdk = await boot();
@@ -440,8 +442,11 @@ describe('hub earns', () => {
     c.true(!HubClient.save.isRunOnDisk(), 'a blocked save must not count as persisted');
     GameState.addTickets(3);
     GameState.completeLevel();
-    c.eq(sdk.earns().length, 0, `failed persist sent earnTickets (${sdk.ledger()})`);
+    const earns = sdk.earns();
+    c.eq(earns.length, 1, `one earnTickets for the clear (${sdk.ledger()})`);
+    c.eq(earns[0]?.key, key, 'sent under the attempt id');
     c.eq(HubClient.save.currentRunId(), key, 'failed persist minted a replacement earn key');
+    c.true(HubClient.lastBanked?.unsaved === true, 'the tally knows the key was not saved');
     c.done();
   });
 });
