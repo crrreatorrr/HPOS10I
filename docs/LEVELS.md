@@ -145,7 +145,7 @@ first draft, with more checkpoints so a death never sends you far back.
 | Z2 Act 2 | 4 | 65 | 3:15 | 1.0 | T1 25 / T2 45 / T3 30 | R3 to R4 | Tower climb and hall maze; the flying-broom autoscroll chase | 7 | 4 |
 | Z2 Boss (Library Demon) | 4.5 | arena | – | – | – | – | – | – | – |
 | Z3 Act 1 | 5 | 65 | 2:50 | 1.1 | T2 50 / T3 40 / T4 10 | R4 | Pitched roofs and a rooftop speed run into ballrooms; doors and switches that open shortcuts | 6 | 3.5 |
-| Z3 Act 2 | 6 | 75 | 3:20 | 1.2 | T2 35 / T3 45 / T4 20 | R4 | Underground bunker: the long chute, vertical shafts up AND down, timed security beams, the exit reached by travelling left | 7 | 3.5 |
+| Z3 Act 2 | 6 | 75 | 3:30 | 1.2 | T2 35 / T3 45 / T4 20 | R4 | Underground bunker: the long chute, vertical shafts up AND down, timed security beams, the exit reached by travelling left | 7 | 3.5 |
 | Z3 Boss (Broccoli Head) | **8** | arena | – | – | – | – | – | – | – |
 | Z4 Act 1 | 7 | 75 | 3:50 | 1.3 | T2 30 / T3 40 / T4 30 | R5 | Zone 1 ideas remixed at speed: reverse runs (right to left), vanishing neon platforms | 7 | 3 |
 | Z4 Act 2 | 8 | 85 | 4:30 | 1.4 | T3 50 / T4 50 | R5 | A spiral ascent to the rooftop: everything combined, crossfire, timed platforms over pits | 9 | 3 |
@@ -176,11 +176,11 @@ re-measure, update the row in `BEST_BOT_FRAMES` and this table. Never edit
 | Z2 Act 1 | 110.9 s (pilot) | 2:50 | 119 s | 144.5 s | 170 s | 255 s | 340 s |
 | Z2 Act 2 | 129.9 s (pilot) | 3:15 | 136.5 s | 165.7 s | 195 s | 292.5 s | 390 s |
 | Z3 Act 1 | 113.3 s (pilot) | 2:50 | 119 s | 144.5 s | 170 s | 255 s | 340 s |
-| Z3 Act 2 | 132.3 s (pilot) | 3:20 | 140 s | 170 s | 200 s | 300 s | 400 s |
+| Z3 Act 2 | 137.2 s (pilot) | 3:30 | 147 s | 178.5 s | 210 s | 315 s | 420 s |
 | Z4 Act 1 | 152.4 s (route pilot) | 3:50 | 161 s | 195.5 s | 230 s | 345 s | 460 s |
 | Z4 Act 2 | 178.3 s (route pilot) | 4:30 | 189 s | 229.5 s | 270 s | 405 s | 540 s |
 
-Measured 2026-11-12 (Z3 Act 1 again on 2026-12-08). Zone 2 Act 2 has a longer par than Zone 3 Act 1 because
+Measured 2026-11-12 (Zone 3 again on 2026-12-08). Zone 2 Act 2 has a longer par than Zone 3 Act 1 because
 its broom chase scrolls at a fixed pace for 27 s.
 
 A clear is ranked by r = time / par, on the attempt clock

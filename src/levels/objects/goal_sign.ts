@@ -1,16 +1,20 @@
 // The goal sign at the end of an act. When a live player passes it (running
 // at any speed, or flying over it: the trigger reaches high above), it plays
 // `goal_sign`, spins from the ticket face to Sproto's face, and calls
-// LevelRoot.completeLevel() once. The origin is the base of the post, on the
+// LevelRoot.completeLevel() once. A player with a floor between him and the
+// sign's floor (another route running over the sign) does not count. The origin is the base of the post, on the
 // floor. In group 'goal_sign' (LevelRoot.progressAt measures to it).
 // Layer 7 (objects), mask 5 (player).
 
 import { drawPropSprite, PropSprite } from './prop_sprite';
 import { Audio } from '../../core/audio';
+import { Layers } from '../../core/layers';
+import type { Player } from '../../player/player';
 import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
 import { rectShape } from '../../runtime/physics';
 import { Signal } from '../../runtime/signal';
+import { tree } from '../../runtime/tree';
 import { Rect2, Vec2 } from '../../runtime/vec2';
 import { LevelRoot } from '../common/level_root';
 import { PlayerArea } from '../common/player_area';
@@ -19,6 +23,8 @@ import { drawTicketEmblem } from './ticket_art';
 const POST_HEIGHT = 36.0;
 const PANEL_RADIUS = 13.0;
 const TRIGGER = new Vec2(32.0, 480.0);
+/** Floors that put a player on another route over the sign. */
+const FLOOR_MASK = Layers.TERRAIN_SOLID | Layers.TERRAIN_PATH_A | Layers.TERRAIN_PATH_B | Layers.TERRAIN_TOP_ONLY;
 /** Spin: full turns and how long they take to slow down. */
 const SPIN_TURNS = 6.0;
 const SPIN_FRAMES = 150;
@@ -62,11 +68,19 @@ export class GoalSign extends PlayerArea {
       return;
     }
     for (const player of this.playersInside()) {
-      if (player.state !== 'dead') {
+      if (player.state !== 'dead' && !this.floorBetween(player)) {
         this.trigger();
         return;
       }
     }
+  }
+
+  /** True when a floor lies between the player and the floor the sign stands on (HPOS-005). */
+  private floorBetween(player: Player): boolean {
+    const from = player.globalPosition;
+    const to = new Vec2(from.x, this.globalPosition.y - 4);
+    if (to.y <= from.y) return false;
+    return tree.physics.intersectRay(from, to, FLOOR_MASK) !== null;
   }
 
   trigger(): void {

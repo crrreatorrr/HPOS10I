@@ -54,7 +54,7 @@ const ZONE_ACTS: Record<string, number[]> = {
 //   - Zone 4: its route pilot's run with every enemy and no item boxes
 //     (tests/levels/z4.test.ts, which checks the same).
 // Re-measure and update a row whenever its level, the controller or the camera
-// changes. Measured 2026-11-12; Zone 3 Act 1 again on 2026-12-08.
+// changes. Measured 2026-11-12; Zone 3 again on 2026-12-08.
 const PAR_FACTOR = 1.5;
 const PAR_STEP = 5;
 const FRAMES_PER_SECOND = 60;
@@ -66,7 +66,7 @@ const BEST_BOT_FRAMES: Record<number, number> = {
   3: 6652, // Zone 2 Act 1: pilot, 110.9 s
   4: 7792, // Zone 2 Act 2: pilot, 129.9 s
   5: 6799, // Zone 3 Act 1: pilot, 113.3 s
-  6: 7940, // Zone 3 Act 2: pilot, 132.3 s
+  6: 8229, // Zone 3 Act 2: pilot, 137.2 s (the exit, reached travelling left)
   7: 9145, // Zone 4 Act 1: route pilot, 152.4 s
   8: 10699, // Zone 4 Act 2: route pilot, 178.3 s
 };
