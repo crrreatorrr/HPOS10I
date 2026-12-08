@@ -11,8 +11,9 @@
 //
 //   npm run build && node tools/qa/smoke.mjs [build_dir]
 //
-// Playwright comes from the environment (preinstalled in CI and dev
-// containers); set CHROMIUM_PATH to use a specific browser binary.
+// Playwright is a devDependency (npm ci); its Chromium comes from
+// `npx playwright install chromium` (CI runs it; the cloud containers have it).
+// Set CHROMIUM_PATH to use a specific browser binary.
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -26,7 +27,12 @@ let chromium;
 try {
   ({ chromium } = require('playwright'));
 } catch {
-  ({ chromium } = await import('playwright'));
+  try {
+    ({ chromium } = await import('playwright'));
+  } catch {
+    console.error('smoke: Playwright is not installed. Run `npm ci` (it is a devDependency), then `npx playwright install chromium`.');
+    process.exit(2);
+  }
 }
 
 const prodDir = process.argv[2] ?? 'build/web';
