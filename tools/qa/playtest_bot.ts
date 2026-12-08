@@ -17,6 +17,8 @@
 //           turns round early with an enemy behind), and when stuck in place
 //           escalates: spin dash, run-up and running jump, spin dash, longer run-up
 //   none    sends nothing (replay a Dev timeline with `timeline`)
+// Past the goal sign on its floor (an exit reached travelling left), runner
+// and pilot both hold left back to it.
 //
 // Frame 0 is the first tick the act is the current scene (Dev's timeline clock).
 
@@ -427,8 +429,28 @@ class Bot {
 
   private decide(f: number, p: Player): void {
     if (p.state === 'dead') return;
+    if (this.homeToGoal(p)) return;
     if (this.policy === 'runner') this.runner(f, p);
     else this.pilot(f, p);
+  }
+
+  /**
+   * Past the goal sign on its own floor (an exit reached travelling left, as in
+   * Zone 3 Act 2's bunker): both policies hold left back to it instead of right.
+   * On another floor (the upper route over the sign) they carry on as usual.
+   */
+  private homeToGoal(p: Player): boolean {
+    const goal = tree.getNodesInGroup<Node2D>('goal_sign')[0];
+    if (!goal) return false;
+    const g = goal.globalPosition;
+    const at = p.globalPosition;
+    if (at.x <= g.x + 8 || Math.abs(at.y + FEET - g.y) > 48) return false;
+    this.queue = this.queue.filter(([, a, pressed]) => !pressed || (a !== 'move_right' && a !== 'jump' && a !== 'move_down'));
+    this.dash = null;
+    this.backingUntil = 0;
+    for (const a of ['move_right', 'jump', 'move_down'] as const) this.send(a, false);
+    this.send('move_left', true);
+    return true;
   }
 
   /** The Godot bot's runner policy, unchanged. */

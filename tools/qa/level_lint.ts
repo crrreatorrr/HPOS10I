@@ -10,7 +10,8 @@
 //
 // lint(root)            geometry rules from the physics review (loops, spawns,
 //                       tunnels, steps, narrow tops, fillets, momentum, diver
-//                       posts, no ground enemy on or just past a crest)
+//                       posts, dropper posts, no ground enemy on or just past
+//                       a crest)
 // measure(root)         the difficulty measures of an act (length in screens,
 //                       enemies and tiers, checkpoints, tickets, direction, the
 //                       opening/middle/finale ramp, safe spots)
@@ -44,6 +45,7 @@ import { buildLevel, type LevelData } from '../../src/levels/common/level_loader
 import { BoundsRect, DecorRect, Marker } from '../../src/levels/common/level_nodes';
 import { LevelHooks, LevelRoot } from '../../src/levels/common/level_root';
 import { Diver } from '../../src/levels/enemies/diver';
+import { Dropper } from '../../src/levels/enemies/dropper';
 import { Enemy } from '../../src/levels/enemies/enemy_base';
 import { Node, Node2D, ProcessMode } from '../../src/runtime/node';
 import { CollisionObject2D, StaticBody2D } from '../../src/runtime/physics';
@@ -78,6 +80,8 @@ const CLIMB_ANGLE = 22;
 const MIN_RUNUP = 64;
 const CHECKPOINT_REACH = 160;
 const DIVER_MIN_POST = 120;
+/** A dropper's origin hangs at least this far over the floor beneath it (its hurtbox reaches 12 px down). */
+const DROPPER_MIN_HANG = 20;
 /** No ground enemy this close past the top of a climb. */
 const CREST_REACH = 112;
 
@@ -662,6 +666,26 @@ function checkDiverPosts(out: Finding[], root: Node): void {
   }
 }
 
+/**
+ * Droppers (and their zone costumes) hang over the floor: at least 20 px up, and
+ * no deeper than their trigger depth. One stood on the floor never drops, since
+ * Sproto is never under it, and is an unkillable hurt block for anyone walking in
+ * (HPOS-007); one hung past its trigger depth never sees him.
+ */
+function checkDropperPosts(out: Finding[], root: Node): void {
+  for (const node of root.findChildren<Dropper>((n) => n instanceof Dropper)) {
+    const post = node.globalPosition;
+    const hit = ray(post.sub(new Vec2(0, 8)), post.add(new Vec2(0, 2000)), FLOOR_MASK);
+    if (!hit) {
+      add(out, 'info', 'enemy.dropper_post', post, `${node.name} has no floor beneath it`);
+      continue;
+    }
+    const drop = hit.position.y - post.y;
+    if (drop < DROPPER_MIN_HANG) add(out, 'error', 'enemy.dropper_post', post, `${node.name} hangs ${f0(drop)} px above the floor (needs ${DROPPER_MIN_HANG}: on the floor it never drops)`);
+    else if (drop > node.triggerDepth) add(out, 'error', 'enemy.dropper_post', post, `${node.name} hangs ${f0(drop)} px above the floor, past its ${f0(node.triggerDepth)} px trigger depth`);
+  }
+}
+
 /** Geometry findings for a prepared scene (any Node2D root). */
 export function lint(root: Node2D): Finding[] {
   const out: Finding[] = [];
@@ -684,6 +708,7 @@ export function lint(root: Node2D): Finding[] {
   checkMomentum(out, columns, spots);
   checkCrests(out, root, columns, bounds);
   checkDiverPosts(out, root);
+  checkDropperPosts(out, root);
   return out;
 }
 
