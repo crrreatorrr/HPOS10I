@@ -10,8 +10,9 @@
 //   - dust (from phase 2): beats itself low at its wall and sends two dust
 //     waves rolling along the floor, close together; one jump clears both.
 // Then it flops flat on the floor at its wall, dizzy, with its glowing
-// stitched patch up: the weak point. Jump (or roll) into the patch; walking
-// into its edge hurts. After a hit it floats back up out of reach.
+// stitched patch up: the weak point. Jump (or roll) into the patch: a roll
+// along the floor meets the rug's edge first, which counts; walking into its
+// edge hurts. After a hit it floats back up out of reach.
 // Tassel Fan, Fray Boomerang and Loom Columns alternate with those moves.
 
 import { BossSprite } from '../boss_sprites';
@@ -192,6 +193,11 @@ export class RugPull extends Boss {
     this.pose = 'fly';
     yield* this.glide(this.homeAt(this.home), 50);
     yield* waitFrames(this.gapFrames(40));
+  }
+
+  /** Flat on the floor, its edge is part of the patch for a roll (or jump) into it. */
+  protected override bodyTakesHits(): boolean {
+    return this.pose === 'flat';
   }
 
   protected updateShapes(): void {

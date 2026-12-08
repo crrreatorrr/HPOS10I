@@ -1,8 +1,10 @@
 // Base for every standard enemy (docs/LEVELS.md roster). The enemy node is
 // its own hurtbox: an area on layer 6 (enemies) with mask 5 (player). On
 // contact with a live player:
-//   - player.isAttacking() (and the enemy is open to it): the enemy is hit;
-//     by default destroyed: +100 score, enemy_pop, player.bounceOff() and a pop;
+//   - player.isAttacking() and not isHarmful(player) (spikes out, a shield in
+//     the way), or any touch with the invincibility power-up, and the enemy is
+//     open to it: the enemy is hit; by default destroyed: +100 score,
+//     enemy_pop, player.bounceOff() and a pop;
 //   - otherwise player.hurt(globalPosition) (ignored while invincible).
 // Contact is re-checked every tick while touching. Several enemies destroyed
 // in one tick each score, but the player only bounces once.
@@ -85,7 +87,8 @@ export class Enemy extends PlayerArea implements Configurable {
 
   touch(player: Player): void {
     if (!this.alive || !player || player.state === 'dead') return;
-    if (player.isAttacking() && !this.isHarmful(player)) {
+    // Invincibility (the power-up) destroys on touch, spikes and all (docs/DESIGN.md).
+    if (player.isAttacking() && (player.moves.invincible() || !this.isHarmful(player))) {
       if (this.isOpenTo(player)) this.onHit(player);
       else this.bounce(player);
     } else {

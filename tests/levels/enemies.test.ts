@@ -422,6 +422,29 @@ describe('chaser and spike pill (T2, T3)', () => {
     expect(gone(pills[1]!)).toBe(true);
     expect(hurts).toBe(1);
   });
+
+  // docs/DESIGN.md and docs/CONTRACTS.md: while invincible, touching an enemy destroys it (HPOS-017).
+  it('invincibility destroys a spike pill with its spikes out, walked or jumped into', () => {
+    for (const how of ['walk', 'jump'] as const) {
+      const [pill] = setup([[SPIKE_PILL, new Vec2(0, 0), { speed: 0, safe_frames: 1, spiked_frames: 100000 }]], new Vec2(-120, 0)) as SpikePill[];
+      waitFor(() => pill!.spikesOut(), 200);
+      expect(pill!.spikesOut()).toBe(true);
+      player.moves.give('invincibility');
+      const score = GameState.score;
+      if (how === 'walk') {
+        press('move_right');
+        waitFor(() => gone(pill!) || player.globalPosition.x > 60, 300);
+        release('move_right');
+      } else {
+        dropAttacking(new Vec2(0, -50));
+        waitFor(() => gone(pill!), 12);
+        release('jump');
+      }
+      expect(gone(pill!), `${how}: the pill is destroyed`).toBe(true);
+      expect(GameState.score, `${how}: and scores`).toBeGreaterThan(score);
+      expect(hurts, `${how}: Sproto is not hurt`).toBe(0);
+    }
+  });
 });
 
 describe('armored (knight pill)', () => {

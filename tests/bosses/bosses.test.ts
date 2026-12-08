@@ -7,6 +7,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { Difficulty } from '../../src/core/difficulty';
+import { Tuning } from '../../src/core/tuning';
 import { GameState } from '../../src/core/game_state';
 import { Scenes } from '../../src/core/scenes';
 import { Gfx } from '../../src/runtime/gfx';
@@ -299,6 +300,39 @@ describe.each(CASES)('$scene', (c) => {
     expect(w.boss.hitsTaken).toBe(before);
   });
 
+  // docs/LEVELS.md: hits are "landed by jumping or rolling into the weak point" (HPOS-004).
+  // A weak point that reaches down to a rolling ball takes a roll along the floor at any
+  // speed; one that opens higher up needs a jump, and rolling into the body under it hurts.
+  it.each([3, 6, 10])('a roll along the floor at %d px/frame into the open weak point lands a hit when the ball can reach it', async (speed) => {
+    const w = await open(c);
+    enterArena(w);
+    const keep = (): void => {
+      if (GameState.tickets < 20) GameState.addTickets(20);
+      w.player.respawnAt(floorPoint(w, safeX(w)));
+    };
+    expect(waitFor(() => w.boss.isWeakOpen(), 3000, keep)).toBeGreaterThanOrEqual(0);
+    const weak = w.boss.weakRect()!;
+    const ball = Tuning.physics.roll_height_radius * 2;
+    const reach = w.arena.info.floorY - weak.bottom < ball;
+    // The Rug Pull lies flat on the floor with its patch up: a roll must reach it.
+    if (c.scene === 'boss:rug_pull') expect(reach, 'the flat rug is in reach of a roll').toBe(true);
+    if (!reach) return;
+    const side = weak.center.x > (w.arena.info.left + w.arena.info.right) / 2 ? -1 : 1;
+    w.player.respawnAt(floorPoint(w, weak.center.x + side * 110));
+    step(2);
+    w.player.groundSpeed = -side * speed;
+    press('move_down');
+    step(2);
+    expect(w.player.state).toBe('roll');
+    w.player.groundSpeed = -side * speed;
+    const hurts = w.hurts;
+    expect(waitFor(() => w.boss.hitsTaken > 0 || w.hurts > hurts || !w.boss.isWeakOpen(), 120)).toBeGreaterThanOrEqual(0);
+    release('move_down');
+    expect(w.hurts, 'Sproto is not hurt').toBe(hurts);
+    expect(w.boss.hitsTaken, 'the roll lands a hit').toBe(1);
+    expect(w.boss.hitsLeft).toBe(Boss.HITS - 1);
+  });
+
   it('ignores a second hit during its invincibility after a hit', async () => {
     const w = await open(c);
     enterArena(w);
@@ -566,6 +600,39 @@ describe('the Executive over the split roof', () => {
     }
     expect(died, 'the pit after the win does not kill').toBe(false);
     expect(w.root.isFinishing(), 'the win completes').toBe(true);
+  }, 60_000);
+
+  // HPOS-018: the level completes 45 ticks after the explosions; a Sproto in the air over a gap
+  // at that moment used to fall out of the locked view and do his victory pose off-screen.
+  it('a clear while Sproto is in the air over a gap keeps him in view through the tally', async () => {
+    const { w, boss } = await splitFight(7);
+    const keepSafe = (): void => {
+      if (GameState.tickets < 20) GameState.addTickets(20);
+      if (w.player.state !== 'dead' && w.player.globalPosition.y > w.arena.info.floorY + 4) w.player.respawnAt(floorPoint(w, safeX(w)));
+    };
+    expect(waitFor(() => boss.isWeakOpen(), 3000, keepSafe)).toBeGreaterThanOrEqual(0);
+    expect(landHit(w)).toBe(true);
+    let exploded = false;
+    boss.exploded.connect(() => (exploded = true));
+    let next = 0;
+    w.root.nextStageRequested.connect(() => (next += 1));
+    w.player.respawnAt(floorPoint(w, w.arena.info.left + 24));
+    expect(waitFor(() => exploded, 400)).toBeGreaterThanOrEqual(0);
+    step(40); // the level completes 45 ticks after the explosions
+    expect(w.root.isFinishing()).toBe(false);
+    // He hops off the ledge into the first gap just before the level completes.
+    const [gapFrom, gapTo] = boss.splitGaps()[0]!;
+    w.player.respawnAt(new Vec2((gapFrom + gapTo) / 2, w.arena.info.floorY - 30));
+    w.player.velocity = new Vec2(0, 2);
+    expect(waitFor(() => w.root.isFinishing(), 30)).toBeGreaterThanOrEqual(0);
+    let lowest = -Infinity;
+    for (let i = 0; i < 600 && next === 0; i++) {
+      step(1);
+      const view = w.root.camera!.viewRect();
+      lowest = Math.max(lowest, w.player.globalPosition.y - view.bottom);
+    }
+    expect(next, 'the next stage is requested').toBe(1);
+    expect(lowest, 'Sproto stays inside the view (px below its bottom edge)').toBeLessThan(-Tuning.physics.height_radius);
   }, 60_000);
 });
 
