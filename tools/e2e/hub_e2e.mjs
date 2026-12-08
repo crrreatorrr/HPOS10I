@@ -7,9 +7,14 @@
 // double payment on a retry and a reload, the Act 2 pets (once each), and
 // Exit to Hub.
 //
-//   HUB_DIR=../metaverse-hub node tools/e2e/hub_e2e.mjs
+//   HUB_DIR=../metaverse-hub NAKAMA_URL=http://127.0.0.1:<port> COMPOSE_PROJECT=<project> \
+//     node tools/e2e/hub_e2e.mjs
 //
-// Needs: the stack running on 127.0.0.1:7350, docker (for psql), Playwright.
+// The stack is always named: NAKAMA_URL and exactly one database target
+// (COMPOSE_PROJECT, PG_CONTAINER or DATABASE_URL; see hub_target.mjs). It refuses
+// to start without them, and stops before any check when the database does not
+// hold the user it just created through NAKAMA_URL (two different stacks).
+// Needs: that stack running, docker or psql for the database, Playwright.
 
 import { createServer, request as httpRequest } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdtempSync } from 'node:fs';
@@ -17,11 +22,27 @@ import { join, extname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { confirmSameStack, HubTargetError, psqlCommand, resolveHubTarget } from './hub_target.mjs';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 const HUB = resolve(process.env.HUB_DIR ?? '../metaverse-hub');
-const NAKAMA = process.env.NAKAMA_URL ?? 'http://127.0.0.1:7350';
+let target;
+try {
+  target = resolveHubTarget(process.env, join(HUB, 'server/docker-compose.yml'));
+} catch (err) {
+  if (!(err instanceof HubTargetError)) throw err;
+  console.error(`hub e2e: refused. ${err.message}`);
+  process.exit(2);
+}
+const NAKAMA = target.nakamaUrl;
+console.log(`hub e2e: Nakama ${NAKAMA}, database ${JSON.stringify(target.db)}`);
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  console.error('hub e2e: Playwright is not installed. Run `npm ci` (it is a devDependency), then `npx playwright install chromium`.');
+  process.exit(2);
+}
 const env = Object.fromEntries(
   readFileSync(join(HUB, 'server/.env'), 'utf8')
     .split(/\r?\n/)
@@ -107,9 +128,17 @@ async function portalTicket() {
 }
 
 function sql(query) {
-  return execFileSync('docker', ['compose', '-f', join(HUB, 'server/docker-compose.yml'), 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'nakama', '-tAc', query], {
-    encoding: 'utf8',
-  }).trim();
+  const [cmd, args] = psqlCommand(target, query);
+  return execFileSync(cmd, args, { encoding: 'utf8' }).trim();
+}
+// Before any check reads it: the database must be this Nakama's.
+try {
+  confirmSameStack(target, userId, sql);
+} catch (err) {
+  if (!(err instanceof HubTargetError)) throw err;
+  console.error(`hub e2e: refused. ${err.message}`);
+  server.close();
+  process.exit(2);
 }
 const balance = () => Number(sql(`SELECT COALESCE((SELECT balance FROM game.tickets_balance WHERE user_id = '${userId}' AND game_id = 'hpos10i'), 0)`));
 const relic = () => Number(sql(`SELECT count(*) FROM game.relic_claim WHERE user_id = '${userId}' AND relic_id = 'hpos10i_core'`));
