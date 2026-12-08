@@ -9,7 +9,7 @@ import { RIGHT_WALL, type Player } from '../../src/player/player';
 import type { Node2D } from '../../src/runtime/node';
 import { Rect2, Vec2 } from '../../src/runtime/vec2';
 import { checked } from '../helpers/check';
-import { addFloor, addRect, addSlope, feetY, newWorld, press, release, releaseAll, settle, spawnPlayer, step } from '../helpers/world';
+import { addFloor, addPolygon, addRect, addSlope, feetY, newWorld, press, release, releaseAll, settle, spawnPlayer, step } from '../helpers/world';
 
 let world: Node2D;
 let player: Player;
@@ -344,6 +344,66 @@ describe('jump assist (extra moves on)', () => {
         }
         releaseAll();
       }
+    }),
+  );
+
+  // HPOS-002: leaving a ramp lip at speed arms the late jump too; it used to
+  // set the rise to the jump force and let the release cut it, so a late tap
+  // lowered the flight by up to ~45 %.
+  it(
+    'a late tap after leaving a ramp lip rising never lowers the flight',
+    checked((c) => {
+      /** Highest point of the feet after leaving a 45 degree ramp at `gsp`; jump held from `late` frames after leaving for 2 frames (or never). */
+      const apex = (gsp: number, late: number | null): { apex: number; vyLeave: number } => {
+        world = newWorld();
+        Moves.extraMovesOverride = true;
+        addFloor(world, -2000, 0, 0);
+        addPolygon(world, [new Vec2(0, 0), new Vec2(120, -120), new Vec2(120, 400), new Vec2(0, 400)]);
+        spawn(new Vec2(-200, 0));
+        press('move_right');
+        let leftAt = -1;
+        let vyLeave = 0;
+        let top = Infinity;
+        for (let i = 0; i < 400; i++) {
+          if (player.grounded && player.globalPosition.x < 60) player.groundSpeed = gsp;
+          step(1);
+          if (leftAt < 0 && !player.grounded) {
+            leftAt = i;
+            vyLeave = player.velocity.y;
+          }
+          if (leftAt < 0) continue;
+          if (late !== null && i === leftAt + late) press('jump');
+          if (late !== null && i === leftAt + late + 2) release('jump');
+          top = Math.min(top, feetY(player)); // feet: curling into a ball moves the centre, not the feet
+          if (player.velocity.y > 2) break;
+        }
+        releaseAll();
+        return { apex: top, vyLeave };
+      };
+      for (const gsp of [6, 9, 12, 15]) {
+        const free = apex(gsp, null);
+        c.true(free.vyLeave < 0, `${gsp} px/f: leaves the lip rising (${free.vyLeave})`);
+        for (const late of [1, 2, 4]) {
+          const tapped = apex(gsp, late);
+          c.true(tapped.apex <= free.apex + 0.5, `${gsp} px/f, tap ${late} f late: apex ${tapped.apex.toFixed(1)}, without the tap ${free.apex.toFixed(1)}`);
+        }
+      }
+    }),
+  );
+
+  it(
+    'a spring launch just after running off a ledge is not cut by a jump press',
+    checked((c) => {
+      runOffLedge(true);
+      step(1);
+      player.launch(new Vec2(0, -16));
+      step(1);
+      press('jump');
+      step(1);
+      c.true(player.velocity.y < -14, `the spring's rise is kept (${player.velocity.y})`);
+      release('jump');
+      step(1);
+      c.true(player.velocity.y < -14, `letting go does not cut it (${player.velocity.y})`);
     }),
   );
 

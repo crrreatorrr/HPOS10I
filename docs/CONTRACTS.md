@@ -204,6 +204,8 @@ Scattered tickets and placed tickets both call `GameState.addTickets(1)`,
 
 **Extra moves** (`moves.ts`): drop dash, charge run, shield bounce and the
 jump assist (a late jump up to 5 frames after the ground step loses the floor,
+never slower than the rise it starts from and never cut below it, and none
+after a spring launch;
 an early jump buffered up to 6 frames before landing; on one air press the
 shield bounce comes first, then a held drop dash, then the buffered jump), with
 the player's option on and never in Ranked. With them off, the physics are
