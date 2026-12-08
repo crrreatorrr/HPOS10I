@@ -21,7 +21,10 @@
 // Stages with no par (boss arenas, sandboxes) keep the flat table below.
 //
 // Jump (any device) or a tap/click skips the count; once counted, it
-// continues. Timing runs on seconds, so any frame rate gives the same tally.
+// continues. One gesture acts once: after a press the tally waits until jump
+// and every finger it saw are up again (a finger on the touch JUMP button is
+// both a tap and a jump press, a frame apart). Timing runs on seconds, so any
+// frame rate gives the same tally.
 // The panel stays between the HUD counters (y < 44) and the bottom line
 // (y >= PANEL_BOTTOM, where the playground prints its control hints).
 
@@ -105,6 +108,10 @@ export class ScoreTally extends UiLayer {
   private emeraldShown = false;
   private sparkled = false;
   private done = false;
+  /** A press acted: the next one counts only after jump and every finger are up again. */
+  private awaitQuiet = false;
+  /** Pointers (fingers, mouse) the tally saw go down and not yet up. */
+  private readonly pointersDown = new Set<number>();
   private mode: EmeraldMode = 'none';
   private textAlpha = 0;
   private continueAlpha = 0;
@@ -254,8 +261,9 @@ export class ScoreTally extends UiLayer {
     if (this.done) return;
     this.clock += delta;
     this.phaseClock += delta;
+    if (this.awaitQuiet && this.pointersDown.size === 0 && !Input.isActionHeldNow('jump')) this.awaitQuiet = false;
     if (this.clock >= INPUT_GRACE && Input.isActionJustPressed('jump')) {
-      this.skip();
+      this.press();
       if (this.done) return;
     }
     switch (this.state) {
@@ -279,10 +287,25 @@ export class ScoreTally extends UiLayer {
   }
 
   override input(ev: InputEventLike): void {
-    if (this.done || this.clock < INPUT_GRACE) return;
+    if (this.done || ev.kind !== 'pointer') return;
     // A tap or click; never marked handled, so the touch controls still see the finger.
     const phase = (ev as { pointerPhase?: string | null }).pointerPhase;
-    if (ev.kind === 'pointer' && ev.pressed && (phase === undefined || phase === null || phase === 'down')) this.skip();
+    const id = (ev as { pointerId?: number }).pointerId ?? -1;
+    if (!ev.pressed || phase === 'up') {
+      this.pointersDown.delete(id);
+      return;
+    }
+    if (phase !== undefined && phase !== null && phase !== 'down') return;
+    if (this.clock < INPUT_GRACE) return;
+    this.pointersDown.add(id);
+    this.press();
+  }
+
+  /** A jump press or a tap: skips or continues, once per gesture. */
+  private press(): void {
+    if (this.awaitQuiet) return;
+    this.awaitQuiet = true;
+    this.skip();
   }
 
   /** Jump/tap: finish the count at once, or continue if it is already counted. */
