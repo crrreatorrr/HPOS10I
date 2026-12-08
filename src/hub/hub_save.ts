@@ -17,6 +17,9 @@
 // (standalone clears pay nothing and are not queued). A failed save does not mint a replacement.
 // Another tab may have written since this one loaded, so every write folds
 // the stored copy in instead of replacing it, and an ack never comes undone.
+// Each clear adds an event key and an earn record, so every write then prunes
+// (pruneKeys): the newest RELIC_KEYS_KEPT event keys and ACKED_EARNS_KEPT
+// acked earns stay, and a pending earn is never dropped.
 
 import type { ProgressCloud, ProgressOwner, ProgressStore, ProgressSync } from '@hub-sdk';
 import { Emeralds } from '../core/emeralds';
@@ -28,6 +31,11 @@ import { SAVE_KEYS, Storage, type KeyValue } from './storage';
 export { LEGACY_PROGRESS_VERSION, migrateProgress } from './progress';
 
 type Json = Record<string, unknown>;
+
+/** level_complete event keys kept (the newest); an older clear's key is never asked for again. */
+export const RELIC_KEYS_KEPT = 24;
+/** Acked earn records kept for the cross-tab merge; pending (unacked) earns are always kept. */
+export const ACKED_EARNS_KEPT = 24;
 
 export interface EarnRecord {
   amount: number;
@@ -420,6 +428,8 @@ export class HubSave {
   private writeKeys(): boolean {
     const disk = Storage.readJson(SAVE_KEYS.writeKeys);
     if (Object.keys(disk).length > 0) this.keys = mergeKeys(disk, this.keys);
+    // After the merge, which would otherwise bring back what an earlier write pruned.
+    this.keys = pruneKeys(this.keys);
     return Storage.writeJson(SAVE_KEYS.writeKeys, this.keys);
   }
 }
@@ -433,6 +443,37 @@ export function mergeKeys(disk: Json, local: Json): Json {
     else merged[key] = value;
   }
   return merged;
+}
+
+/**
+ * Bounds the key file. Entries are in the order they were first written (the merge keeps the
+ * stored order and appends), so the oldest come first. `relic` keeps its newest RELIC_KEYS_KEPT
+ * event keys: one is minted per clear (its id carries the run id) and only that clear's own
+ * report ever uses it. `earn_by_run` keeps every pending earn (the outbox) and the newest
+ * ACKED_EARNS_KEPT acked ones (a stale tab's unacked copy of a pruned one could come back
+ * unacked; the server's idempotency key still credits it once).
+ */
+export function pruneKeys(keys: Json): Json {
+  const relic = keys.relic;
+  if (isObj(relic)) {
+    const ids = Object.keys(relic);
+    if (ids.length > RELIC_KEYS_KEPT) {
+      const kept: Json = {};
+      for (const id of ids.slice(ids.length - RELIC_KEYS_KEPT)) kept[id] = relic[id];
+      keys.relic = kept;
+    }
+  }
+  const earns = keys.earn_by_run;
+  if (isObj(earns)) {
+    const done = Object.keys(earns).filter((id) => !isObj(earns[id]) || (earns[id] as Json).acked === true);
+    if (done.length > ACKED_EARNS_KEPT) {
+      const drop = new Set(done.slice(0, done.length - ACKED_EARNS_KEPT));
+      const kept: Json = {};
+      for (const [id, rec] of Object.entries(earns)) if (!drop.has(id)) kept[id] = rec;
+      keys.earn_by_run = kept;
+    }
+  }
+  return keys;
 }
 
 function mergeEarnMap(diskValue: unknown, localValue: unknown): Json {
