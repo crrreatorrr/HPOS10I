@@ -601,6 +601,39 @@ describe('the Executive over the split roof', () => {
     expect(died, 'the pit after the win does not kill').toBe(false);
     expect(w.root.isFinishing(), 'the win completes').toBe(true);
   }, 60_000);
+
+  // HPOS-018: the level completes 45 ticks after the explosions; a Sproto in the air over a gap
+  // at that moment used to fall out of the locked view and do his victory pose off-screen.
+  it('a clear while Sproto is in the air over a gap keeps him in view through the tally', async () => {
+    const { w, boss } = await splitFight(7);
+    const keepSafe = (): void => {
+      if (GameState.tickets < 20) GameState.addTickets(20);
+      if (w.player.state !== 'dead' && w.player.globalPosition.y > w.arena.info.floorY + 4) w.player.respawnAt(floorPoint(w, safeX(w)));
+    };
+    expect(waitFor(() => boss.isWeakOpen(), 3000, keepSafe)).toBeGreaterThanOrEqual(0);
+    expect(landHit(w)).toBe(true);
+    let exploded = false;
+    boss.exploded.connect(() => (exploded = true));
+    let next = 0;
+    w.root.nextStageRequested.connect(() => (next += 1));
+    w.player.respawnAt(floorPoint(w, w.arena.info.left + 24));
+    expect(waitFor(() => exploded, 400)).toBeGreaterThanOrEqual(0);
+    step(40); // the level completes 45 ticks after the explosions
+    expect(w.root.isFinishing()).toBe(false);
+    // He hops off the ledge into the first gap just before the level completes.
+    const [gapFrom, gapTo] = boss.splitGaps()[0]!;
+    w.player.respawnAt(new Vec2((gapFrom + gapTo) / 2, w.arena.info.floorY - 30));
+    w.player.velocity = new Vec2(0, 2);
+    expect(waitFor(() => w.root.isFinishing(), 30)).toBeGreaterThanOrEqual(0);
+    let lowest = -Infinity;
+    for (let i = 0; i < 600 && next === 0; i++) {
+      step(1);
+      const view = w.root.camera!.viewRect();
+      lowest = Math.max(lowest, w.player.globalPosition.y - view.bottom);
+    }
+    expect(next, 'the next stage is requested').toBe(1);
+    expect(lowest, 'Sproto stays inside the view (px below its bottom edge)').toBeLessThan(-Tuning.physics.height_radius);
+  }, 60_000);
 });
 
 /** One tick of a passive fight: tickets topped up, Sproto kept on the floor away from the boss. */

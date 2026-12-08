@@ -276,10 +276,27 @@ export class LevelRoot extends Node2D implements Configurable {
 
   // --- Goal -----------------------------------------------------------------------
 
+  /** True when a floor lies under the player above the bottom of the camera view (or the Bounds). */
+  private floorInView(player: Player): boolean {
+    const from = player.globalPosition;
+    const bottom = this.camera?.viewRect().bottom ?? this.getBounds().bottom;
+    if (from.y >= bottom) return false;
+    return tree.physics.intersectRay(from, new Vec2(from.x, bottom), FLOOR_MASK) !== null;
+  }
+
   private finishStep(player: Player): void {
     this.finishFrames += 1;
     switch (this.finish) {
       case Finish.BRAKE: {
+        // In the air with no floor between him and the bottom of the view (a gap in
+        // the Executive's roof): hold him where he is rather than let the victory
+        // pose fall out of the locked camera.
+        if (!player.grounded && !this.floorInView(player)) {
+          player.freeze(true);
+          player.playPose('victory');
+          this.setFinish(Finish.POSE);
+          break;
+        }
         const speed = player.grounded ? player.groundSpeed : player.velocity.x;
         if (Math.abs(speed) <= BRAKE_STOP_SPEED || this.finishFrames >= BRAKE_FRAMES) {
           if (player.grounded || this.finishFrames >= BRAKE_FRAMES * 2) {
