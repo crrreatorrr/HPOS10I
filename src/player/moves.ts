@@ -167,6 +167,11 @@ export class Moves {
     this.coyote = this.extrasEnabled() ? COYOTE_FRAMES + 1 : 0;
   }
 
+  /** A launch (spring) is not running off a ledge: no late jump after it. */
+  cancelLateJump(): void {
+    this.coyote = 0;
+  }
+
   /** True (once) when a fresh air press may still jump off the ledge just left. */
   takeCoyoteJump(): boolean {
     if (this.coyote <= 0 || !this.extrasEnabled()) return false;

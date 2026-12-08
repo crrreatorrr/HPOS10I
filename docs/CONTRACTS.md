@@ -120,7 +120,7 @@ area (mask bit 5) and call the player API below.
 | `ZoneRegistry` | `allZones(includeTest)`, `getZone(id)`, `stagePath(id, stage)` (a scene id), `nextZoneId(id)`, `isReleased(id)`. Zone: `id`, `name`, `acts`, `boss`, `accessory`, `music`. |
 | `Tuning` | `physics: PhysicsConstants`; read it every tick. |
 | `Settings` | Player options: `extraMoves`, `itemBoxes`, `screenShake`, `speedEffects`, `muted`. |
-| `Controls` | Controller settings (`src/core/controls.ts`, saved as `hpos10i/controls.json`): `bindKey` / `bindButton` (the action's first key or button; taken from another action, or swapped when it was that action's only one), `stepDeadzone`, `resetDefaults`, `load`. Remappable: move, jump, pause, focus. The `ui_*` actions, Esc, F keys, Tab, N and the pad's B and Home are fixed. It rewrites `KEY_BINDINGS` / `PAD_BUTTONS` through `applyBindings()`, before any action exists: nothing past the input layer changes. No vibration (the game never vibrates the pad). |
+| `Controls` | Controller settings (`src/core/controls.ts`, saved as `hpos10i/controls.json`): `bindKey` / `bindButton` (the action's first key or button; taken from another action, or swapped when it was that action's only one), `stepDeadzone`, `resetDefaults`, `load` (gives back exactly what was saved, Esc on pause included; a save that puts one key or button on two actions loads the defaults for its keys or its buttons). Remappable: move, jump, pause, focus. The `ui_*` actions, Esc, F keys, Tab, N and the pad's B and Home are fixed. It rewrites `KEY_BINDINGS` / `PAD_BUTTONS` through `applyBindings()`, before any action exists: nothing past the input layer changes. No vibration (the game never vibrates the pad). |
 | `Audio` | `playSfx(name)`, `playMusic(name)`, `stopMusic()` (see Audio). |
 | `Dev` | `args` (URL options), `play(timeline)`, `sendAction(action, pressed)`. |
 | `Difficulty` | See "Difficulty". |
@@ -204,6 +204,8 @@ Scattered tickets and placed tickets both call `GameState.addTickets(1)`,
 
 **Extra moves** (`moves.ts`): drop dash, charge run, shield bounce and the
 jump assist (a late jump up to 5 frames after the ground step loses the floor,
+never slower than the rise it starts from and never cut below it, and none
+after a spring launch;
 an early jump buffered up to 6 frames before landing; on one air press the
 shield bounce comes first, then a held drop dash, then the buffered jump), with
 the player's option on and never in Ranked. With them off, the physics are
@@ -361,7 +363,7 @@ Web Audio, unlocked by the first key press, click or tap. Only `menu_move` and
 
 | Screen | |
 |---|---|
-| Title (`title`) | The Ticket Press opens on the first act. Left/right browse the course roll, up/down select the lever or utility switches, and jump, Enter, P or Start activates the focused control. A pointer must press and release on the same control. Settings includes controls and fullscreen where available. The footer shows the one-line parody disclaimer. |
+| Title (`title`) | The Ticket Press opens on the first act. Left/right browse the course roll, up/down select the lever or utility switches, and jump (not the pad's B, which is cancel only), Enter, P or Start activates the focused control. A pointer must press and release on the same control. Settings includes controls and fullscreen where available. The footer shows the one-line parody disclaimer. |
 | Zone select (`zone_select`) | Uses the same press. Each of the four zones has two act tickets and a boss ticket. Locked tickets show their unlock condition. The lever calls `SceneRouter.startZone()` only for a released, available, unlocked stage. The paper and footer show the selected stage, best time, rank and emerald status. Existing progress, legacy unlocks and boss practice rules apply. Settings includes the available Relic skins. Cancel returns to the title. |
 | HUD | Score, time, tickets, lives, power-ups; speed lines; the teaching prompt line |
 | Pause menu | During gameplay, pause freezes the simulation and opens a three-row paper strip. Resume, Settings and Leave Act appear first. Further pages offer checkpoint restart, full act restart, hub exit, controls, feedback and browser fullscreen. Leaving the run requires confirmation. Settings shares the paper and machine controls with Pause and includes a move guide for the active input device. |

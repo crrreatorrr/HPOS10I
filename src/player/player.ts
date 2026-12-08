@@ -115,6 +115,8 @@ export class Player extends Node2D {
   private _state: PlayerState = 'idle';
   /** @internal */ _ball = false;
   /** @internal */ _jumped = false;
+  /** Letting go of jump never slows the rise past this (px/s, y down): the rise a late jump started from. */
+  private _jumpCutFloor = Infinity;
   /** @internal */ _airLocked = false;
   private _skidding = false;
   private _hitWall = false;
@@ -331,6 +333,7 @@ export class Player extends Node2D {
     if (velocityPf.x !== 0) this.facing = signf(velocityPf.x);
     this._jumped = false;
     this._airLocked = false;
+    this.moves.cancelLateJump();
     this.changeState('spring');
   }
 
@@ -619,18 +622,25 @@ export class Player extends Node2D {
     this.setBall(true);
     this.leaveGround();
     this._jumped = true;
+    this._jumpCutFloor = Infinity;
     this.crouching = false;
     this.changeState('jump');
     this.moves.onJump();
     Audio.playSfx('jump');
   }
 
-  /** A jump a few frames after the floor was lost: keeps the horizontal speed, full jump force straight up. */
+  /**
+   * A jump a few frames after the floor was lost: keeps the horizontal speed,
+   * full jump force straight up. Off a ramp lip the player may already rise
+   * faster: that rise is kept, and letting go never cuts below it.
+   */
   private lateJump(p: PhysicsConstants): void {
-    this._vel = new Vec2(this._vel.x, -speed(p.jump_force));
+    const rise = this._vel.y;
+    this._vel = new Vec2(this._vel.x, Math.min(rise, -speed(p.jump_force)));
     this._airLocked = this._ball;
     this.setBall(true);
     this._jumped = true;
+    this._jumpCutFloor = rise;
     this.changeState('jump');
     this.moves.onJump();
     Audio.playSfx('jump');
@@ -869,7 +879,8 @@ export class Player extends Node2D {
 
     // 1. Variable jump height (real jumps only).
     const release = speed(p.jump_release_speed);
-    if (this._jumped && !Input.isActionPressed('jump') && this._vel.y < -release) this._vel = this._vel.withY(-release);
+    const cut = Math.min(-release, this._jumpCutFloor);
+    if (this._jumped && !Input.isActionPressed('jump') && this._vel.y < cut) this._vel = this._vel.withY(cut);
 
     // 2. Air acceleration, never reducing a speed above top speed.
     if (dir !== 0) {
