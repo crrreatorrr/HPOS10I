@@ -641,6 +641,15 @@ export abstract class Boss extends Node2D {
     this.playerWasDead = dead;
   }
 
+  /**
+   * True when, while the weak point is open, an attacking player touching the
+   * body lands a hit as if he touched the weak point (a pose whose weak point lies
+   * along the floor). Walking in still hurts. Default false.
+   */
+  protected bodyTakesHits(): boolean {
+    return false;
+  }
+
   /** True while touching the boss can't hurt (grace, after a hit, sinking into or out of an opening). */
   isTouchSafe(): boolean {
     return !this.canHarm() || this.invFrames > 0 || this.drained || this.specialAttack !== null;
@@ -661,6 +670,16 @@ export abstract class Boss extends Node2D {
         return;
       }
       if (!this.weakOpen && !this.isTouchSafe() && !this.spared.has(player)) player.hurt(this.weakPoint.globalPosition);
+    }
+    // A boss lying with its weak point open at floor level: an attack (a roll along
+    // the floor) meets the body's edge first, and that is a hit too.
+    if (this.weakOpen && this.invFrames === 0 && this.bodyTakesHits()) {
+      for (const player of bodyInside) {
+        if (player.state !== 'dead' && player.isAttacking()) {
+          this.landHit(player);
+          return;
+        }
+      }
     }
     if (this.isTouchSafe()) return;
     for (const player of bodyInside) {
