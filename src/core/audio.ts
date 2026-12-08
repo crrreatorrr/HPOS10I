@@ -9,7 +9,9 @@
 // browser cannot decode Ogg with Web Audio, so the format is picked once with
 // canPlayType, and a file that fails to decode is retried in the other format.
 // Only the menu effects load at boot; the rest load at the unlock gesture
-// (effects cannot play before it anyway).
+// (effects cannot play before it anyway). A hidden tab suspends the context
+// (the frame loop, and with it the pause ducking, stops there) and showing the
+// tab again resumes it.
 
 import { Signal } from '../runtime/signal';
 
@@ -99,6 +101,8 @@ class AudioManager {
   private musicToken = 0;
   private ducked = false;
   private muted = false;
+  /** The context was running when the tab hid and was suspended for it. */
+  private suspendedWhileHidden = false;
   private format: AudioFormat = 'ogg';
   /** True once a file decoded: the format is settled. */
   private formatKnown = false;
@@ -133,12 +137,28 @@ class AudioManager {
     for (const type of ['keydown', 'pointerdown', 'touchend', 'mousedown'] as const) {
       target.addEventListener(type, unlock, { capture: true, passive: true });
     }
+    doc?.addEventListener?.('visibilitychange', () => this.onVisibility(doc.visibilityState === 'hidden'));
     target.addEventListener('gamepadconnected', () => {
       if (this.locked) this.gamepadUsedWhileLocked();
     });
     // The menu effects now; the rest at the unlock gesture, so the boot is not a request storm.
     for (const name of BOOT_SFX) void this.load('sfx', name);
     if (!this.locked) this.preloadAllSfx();
+  }
+
+  /** Silent while the tab is hidden; back when it shows (only a context this suspended). */
+  private onVisibility(hidden: boolean): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (hidden) {
+      if (ctx.state !== 'running') return;
+      this.suspendedWhileHidden = true;
+      void ctx.suspend().catch(() => undefined);
+      return;
+    }
+    if (!this.suspendedWhileHidden) return;
+    this.suspendedWhileHidden = false;
+    void ctx.resume().catch(() => undefined);
   }
 
   /** Loads every effect that is not loaded yet (the first play never waits). */
