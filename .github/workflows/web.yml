@@ -33,7 +33,6 @@ env:
   # Dev, game mounted at /play/hpos10i/: set the repo variable to /play/hpos10i/
   # Production at https://play.<domain>/hpos10i/: set it to /hpos10i/
   HPOS_BASE_PATH: ${{ vars.HPOS_BASE_PATH }}
-  PLAYWRIGHT_VERSION: "1.63.0"
 
 jobs:
   build:
@@ -65,10 +64,9 @@ jobs:
       - name: Check web build (sizes, dev content, audio formats, hub SDK)
         run: node tools/qa/web_check.mjs build/web
 
+      # Playwright itself is a devDependency (npm ci); this adds the browser it pins.
       - name: Install the smoke-test browser
-        run: |
-          npm install --no-save "playwright@${PLAYWRIGHT_VERSION}"
-          npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium
 
       - name: Browser smoke test (every scene, and the title-to-act path)
         run: node tools/qa/smoke.mjs build/web
