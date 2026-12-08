@@ -198,13 +198,13 @@ export function buildAct2(): LevelBuilder {
   // --- Finale: the boss approach gauntlet ------------------------------------------
   AFTER();
   P('sniper', 'diver', 150);
-  P('dropper', 'diver', 150);
+  P('spike', 'dropper', 140);
   b.timedPits(2, { pit: 256, shuttle: 1 });
   b.enemy('diver', new Vec2(b.x - 300, b.ground - 160));
   P('armored', 'sniper', 0);
   b.crumbleRun(4);
   b.enemy('diver', new Vec2(b.x - 200, b.ground - 160));
-  P('dropper', 'sniper', 0);
+  P('sniper', 'dropper', 140);
   P('spike', 'dropper', 140);
   b.flat(256);
   // The last climb: a two-floor zigzag onto the rooftop.
@@ -225,17 +225,17 @@ export function buildAct2(): LevelBuilder {
   b.bumperRow(320, 2);
   b.enemy('dropper', new Vec2(b.x - 160, b.ground - 140));
   P('spike', 'sniper', 0);
-  P('dropper', 'diver', 150);
+  P('spike', 'dropper', 140);
   OVER(() => {
     P('sniper', 'dropper', 140);
     P('armored', 'dropper', 140);
   });
   P('sniper', 'diver', 150);
   OVER(() => {
-    P('dropper', 'sniper', 0);
+    P('sniper', 'dropper', 140);
     P('spike', 'sniper', 0);
   });
-  P('dropper', 'diver', 150);
+  P('spike', 'dropper', 140);
   OVER(() => P('sniper', 'dropper', 140));
   // The calm corridor and the checkpoint right outside the arena gate.
   b.corridor(720, 4);

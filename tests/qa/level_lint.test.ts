@@ -350,6 +350,31 @@ describe('enemy placement rules (test_enemy_placement_rules.gd)', () => {
       expect(rules(L.lint(w), 'error').includes('enemy.diver_post')).toBe(flagged);
     });
   }
+
+  // A dropper stood on the floor never drops (Sproto is never under it) and is an
+  // unkillable hurt block for anyone walking in (HPOS-007); one hung past its trigger
+  // depth never sees him. Zone costumes (lantern, chandelier, neon) are droppers too.
+  for (const [height, flagged] of [
+    [0, true],
+    [12, true],
+    [20, false],
+    [140, false],
+    [400, true],
+  ] as const) {
+    it(`a dropper ${height} px above the floor is ${flagged ? '' : 'not '}flagged`, () => {
+      SceneRouter.zoneId = 'test_zone';
+      SceneRouter.stage = 1;
+      const w = qa.world();
+      qa.rect(w, new Rect2(-600, 0, 1200, 300));
+      const d = ENEMY_SCENES['res://levels/enemies/dropper.tscn']!() as Node2D;
+      if (isConfigurable(d)) d.applyProps(Props.of({}));
+      d.position = new Vec2(0, -height);
+      d.processMode = ProcessMode.DISABLED;
+      w.addChild(d);
+      step(2);
+      expect(rules(L.lint(w), 'error').includes('enemy.dropper_post')).toBe(flagged);
+    });
+  }
 });
 
 // --- Every act ---------------------------------------------------------------------
