@@ -1400,6 +1400,43 @@ describe('screens', () => {
     Input.feedPads([null]);
   });
 
+  // HPOS-008: B is a jump button too, and on menus with nothing to go back to
+  // it fell through to "jump chooses".
+  it('gamepad B never chooses on the title or the game over menu; A does', () => {
+    const start = vi.spyOn(SceneRouter, 'startZone').mockImplementation(() => undefined);
+    const pad = fakePad();
+    const tapButton = (b: number): void => {
+      pad.buttons[b] = { pressed: true, value: 1 };
+      Input.feedPads([pad]);
+      frames(1);
+      pad.buttons[b] = { pressed: false, value: 0 };
+      Input.feedPads([pad]);
+      frames(1);
+    };
+    const title = showScene(() => new TitleScreen());
+    Input.feedPads([pad]);
+    frames(20);
+    tapButton(1);
+    expect(start).not.toHaveBeenCalled();
+    expect(title.isLeaving()).toBe(false);
+    tapButton(0);
+    expect(start).toHaveBeenCalledTimes(1);
+    start.mockRestore();
+
+    SceneRouter.startZone('z1_retro_rush_hills', 1);
+    frames(2);
+    const retry = vi.spyOn(SceneRouter, 'retryStage').mockImplementation(() => undefined);
+    GameState.lives = 0;
+    const go = showScene(() => new GameOverScreen());
+    frames(100);
+    tapButton(1);
+    expect(retry).not.toHaveBeenCalled();
+    expect(go.isLeaving()).toBe(false);
+    tapButton(0);
+    expect(retry).toHaveBeenCalledTimes(1);
+    Input.feedPads([null]);
+  });
+
   it('game over in a stage: RETRY STAGE is the default and restarts that stage with fresh lives', () => {
     const start = vi.spyOn(GameState, 'startLevel');
     SceneRouter.startZone('z3_capital_mansion', 3);

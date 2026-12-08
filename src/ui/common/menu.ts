@@ -186,7 +186,8 @@ export class MenuList {
     const jp = (a: Action) => Input.isActionJustPressed(a);
     if (!settling) {
       const padStart = this.cancelOnPause && jp('pause') && Input.isActionHeldBy('pause', 'pad');
-      const accept = jp('ui_accept') || (this.acceptOnJump && jp('jump')) || padStart;
+      // A pad's B is a jump button too, but in menus it is cancel only: it never chooses, even where there is nothing to go back to.
+      const accept = jp('ui_accept') || (this.acceptOnJump && jp('jump') && !jp('ui_cancel')) || padStart;
       const cancel = jp('ui_cancel') || (this.cancelOnPause && jp('pause') && !jp('ui_accept') && !padStart);
       if (this.onCancel && cancel) {
         this.onCancel();
