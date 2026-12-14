@@ -34,7 +34,7 @@ Status values:
 | 3.3 | sfx sub-groups player, enemy, boss, world | partial | manifest `group`; `npc` bus | Groups set priority and distance. The only group gain node is `npc` (every non-player sfx), used for the final-blow dip. |
 | 3.4 | Bus gains; saved sliders; mute kept | built | `Audio.setVolumes`; `Settings` (`volMaster`, `volMusic`, `volSfx`) | Nothing. |
 | 3.5 | Music −6 dB under voice | built (unused) | `duck: "voice"` → `DUCK.voice` | No entry uses it; the game has no voice lines. |
-| 3.6 | Music −4 dB, ~250 ms, under heavy impacts | blocked-on-generation | `Audio.duckFor`; manifest `duck` on 8 impact entries | All 8 impact entries are pending. `sfx_boss_explode` plays its legacy file meanwhile. |
+| 3.6 | Music −4 dB, ~250 ms, under heavy impacts | built | `Audio.duckFor`; manifest `duck` on 8 impact entries | Nothing. All 8 impact entries are generated. |
 | 3.7 | Duck envelope 30/300 ms | built | `DUCK.impact`; `MusicDirector.duck` | Nothing. |
 | 3.8 | Master limiter | built | `LIMITER` | Nothing. Matches §9 exactly. |
 
@@ -64,11 +64,11 @@ Status values:
 | 5.3 | `low_health` | built | `setLowHealth`; `LevelAudio.lowHealth` | Trigger is a deviation (SOUND_ARCHITECTURE §3). |
 | 5.4 | Quantise to bar or beat, else 1.5 s crossfade | built | `request` (`'bar'` mode), `quantise`, `trackTiming` | Nothing. |
 | 5.5 | Base and intense theme per boss | built | `mus_boss_<id>_p1/_p2`; `bossPhase(2)` | Nothing. 0.4 s crossfade, offset by bar index. |
-| 5.6 | Boss intro: music −18 dB, sting, theme on the downbeat | blocked-on-generation | `bossIntro` | `stg_boss_intro` and the gate slam `sfx_ram_slam` are pending. Without the sting, p1 starts 1.6 s after engage. |
-| 5.7 | Phase change: riser into a hit, then the intense theme | blocked-on-generation | `bossPhase` | `stg_boss_phase_riser` is pending. `stg_boss_phase_hit` exists (shared pack). |
+| 5.6 | Boss intro: music −18 dB, sting, theme on the downbeat | built | `bossIntro` | Nothing. `stg_boss_intro` and the gate slam `sfx_ram_slam` are generated. |
+| 5.7 | Phase change: riser into a hit, then the intense theme | built | `bossPhase` | Nothing. `stg_boss_phase_riser` is generated; `stg_boss_phase_hit` comes from the shared pack. |
 | 5.8 | Low health: 1.2 kHz low-pass, heartbeat | built | `setLowHealth`, `setHeartbeat` | Nothing. `sfx_heartbeat_loop` comes from the shared pack. |
-| 5.9 | Final blow: near-silence, death sound, victory stinger | blocked-on-generation | `doFinalBlow`, `bossExploded`, `BossAudio.onDefeated` | The timing is built. `sfx_boss_final_blow`, the per-boss final sounds and `stg_boss_victory` are pending. See §4 finding 1. |
-| 5.10 | Stingers on the music bus that duck the track | partial | `playStinger`, `duckFor`, the stinger queue | `stg_checkpoint`, `stg_one_up`, `stg_emerald_get` play legacy files; `stg_new_record` and the boss stingers are pending; nothing plays `stg_level_start`. |
+| 5.9 | Final blow: near-silence, death sound, victory stinger | built | `doFinalBlow`, `bossExploded`, `BossAudio.onDefeated` | Nothing. `sfx_boss_final_blow`, the per-boss final sounds and `stg_boss_victory` are generated. See §4 finding 1. |
+| 5.10 | Stingers on the music bus that duck the track | partial | `playStinger`, `duckFor`, the stinger queue | All 8 stingers are generated; nothing plays `stg_level_start`. |
 
 ### §6 Files and loudness
 
@@ -85,7 +85,7 @@ Status values:
 | # | Requirement | Status | Where | What is missing |
 |---|---|---|---|---|
 | 7.1 | `sound_manifest.json` with the spec fields | built | 156 entries; `audio_manifest.ts` | Nothing. Extra fields: `legacy`, `standIn`, `pending`, `fallback`, `placeholder`, `bpm`, `bars`, `beatsPerBar`, `loopSeconds`, `lengthSec`, `duck`. |
-| 7.2 | `status`: `existing`, `new`, `synth` | partial | manifest | 47 `new` entries are `pending: true`. No entry uses `synth`. |
+| 7.2 | `status`: `existing`, `new`, `synth` | partial | manifest | 15 `new` entries are `pending: true`. No entry uses `synth`. |
 | 7.3 | `source` record per generated sound | built | manifest `source` | 29 entries carry a generation id; the 2 shared-pack entries carry `pack`. |
 
 ### §8 Tests
@@ -128,29 +128,28 @@ Status values:
 | Manifest `fallback: "synth:…" \| "legacy:…" \| null` | partial | `fallback`, `legacy` | `fallback` holds another entry's id (boss p1/p2 → the shared pair); the legacy file is the separate `legacy` field. No synth fallbacks. |
 | camelCase everywhere | built | manifest, config | Nothing. |
 | `?audiolog=1` → `window.__audioLog` | built | `Audio.attach`, `onMusicTransition` | Nothing. |
-| Shared pack: heartbeat, riser, phase hit, intro impact | partial | `sfx_heartbeat_loop`, `stg_boss_phase_hit` | The riser and intro impact are not in the pack yet; `stg_boss_phase_riser` and `stg_boss_intro` stay pending. |
-| Stingers within ±3 LU of −16 LUFS | partial | `stg_boss_phase_hit` | Only one stinger exists; not measured in this repo. |
+| Shared pack: heartbeat, riser, phase hit, intro impact | partial | `sfx_heartbeat_loop`, `stg_boss_phase_hit` | The riser and intro impact are not in the pack yet; this repo generated its own `stg_boss_phase_riser` and `stg_boss_intro`. |
+| Stingers within ±3 LU of −16 LUFS | partial | `stg_*` (8 generated) and `stg_boss_phase_hit` | Not measured against the ±3 LU band in this repo. |
 | Kept tracks trimmed to −16 LUFS by `gainDb` | built | manifest `gainDb`; `LEGACY_MUSIC_TRIM` | Nothing. |
 
 ## 2. Generation backlog
 
-- **47 of 156 manifest entries are pending.** Generated: 98 new entries (every boss sound and
-  theme, stingers, most hazards and enemies, UI, and the 9 new music tracks). Existing: 11 (the 9 kept tracks, plus `sfx_heartbeat_loop` and
+- **15 of 156 manifest entries are pending.** Generated: 130 new entries (every boss sound and
+  theme, every stinger, hazard, enemy, world object and player sound, most UI sounds, and the 9 new
+  music tracks). Existing: 11 (the 9 kept tracks, plus `sfx_heartbeat_loop` and
   `stg_boss_phase_hit` from the shared pack).
-- **Generation is paused:** the second generation batch (2026-12-14) made The Executive's
-  full-length phase-2 track and 82 SFX, then stopped at the account's daily generation limit.
-  When it resumes, regenerate, then run
+- **Still to generate:** the 8 `amb_*` beds; 6 UI sounds (`ui_settings_toggle`, `ui_error`,
+  `ui_blip_narrator`, `ui_tally_bonus`, `ui_hurry`, `ui_hub_exit`); and the first take of
+  `sfx_item_box_break` (its second take exists).
+- **Generation is paused:** the third generation batch (2026-12-14) made 42 SFX and UI takes,
+  including reworded prompts for `sfx_candle_loop`, `sfx_broc_can_throw` and
+  `sfx_broc_can_clank` (the old prompts are kept as `rejected_prompt`), then stopped at the
+  account's daily generation limit. `ui_settings_toggle` and `sfx_item_box_break_01` came back
+  near silent and were not kept. When generation resumes, generate the rest, then run
   `node audio/tools/patch_manifest.mjs audio/sound_manifest.json`, `npx vitest run
   tests/core/audio_manifest.test.ts tests/core/audio_duck_table.test.ts` and the budget check.
-- Pending entries that play a legacy file meanwhile: `sfx_booster`, `sfx_wall_break`,
-  `sfx_item_box_break`, `sfx_shield_on`, `sfx_power_up`, `sfx_goal_sign`, `sfx_enemy_pop`,
-  `sfx_enemy_telegraph`, `sfx_boss_hit`, `sfx_boss_explode`, `sfx_boss_telegraph`,
-  `stg_checkpoint`, `stg_one_up`, `stg_emerald_get`.
-- Pending entries with a stand-in: 8 warnings on `sfx_enemy_telegraph` (`sfx_vent_warn`,
-  `sfx_burrower_warn`, `sfx_ram_warn`, `sfx_candle_sputter`, `sfx_shelf_rattle`, `sfx_stair_glow`,
-  `sfx_beam_warn`, `sfx_enemy_lock_on`) and `sfx_boss_explode_big` on `sfx_boss_explode`.
-- All other pending entries are silent, including every `amb_*` bed, the boss intro, riser and
-  victory stingers, and every per-boss SFX.
+- Pending entries that play a legacy file meanwhile: `sfx_item_box_break`.
+- All other pending entries are silent: every `amb_*` bed and the 6 UI sounds.
 - Manifest ids that no code plays: `sfx_invincibility_on`, `sfx_enemy_propeller_loop`,
   `sfx_player_bump`, `sfx_step_grass`, `sfx_step_stone`, `sfx_step_marble`, `sfx_step_metal`,
   `stg_level_start`, `ui_hub_exit`.

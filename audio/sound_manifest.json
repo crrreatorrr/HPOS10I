@@ -728,10 +728,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "NxIdLjuE3Y1yvTaeYuL6",
+        "credits": 1,
+        "node_id": "vgSuQVCn31NcPF3w4PTD"
+      }
     },
     {
       "id": "sfx_wall_break",
@@ -765,10 +765,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "9n3cCh8a9PsRP37JBJEO",
+          "Vh2ZNY1VvvQjxEgIPofD"
+        ],
+        "credits": 2,
+        "node_id": [
+          "OFg5Svdx2ZLZLTZjiqMF",
+          "lcyESYghY5maqCD6WnX9"
+        ]
+      }
     },
     {
       "id": "sfx_item_box_break",
@@ -801,8 +807,17 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": [
+          "T86FXQkQiklcetpT0H3T"
+        ],
+        "credits": 1,
+        "rejected_generation_id": [
+          "SmuegBnWcZgFmRQTK24G"
+        ],
+        "credits_all_takes": 2,
+        "node_id": [
+          "eU1IQ1Kat7lom7KhhOXe"
+        ]
       },
       "pending": true
     },
@@ -835,10 +850,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "6e7gW7qjnyx21JMcEMlp",
+        "credits": 1,
+        "node_id": "fVzMe7Y5zCTgWjntmBqG"
+      }
     },
     {
       "id": "sfx_shield_pop",
@@ -869,10 +884,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "RzjZwgBjZtlfj2etmPKd",
+        "credits": 1,
+        "node_id": "tmQVSYSdwxzGeRj0YgKv"
+      }
     },
     {
       "id": "sfx_power_up",
@@ -903,10 +918,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "z6MUV1hdpE6iKFUPvXQx",
+        "credits": 1,
+        "node_id": "H4LxvvGMCGvwynwYaMld"
+      }
     },
     {
       "id": "sfx_invincibility_on",
@@ -937,10 +952,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "74IQyKzJQgJVSUeKG1vk",
+        "credits": 1,
+        "node_id": "J6pv641y2gFyUfwKTAqu"
+      }
     },
     {
       "id": "sfx_invincibility_loop",
@@ -972,11 +987,11 @@
           "loop": true
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "hJX9agicWbWP8fUij3RP",
+        "credits": 1.6665,
+        "node_id": "SUlgfSeQCOrXZ4SlMhFt"
       },
-      "pending": true,
-      "loopSeconds": 1
+      "loopSeconds": 0.757
     },
     {
       "id": "sfx_goal_sign",
@@ -1007,10 +1022,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "QwrXjRQKM341REwG9CBR",
+        "credits": 1,
+        "node_id": "17pDcuCq7aNW3q9OJQzw"
+      }
     },
     {
       "id": "sfx_goal_sign_stop",
@@ -1041,10 +1056,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "OG7mYghF1MZ2s0Y4NO5t",
+        "credits": 1,
+        "node_id": "cs0Zd0OnJ1vAlXCAgREI"
+      }
     },
     {
       "id": "sfx_bumper",
@@ -1076,10 +1091,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "pZO7R5dT3H2YP3Puj8u9",
+        "credits": 1,
+        "node_id": "hiNJhRTQSjewN2vZhszK"
+      }
     },
     {
       "id": "sfx_floor_switch",
@@ -1110,10 +1125,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "Rjrpe8zbSdRXEXHMFkWD",
+        "credits": 1,
+        "node_id": "DtwYqrG2XhO0Qwf0i02t"
+      }
     },
     {
       "id": "sfx_door_open",
@@ -1145,10 +1160,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "9L2b6vYnowpheOvGenHe",
+        "credits": 1,
+        "node_id": "9Km325CbUOCn5HyqzOWJ"
+      }
     },
     {
       "id": "sfx_conveyor_loop",
@@ -1180,11 +1195,11 @@
           "loop": true
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "MS8As5bmwidN8S4r97PP",
+        "credits": 1.6665,
+        "node_id": "OqLqog68TYxtRk1inJtC"
       },
-      "pending": true,
-      "loopSeconds": 1
+      "loopSeconds": 0.757
     },
     {
       "id": "sfx_crumble_shake",
@@ -1217,10 +1232,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "abFiNnqjK969FPWzmidP",
+        "credits": 1,
+        "node_id": "uT1n8NTS8w6pGsY8YS0K"
+      }
     },
     {
       "id": "sfx_crumble_fall",
@@ -1252,10 +1267,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "xa1g186hDtA4giPPM1HM",
+        "credits": 1,
+        "node_id": "qP4v5oAAQqzjiGFpS3TF"
+      }
     },
     {
       "id": "sfx_platform_appear",
@@ -1289,10 +1304,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "iPVSj9u3BtpaS2ttDuQ8",
+        "credits": 1,
+        "node_id": "5AXjl75zaGfA6liJTfTX"
+      }
     },
     {
       "id": "sfx_platform_tick",
@@ -1325,10 +1340,10 @@
           "prompt_influence": 0.7
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "hJ6105ffBKvhCA6IlcuJ",
+        "credits": 1,
+        "node_id": "gcqXhH8Cfx81UNzRrH2B"
+      }
     },
     {
       "id": "sfx_platform_vanish",
@@ -1361,10 +1376,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "vmkcfCS1f1PiImdvC50x",
+        "credits": 1,
+        "node_id": "toGzCWvS6k7PeMVh0rNo"
+      }
     },
     {
       "id": "sfx_spike_stab",
@@ -1760,22 +1775,23 @@
       "source": {
         "generator": "elevenlabs",
         "model": "eleven_text_to_sound_v3",
-        "prompt": "Continuous small candle flame burning, gentle soft crackle and flutter, quiet, even level throughout, retro arcade style, punchy, slightly crunchy",
+        "prompt": "Steady small gas flame burning, smooth soft airy hiss with a gentle low flutter, no crackles and no pops, constant even level from start to end, seamless loop, quiet room",
         "settings": {
           "duration_seconds": 1,
-          "prompt_influence": 0.4,
+          "prompt_influence": 0.7,
           "loop": true
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null,
+        "generation_id": "Ne3gT7kFGvkRfbEUMbB7",
+        "credits": 1.6665,
         "rejected_generation_id": [
           "DZpyZQObYUGSEvu1BKXl"
         ],
-        "credits_all_takes": 1.6665
+        "credits_all_takes": 3.333,
+        "rejected_prompt": "Continuous small candle flame burning, gentle soft crackle and flutter, quiet, even level throughout, retro arcade style, punchy, slightly crunchy",
+        "node_id": "0fN4JT0qkJS0Hbwb1S6k"
       },
-      "pending": true,
-      "loopSeconds": 1
+      "loopSeconds": 0.757
     },
     {
       "id": "sfx_book_land",
@@ -2577,10 +2593,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "qyTeVBzdEl6R1vzEf505",
+        "credits": 1,
+        "node_id": "pcoAEUga8Y3JOAHzJu4z"
       },
-      "pending": true,
       "standIn": "enemy_telegraph"
     },
     {
@@ -2612,10 +2628,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "mXzXiM4My4tL9kBdgxxl",
+        "credits": 1,
+        "node_id": "J6pdCUF8g5glKqrc6o2T"
+      }
     },
     {
       "id": "sfx_player_land_hard",
@@ -2648,10 +2664,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "A764n0g1MQ7wMY8nXkdH",
+          "mZbmsf0Hges5Sp5bmJ0x"
+        ],
+        "credits": 2,
+        "node_id": [
+          "nAeBYG5Z3rrCTCNejFgg",
+          "ZWEfcLgHVCncxnkCYL9M"
+        ]
+      }
     },
     {
       "id": "sfx_player_bump",
@@ -2683,10 +2705,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "6hj0MUE6lf5xdwcO76z0",
+        "credits": 1,
+        "node_id": "tkqMX5H8bCqjEuify4TA"
+      }
     },
     {
       "id": "sfx_step_grass",
@@ -2719,10 +2741,16 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "1n9jjskItUZfYPPgFDbx",
+          "8Dc1rlBUODnax56szUud"
+        ],
+        "credits": 2,
+        "node_id": [
+          "8wo4z3ziavbcqKsdEbUH",
+          "oT1xLhVwOuIB45jkDOf1"
+        ]
+      }
     },
     {
       "id": "sfx_step_stone",
@@ -2755,10 +2783,16 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "SUWBO4Sib11CqURySqPv",
+          "cBvd4ahzRg7HWaK4Ayln"
+        ],
+        "credits": 2,
+        "node_id": [
+          "TcysAu9UGwqcIyo8Mzas",
+          "BPc320FS54JCKoWHz2b6"
+        ]
+      }
     },
     {
       "id": "sfx_step_marble",
@@ -2791,10 +2825,16 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "HtLbdhBh4FVFTNRmZDCo",
+          "u1HtYNm0qGW9uwYrAReB"
+        ],
+        "credits": 2,
+        "node_id": [
+          "kJvxU8Ipolre8gBCanjH",
+          "Dypf6UECbaPCxaeYlGKw"
+        ]
+      }
     },
     {
       "id": "sfx_step_metal",
@@ -2827,10 +2867,16 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "Za9WwMIUiLOjFv19xkA1",
+          "FbztgtrkWYKwiqzpO8Sk"
+        ],
+        "credits": 2,
+        "node_id": [
+          "zkZcKWVsmDrNyAhMG5qS",
+          "TVabCYmV7bGalLPXEdgw"
+        ]
+      }
     },
     {
       "id": "sfx_player_fall",
@@ -2862,10 +2908,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "Y3ytTkFyBeV7L5GXp8qz",
+        "credits": 1,
+        "node_id": "sxEAnX5pfysuR7w9dbDn"
+      }
     },
     {
       "id": "sfx_heartbeat_loop",
@@ -3673,20 +3719,21 @@
       "source": {
         "generator": "elevenlabs",
         "model": "eleven_text_to_sound_v3",
-        "prompt": "Soda can tossed and fizzing, can pop with a spraying fizz hiss, short, retro arcade style, punchy, slightly crunchy",
+        "prompt": "Loud close-up soda can cracked open and thrown, sharp metallic tab snap then a bright foamy fizz spray whooshing past, energetic and clearly audible, cartoon game sound effect",
         "settings": {
-          "duration_seconds": 0.5,
-          "prompt_influence": 0.6
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.7
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null,
+        "generation_id": "7cUlR8HOEEHmZIa0gSKh",
+        "credits": 1,
         "rejected_generation_id": [
           "s5xpbVscbN63UkQQtx1a"
         ],
-        "credits_all_takes": 1
-      },
-      "pending": true
+        "credits_all_takes": 2,
+        "rejected_prompt": "Soda can tossed and fizzing, can pop with a spraying fizz hiss, short, retro arcade style, punchy, slightly crunchy",
+        "node_id": "vITaPIhzh4T9ThoZBJIQ"
+      }
     },
     {
       "id": "sfx_broc_can_clank",
@@ -3714,21 +3761,28 @@
       "source": {
         "generator": "elevenlabs",
         "model": "eleven_text_to_sound_v3",
-        "prompt": "Aluminum can bouncing on a hard floor, hollow tinny clank, very short, retro arcade style, punchy, slightly crunchy",
+        "prompt": "Loud empty aluminum soda can dropped onto a concrete floor, sharp bright tinny metallic clank with one quick bounce rattle, close-mic, clearly audible, cartoon game sound effect",
         "settings": {
           "duration_seconds": 0.5,
-          "prompt_influence": 0.6
+          "prompt_influence": 0.7
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null,
+        "generation_id": [
+          "DclzYw7UH33XshnCZ5Up",
+          "xc2YkUUMUlPscgOcnoKK"
+        ],
+        "credits": 2,
         "rejected_generation_id": [
           "cFjmfOyBJZLRjXXJThAm",
           "fy8x2cByJDkUzZTxNBO2"
         ],
-        "credits_all_takes": 2
-      },
-      "pending": true
+        "credits_all_takes": 4,
+        "rejected_prompt": "Aluminum can bouncing on a hard floor, hollow tinny clank, very short, retro arcade style, punchy, slightly crunchy",
+        "node_id": [
+          "U8Mal7isZgoT3CSpJmIH",
+          "Ljmmi2zZXoadc1zUv8Or"
+        ]
+      }
     },
     {
       "id": "sfx_broc_sparks_loop",
@@ -4446,7 +4500,11 @@
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
         "generation_id": null,
-        "credits": null
+        "credits": null,
+        "rejected_generation_id": [
+          "Umc2G4XgINWBRHbB1IJw"
+        ],
+        "credits_all_takes": 1
       },
       "pending": true
     },
@@ -4513,10 +4571,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "t92dQdDnPBeGDcGGJ7vv",
+        "credits": 1,
+        "node_id": "hiZqTBlR2gPayYxCXcF7"
+      }
     },
     {
       "id": "ui_blip_boss",
@@ -4547,10 +4605,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "XWNA7hqFanIjBkXHUGtG",
+        "credits": 1,
+        "node_id": "BEPdnhOOk3trlmbLiQaI"
+      }
     },
     {
       "id": "ui_blip_narrator",

@@ -413,15 +413,16 @@
   "group": "hazards",
   "node_type": "sfx",
   "model_id": "eleven_text_to_sound_v3",
-  "prompt": "Continuous small candle flame burning, gentle soft crackle and flutter, quiet, even level throughout, retro arcade style, punchy, slightly crunchy",
+  "prompt": "Steady small gas flame burning, smooth soft airy hiss with a gentle low flutter, no crackles and no pops, constant even level from start to end, seamless loop, quiet room",
   "model_parameters": {
    "duration_seconds": 1,
-   "prompt_influence": 0.4,
+   "prompt_influence": 0.7,
    "loop": true
   },
   "takes": 1,
   "kind": "sfx",
-  "est_credits": 2
+  "est_credits": 2,
+  "rejected_prompt": "Continuous small candle flame burning, gentle soft crackle and flutter, quiet, even level throughout, retro arcade style, punchy, slightly crunchy"
  },
  {
   "id": "sfx_book_land",
@@ -1145,28 +1146,30 @@
   "group": "boss_broccoli_head",
   "node_type": "sfx",
   "model_id": "eleven_text_to_sound_v3",
-  "prompt": "Soda can tossed and fizzing, can pop with a spraying fizz hiss, short, retro arcade style, punchy, slightly crunchy",
+  "prompt": "Loud close-up soda can cracked open and thrown, sharp metallic tab snap then a bright foamy fizz spray whooshing past, energetic and clearly audible, cartoon game sound effect",
   "model_parameters": {
-   "duration_seconds": 0.5,
-   "prompt_influence": 0.6
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.7
   },
   "takes": 1,
   "kind": "sfx",
-  "est_credits": 1
+  "est_credits": 1,
+  "rejected_prompt": "Soda can tossed and fizzing, can pop with a spraying fizz hiss, short, retro arcade style, punchy, slightly crunchy"
  },
  {
   "id": "sfx_broc_can_clank",
   "group": "boss_broccoli_head",
   "node_type": "sfx",
   "model_id": "eleven_text_to_sound_v3",
-  "prompt": "Aluminum can bouncing on a hard floor, hollow tinny clank, very short, retro arcade style, punchy, slightly crunchy",
+  "prompt": "Loud empty aluminum soda can dropped onto a concrete floor, sharp bright tinny metallic clank with one quick bounce rattle, close-mic, clearly audible, cartoon game sound effect",
   "model_parameters": {
    "duration_seconds": 0.5,
-   "prompt_influence": 0.6
+   "prompt_influence": 0.7
   },
   "takes": 2,
   "kind": "sfx",
-  "est_credits": 2
+  "est_credits": 2,
+  "rejected_prompt": "Aluminum can bouncing on a hard floor, hollow tinny clank, very short, retro arcade style, punchy, slightly crunchy"
  },
  {
   "id": "sfx_broc_sparks_loop",
