@@ -16,11 +16,14 @@
 //   (LevelRoot.completeLevel(): tally, then the next stage). From the final hit
 //   a fall into a pit puts Sproto back on the left of the arena floor (the
 //   Executive's left ledge) instead of killing him (LevelRoot.pitRescue).
-// - Music 'boss' (LevelRoot.music).
+// - Music 'boss' (LevelRoot.music). Sound (BossAudio, docs/audio/SOUND_ARCHITECTURE.md
+//   §2.9): the boss theme waits muffled "behind the door" until engage, which slams the
+//   gate, plays the intro sting and starts the theme on the downbeat.
 // Terrain is CurveTerrain BLOCK pieces in the zone's art (placeholder colours
 // until the zone's terrain art exists).
 
 import { assetImage } from '../runtime/assets';
+import { Audio } from '../core/audio';
 import { Layers } from '../core/layers';
 import { GameCamera } from '../camera/game_camera';
 import { SceneRouter } from '../core/scene_router';
@@ -38,6 +41,7 @@ import { BoundsRect, DecorRect, Marker } from '../levels/common/level_nodes';
 import { LevelRoot } from '../levels/common/level_root';
 import { Checkpoint } from '../levels/objects/checkpoint';
 import { LevelTicket } from '../levels/objects/ticket';
+import { BossAudio } from './boss_audio';
 import type { ArenaHost, ArenaInfo, Boss } from './boss_base';
 import { OUTLINE } from './boss_fx';
 
@@ -141,6 +145,8 @@ export class ArenaGate extends Node2D {
 /** Runs the arena: entry, camera lock, refills and the exit. */
 export class ArenaController extends Node2D implements ArenaHost {
   engaged = false;
+  /** The boss's sounds and the music director's boss states. */
+  readonly audio: BossAudio;
   private root: LevelRoot | null = null;
   private completeIn = -1;
   private readonly refills: number[];
@@ -157,6 +163,7 @@ export class ArenaController extends Node2D implements ArenaHost {
   ) {
     super('Arena');
     this.refills = refillHits(boss.tuning.ticket_refills);
+    this.audio = new BossAudio(boss);
   }
 
   static find(root: LevelRoot): ArenaController | null {
@@ -169,6 +176,8 @@ export class ArenaController extends Node2D implements ArenaHost {
 
   override ready(): void {
     this.root = LevelRoot.find(this);
+    // The corridor walk: the boss theme muffled behind the door (its scope loaded with the stage).
+    if (!this.engaged) Audio.director.bossApproach();
     this.boss.hitTaken.connect(() => this.onHit(), { owner: this });
     this.boss.exploded.connect(() => this.onExploded(), { owner: this });
     this.boss.defeated.connect(() => {
@@ -191,6 +200,7 @@ export class ArenaController extends Node2D implements ArenaHost {
     if (this.engaged) return;
     this.engaged = true;
     this.entryGate.close();
+    this.audio.engage(this.entryGate.globalPosition.x + L.WALL / 2);
     GameCamera.current()?.lockTo(this.info.view, 0.6);
     this.boss.engage();
     onBossIntro(SceneRouter.currentId);
@@ -213,12 +223,14 @@ export class ArenaController extends Node2D implements ArenaHost {
       LevelFx.ticketSparkle(this.objects, t.position);
       out.push(t);
     }
+    this.audio.refill(out[Math.floor(out.length / 2)]?.position.x ?? (this.info.left + this.info.right) / 2);
     return out;
   }
 
   private onExploded(): void {
     this.exitGate.open();
     this.entryGate.open();
+    this.audio.gateOpen(this.exitGate.globalPosition.x + L.WALL / 2);
     this.completeIn = 45;
   }
 }
@@ -307,6 +319,7 @@ export function buildArena(spec: ArenaSpec): LevelRoot {
   info.host = controller;
   boss.setArena(info);
   root.addChild(controller);
+  controller.addChild(controller.audio);
   root.addChild(boss);
   return root;
 }

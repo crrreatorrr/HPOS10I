@@ -276,6 +276,7 @@ export class TheExecutive extends Boss {
     const cases: BossHazard[] = [];
     for (const t of this.caseTargets) {
       cases.push(this.briefcase(this.handPos(), t, push));
+      this.sound('throw');
       yield* waitFrames(this.gapFrames(10));
     }
     this.caseTargets = [];
@@ -296,6 +297,7 @@ export class TheExecutive extends Boss {
       c.position = c.position.add(c.vel);
       c.rotation += 0.2 * Math.sign(c.vel.x || 1);
       if (c.position.y >= floor && c.vel.y > 0) {
+        this.sound('case_land', c.position);
         this.paperStorm(new Vec2(c.position.x, floor), push);
         return true;
       }
@@ -354,6 +356,7 @@ export class TheExecutive extends Boss {
       const lanes = this.crashMarked;
       this.crashFalling = [...lanes];
       for (const lane of lanes) arrows.push(this.chartArrow(lane));
+      this.sound('arrow_spawn');
       if (k === waves - 1) {
         this.crashMarked = [];
         break;
@@ -377,6 +380,7 @@ export class TheExecutive extends Boss {
       a.position = a.position.add(a.vel);
       if (a.position.y >= floor - 11) {
         Effects.dust(this.parent, new Vec2(a.position.x, floor), 0, 2);
+        this.sound('arrow_land', a.position);
         return true;
       }
       return false;
@@ -419,6 +423,7 @@ export class TheExecutive extends Boss {
     // he never sweeps the ledges (the safe spots) on the way.
     yield* this.glide(new Vec2(startX, Math.min(perchY, this.position.y)), 10);
     yield* this.glide(new Vec2(startX, y), 18);
+    this.sound('ride_land');
     const speed = this.speedPx(3.4);
     while (Math.abs(endX - this.position.x) > speed) {
       this.facing = Math.sign(endX - this.position.x);
@@ -429,6 +434,7 @@ export class TheExecutive extends Boss {
       }
       yield;
     }
+    this.sound('ride_end');
     this.home = other;
     // Straight up, then over to the perch above the wall.
     yield* this.glide(new Vec2(endX, perchY), this.gapFrames(16));
@@ -468,6 +474,7 @@ export class TheExecutive extends Boss {
       (host ? host.terrain : this.parent ?? this).addChild(p);
     }
     this.split = true;
+    this.sound('roof_break');
     GameCamera.current()?.shake(4, 0.5);
   }
 

@@ -23,6 +23,7 @@ export class ClerkPill extends PelletPill {
   constructor(name = 'ClerkPill') {
     super(name, new Vec2(20, 28), new Vec2(0, -14));
     this.tier = 2;
+    this.shootRate = 1.2;
   }
 
   override fire(): Node2D | null {

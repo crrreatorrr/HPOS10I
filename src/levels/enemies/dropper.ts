@@ -83,6 +83,7 @@ export class Dropper extends Enemy {
         if (this.timer <= 0) {
           this.mode = DropperMode.FALLING;
           this.fallSpeed = 0;
+          Audio.play('sfx_enemy_chain_snap', { x: this.globalPosition.x });
         }
         break;
       case DropperMode.FALLING: {
@@ -121,7 +122,7 @@ export class Dropper extends Enemy {
   private breakOnLanding(): void {
     if (!this.alive) return;
     this.alive = false;
-    Audio.playSfx('enemy_pop');
+    Audio.play('sfx_enemy_crash', { x: this.globalPosition.x });
     this.pop();
     this.monitoring = false;
     this.monitorable = false;

@@ -292,4 +292,9 @@ export class Moves {
   peelOutCharge(): number {
     return this.peelCharge / PEELOUT_CHARGE_FRAMES;
   }
+
+  /** Drop dash charge, 0..1 (1 = ready on landing); -1 while not charging. Read-only (audio, visuals). */
+  dropChargeLevel(): number {
+    return this.dropCharge < 0 ? -1 : this.dropCharge / DROPDASH_CHARGE_FRAMES;
+  }
 }

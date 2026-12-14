@@ -1,0 +1,1656 @@
+[
+ {
+  "id": "sfx_booster",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Speed booster pad launch, sharp electric zap snapping into a fast rising whoosh, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_wall_break",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Rock wall smashed apart, sharp crunchy stone crack with chunks of rubble scattering, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_item_box_break",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Small plastic and glass box bursting open, crisp shatter pop with a tiny electronic blip, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_shield_on",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Protective bubble forming around a character, bouncy rising electric hum with a soft wobble, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_shield_pop",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Protective bubble popping, quick soapy pop with a falling electric fizz, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_power_up",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Power-up activated, fast ascending square-wave arpeggio with a bright zing at the top, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_invincibility_on",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Invincibility power-up activated, sparkling ascending chime cascade with a shimmering electric swell, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_invincibility_loop",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Continuous twinkling sparkle shimmer, soft high bell glitter with a light electric hum, even level throughout, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 1,
+   "prompt_influence": 0.5,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_goal_sign",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Metal sign struck and spinning fast on a pole, bright ringing clang followed by a whirring flutter, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_goal_sign_stop",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Spinning sign clicking to a stop, small metal clunk with a cheerful ding, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_bumper",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Round rubber bumper bounce, deep resonant bong with a springy wobble, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_floor_switch",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Heavy floor pressure switch pressed down, solid mechanical clack with a small latch click, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_door_open",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Metal security door sliding upward, short motorized grinding rumble ending in a solid clunk, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_conveyor_loop",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Continuous conveyor belt running, steady motor hum with rhythmic roller clatter, even level throughout, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 1,
+   "prompt_influence": 0.5,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_crumble_shake",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Stone ledge starting to crack, gritty rumbling creak with small crumbles trickling, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_crumble_fall",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Stone ledge breaking and dropping away, crunchy crumble with falling debris, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_platform_appear",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Platform materializing, quick rising electric pop with a soft shimmer, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_platform_tick",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Single electronic warning tick, short square-wave beep, dry, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.7
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_platform_vanish",
+  "group": "world",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Platform switching off, quick descending electric zap fading out, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_spike_stab",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Sharp metal spikes stabbing, quick steely shing with a hard tick, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_vent_warn",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Lava vent about to erupt, low bubbling gurgle rising with a building steam hiss, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_vent_erupt",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Lava geyser bursting upward, explosive fiery whoosh with a deep rumble, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_vent_flame_loop",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Continuous roaring column of fire, steady flame roar with crackling, even level throughout, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 1,
+   "prompt_influence": 0.5,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_burrower_warn",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Something digging under the ground, muffled scraping dirt rumble with small rocks rattling, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_burrower_emerge",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Creature bursting up out of dirt, quick dirt explosion with a gritty pop, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_ram_warn",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Heavy machine ratchet winding up, metallic clicking ratchet with a hydraulic hiss, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_ram_slam",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Massive steel piston slamming down, heavy metallic crash with a deep thud, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_candle_sputter",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Candle flame sputtering, small crackling flicker with a soft hiss, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_candle_flare",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Candle flame flaring up into a big burst, sudden fiery whoosh, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_candle_loop",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Continuous small candle flame burning, gentle soft crackle and flutter, quiet, even level throughout, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 1,
+   "prompt_influence": 0.4,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_book_land",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Heavy old book slamming flat on a stone floor, papery thump with a flurry of loose pages, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_shelf_rattle",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Wooden bookshelf rattling and shaking, quick knocking wood clatter with books jostling, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_shelf_slide",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Heavy wooden bookshelf sliding across a stone floor, grinding scrape ending in a hard knock, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_stair_glow",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Magical runes charging up, soft rising shimmer with a low humming tone, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_stair_shift",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Stone staircase grinding into a new position, heavy rumbling stone scrape ending in a thud, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_beam_warn",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Security laser emitter warning, two rapid high electronic beeps, dry, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.7
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_beam_on",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Laser beam firing on, sharp electric zap with a bright buzzing snap, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_beam_hum_loop",
+  "group": "hazards",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Continuous laser beam humming, steady buzzing electric drone with a faint crackle, even level throughout, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 1,
+   "prompt_influence": 0.5,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_enemy_pop",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Small robot enemy bursting apart, punchy pop with a crunchy metallic crackle and a tiny spring ping, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_enemy_telegraph",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Short enemy alert cue, quick rising two-note warning chirp, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.7
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_enemy_hop",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Small robot hopping, springy boing with a metal clink, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_enemy_rush",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Small robot revving up and charging forward, buzzy motor rev into a quick whoosh, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_enemy_propeller_loop",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Continuous small propeller whirring, steady fast buzzing flutter, even level throughout, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 1,
+   "prompt_influence": 0.5,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_enemy_shoot",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Small cannon firing a soft ball, muffled puff with a light pop, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_projectile_pop",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Small projectile fizzling out, tiny crackly pop with a short hiss, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_enemy_spikes",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Metal spikes snapping out from a shell, quick sharp shing with a click, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_enemy_clang",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Attack bouncing off a metal shield, hard ringing clang, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_enemy_dive",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Flying robot diving down fast, descending whistle whoosh, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_enemy_chain_snap",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Metal chain snapping, sharp link crack with a rattle, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_enemy_crash",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Hanging lamp crashing onto a floor, glass shatter with a metal clatter, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_enemy_zap",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Small turret firing a single energy shot, quick high zap, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_enemy_lock_on",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Targeting lock-on, tiny servo whir followed by a rapid beeping tone, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_enemy_shockwave",
+  "group": "enemies",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Small robot slamming the ground and sending a shockwave, low thump with a rolling rumble, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_player_land_hard",
+  "group": "player",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Heavy landing on solid ground after a long fall, deep punchy thump with a short crunchy impact and quick rumble tail, close-mic, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_player_bump",
+  "group": "player",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Small body bumping into a solid wall, short dull soft thud with a tiny knock, dry and close, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_step_grass",
+  "group": "player",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Single light sneaker footstep on short grass, soft swishy tap, very short and dry, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.5
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_step_stone",
+  "group": "player",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Single light sneaker footstep on a stone floor, crisp hard tap with a faint hall echo, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.5
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_step_marble",
+  "group": "player",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Single light shoe footstep on polished marble, clean bright click, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.5
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_step_metal",
+  "group": "player",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Single light sneaker footstep on a metal grating, small ringing clank, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.5
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_player_fall",
+  "group": "player",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Cartoon fall into a deep pit, quick descending slide whistle fading away into the distance, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_heartbeat_loop",
+  "group": "player",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Steady tense heartbeat, two low thumping beats in a row, dry, even level throughout, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.5,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 3
+ },
+ {
+  "id": "sfx_boss_hit",
+  "group": "boss_shared",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Heavy hit landing on a large boss, punchy metallic impact with a crunchy distorted crack, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_boss_explode",
+  "group": "boss_shared",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Small explosion burst, punchy crunchy boom with a quick debris crackle, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 3
+ },
+ {
+  "id": "sfx_boss_explode_big",
+  "group": "boss_shared",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Big final explosion, massive crunchy boom with a deep rumbling tail and scattered debris, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.8,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_boss_telegraph",
+  "group": "boss_shared",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Boss attack warning, ominous low rising square-wave swell with a sharp alarm blip at the end, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_boss_deflect",
+  "group": "boss_shared",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Attack deflected off hard armor, bright metallic tink with a short ring, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_boss_weak_open",
+  "group": "boss_shared",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Dazed and dizzy cue, wobbly descending cartoon warble with little twinkling chirps, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_boss_final_blow",
+  "group": "boss_shared",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Final decisive hit, huge punchy impact with a sharp crack and a ringing tail, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_boss_desperation",
+  "group": "boss_shared",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Alarm siren pulsing twice, urgent low electronic wail with a heavy pulse, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_rug_flutter",
+  "group": "boss_rug_pull",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Heavy rug flapping and shaking in the air, fast cloth flutter with dusty snaps, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_rug_whoosh",
+  "group": "boss_rug_pull",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Large fabric sweeping fast through the air, broad airy whoosh with a cloth rustle, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_rug_slam",
+  "group": "boss_rug_pull",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Heavy rug slamming flat onto a stone floor, deep dusty thump with a cloth slap, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_rug_snarl",
+  "group": "boss_rug_pull",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Thick fabric twisting and stretching tight, creaking cloth strain ending in a sharp snap, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_rug_unravel",
+  "group": "boss_rug_pull",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Woven rug tearing and unravelling, ripping fabric tear with threads snapping, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_demon_splat",
+  "group": "boss_library_demon",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Thick ink drop splashing onto stone, wet gloopy splat, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_demon_pages",
+  "group": "boss_library_demon",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Book pages riffling then flung out, fast paper flutter whoosh, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_demon_book_slam",
+  "group": "boss_library_demon",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Huge heavy book slamming shut on a floor, deep papery boom with a hollow echo, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_demon_roar",
+  "group": "boss_library_demon",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Smoky creature roar, breathy deep growl with a hissing whisper tail, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_demon_dissipate",
+  "group": "boss_library_demon",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Thick smoke dispersing, breathy hiss fading into soft fluttering pages, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_broc_rev",
+  "group": "boss_broccoli_head",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Hoverboard jet revving up, rising whiny turbine hum with a buzzy crackle, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_broc_zip",
+  "group": "boss_broccoli_head",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Hoverboard zooming past, fast jet whoosh with a doppler whine, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_broc_can_throw",
+  "group": "boss_broccoli_head",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Soda can tossed and fizzing, can pop with a spraying fizz hiss, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_broc_can_clank",
+  "group": "boss_broccoli_head",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Aluminum can bouncing on a hard floor, hollow tinny clank, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_broc_sparks_loop",
+  "group": "boss_broccoli_head",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Continuous electric sparks showering, crackling sizzling spark bursts with a buzzing hum, even level throughout, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 1,
+   "prompt_influence": 0.5,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_broc_comb",
+  "group": "boss_broccoli_head",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Quick comb stroke through thick hair, short bristly swish, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_broc_wipeout",
+  "group": "boss_broccoli_head",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Hoverboard crashing and spinning out, metallic scrape and clatter with a fading turbine whine, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_exec_throw",
+  "group": "boss_the_executive",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Heavy briefcase thrown hard, quick airy whoosh with a leather flap, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_exec_case_land",
+  "group": "boss_the_executive",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Briefcase crashing open on a rooftop, solid thud with a burst of fluttering paper, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_exec_arrow_land",
+  "group": "boss_the_executive",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Heavy metal arrow sign stabbing into concrete, hard thunk with a short ring, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 2,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_exec_bell",
+  "group": "boss_the_executive",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Large brass bell struck once, loud clanging ring with a shimmering decay, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_exec_roof_split",
+  "group": "boss_the_executive",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Concrete rooftop cracking apart, deep rumbling crack building into a heavy breaking crash, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.8,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "sfx_exec_phone",
+  "group": "boss_the_executive",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Cell phone vibrating on silent, two short buzzing rattles, dry, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 1
+ },
+ {
+  "id": "sfx_exec_tape_stop",
+  "group": "boss_the_executive",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Sudden tape stop, sound pitching down into a low groan with a cloth whip snap, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "sfx",
+  "est_credits": 2
+ },
+ {
+  "id": "stg_level_start",
+  "group": "stingers",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Short upbeat chiptune start jingle, quick rising square-wave fanfare with a punchy drum hit, clear ending, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.5
+  },
+  "takes": 1,
+  "kind": "stinger",
+  "est_credits": 4
+ },
+ {
+  "id": "stg_boss_intro",
+  "group": "stingers",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Ominous boss intro sting, deep impact boom followed by a menacing descending square-wave motif, clear ending, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.5
+  },
+  "takes": 1,
+  "kind": "stinger",
+  "est_credits": 4
+ },
+ {
+  "id": "stg_boss_phase_riser",
+  "group": "stingers",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Tense rising riser, fast accelerating square-wave pitch sweep with a noise swell ending in a hard hit, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.5
+  },
+  "takes": 1,
+  "kind": "stinger",
+  "est_credits": 4
+ },
+ {
+  "id": "stg_boss_victory",
+  "group": "stingers",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Triumphant victory sting, bright ascending square-wave fanfare ending on a major chord, clear ending, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.5
+  },
+  "takes": 1,
+  "kind": "stinger",
+  "est_credits": 4
+ },
+ {
+  "id": "stg_checkpoint",
+  "group": "stingers",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Checkpoint reached chime, two bright bell-like square-wave notes with a sparkly tail, clear ending, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.5
+  },
+  "takes": 1,
+  "kind": "stinger",
+  "est_credits": 4
+ },
+ {
+  "id": "stg_one_up",
+  "group": "stingers",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Extra life jingle, cheerful bouncy square-wave melody of six quick notes, clear ending, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.5
+  },
+  "takes": 1,
+  "kind": "stinger",
+  "est_credits": 4
+ },
+ {
+  "id": "stg_emerald_get",
+  "group": "stingers",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Treasure gem collected fanfare, shimmering ascending chime arpeggio with a warm final chord, clear ending, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.5
+  },
+  "takes": 1,
+  "kind": "stinger",
+  "est_credits": 4
+ },
+ {
+  "id": "stg_new_record",
+  "group": "stingers",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "New high score jingle, fast sparkling square-wave trill rising to a bright ding, clear ending, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.5
+  },
+  "takes": 1,
+  "kind": "stinger",
+  "est_credits": 4
+ },
+ {
+  "id": "ui_settings_toggle",
+  "group": "ui",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Option switch toggled, crisp small click with a tiny square-wave blip, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "ui",
+  "est_credits": 1
+ },
+ {
+  "id": "ui_error",
+  "group": "ui",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Menu error buzz, short low double square-wave buzz, dry, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "ui",
+  "est_credits": 1
+ },
+ {
+  "id": "ui_blip_hero",
+  "group": "ui",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Dialogue text pop, single bright mid-pitched square-wave blip, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "ui",
+  "est_credits": 1
+ },
+ {
+  "id": "ui_blip_boss",
+  "group": "ui",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Dialogue text pop, single gritty low detuned square-wave blip, menacing, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "ui",
+  "est_credits": 1
+ },
+ {
+  "id": "ui_blip_narrator",
+  "group": "ui",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Dialogue text pop, single soft airy high sine blip with a short echo, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "ui",
+  "est_credits": 1
+ },
+ {
+  "id": "ui_tally_bonus",
+  "group": "ui",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Score rank stamp, punchy stamp thud with a bright chime accent, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "ui",
+  "est_credits": 1
+ },
+ {
+  "id": "ui_hurry",
+  "group": "ui",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Time running out warning, two urgent high square-wave beeps, dry, very short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "ui",
+  "est_credits": 1
+ },
+ {
+  "id": "ui_hub_exit",
+  "group": "ui",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Leaving the game, soft descending whoosh with a gentle closing chime, short, retro arcade style, punchy, slightly crunchy",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "takes": 1,
+  "kind": "ui",
+  "est_credits": 1
+ },
+ {
+  "id": "amb_z1_hills",
+  "group": "ambience",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Bright seaside hills outdoors, soft surf wash in the distance, light breeze through palm fronds, sparse tropical birds and distant gulls, even level throughout, seamless loop",
+  "model_parameters": {
+   "duration_seconds": 16,
+   "prompt_influence": 0.3,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "ambience",
+  "est_credits": 28
+ },
+ {
+  "id": "amb_z1_waterfall",
+  "group": "ambience",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Continuous waterfall rush, steady white water pouring into a rocky pool, even level throughout, seamless loop",
+  "model_parameters": {
+   "duration_seconds": 16,
+   "prompt_influence": 0.3,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "ambience",
+  "est_credits": 28
+ },
+ {
+  "id": "amb_z2_academy",
+  "group": "ambience",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Large stone castle hall at night, hollow room tone, distant owl hoots, faint page rustles, occasional far-off bell toll, soft airy chime pad, even level throughout, seamless loop",
+  "model_parameters": {
+   "duration_seconds": 16,
+   "prompt_influence": 0.3,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "ambience",
+  "est_credits": 28
+ },
+ {
+  "id": "amb_z2_broom_chase",
+  "group": "ambience",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Rushing wind while flying fast through open night air, steady airy roar with fluttering bristles, even level throughout, seamless loop",
+  "model_parameters": {
+   "duration_seconds": 16,
+   "prompt_influence": 0.3,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "ambience",
+  "est_credits": 28
+ },
+ {
+  "id": "amb_z3_mansion",
+  "group": "ambience",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Evening garden outside a grand house, fountain trickle, distant sprinklers, soft evening birds, faint muffled party murmur, even level throughout, seamless loop",
+  "model_parameters": {
+   "duration_seconds": 16,
+   "prompt_influence": 0.3,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "ambience",
+  "est_credits": 28
+ },
+ {
+  "id": "amb_z3_bunker",
+  "group": "ambience",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Deep underground bunker, low droning ventilation hum, distant dripping pipes, faint far-off alarm pings, sparse and claustrophobic, even level throughout, seamless loop",
+  "model_parameters": {
+   "duration_seconds": 16,
+   "prompt_influence": 0.3,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "ambience",
+  "est_credits": 28
+ },
+ {
+  "id": "amb_z4_neon",
+  "group": "ambience",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Night city rooftop, low electric city hum, buzzing neon tube crackle, distant traffic whooshes, light wind, even level throughout, seamless loop",
+  "model_parameters": {
+   "duration_seconds": 16,
+   "prompt_influence": 0.3,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "ambience",
+  "est_credits": 28
+ },
+ {
+  "id": "amb_fluid_well",
+  "group": "ambience",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v3",
+  "prompt": "Thick bubbling liquid in a pit, slow gloopy bubbles popping with a low simmering hiss, even level throughout, seamless loop",
+  "model_parameters": {
+   "duration_seconds": 16,
+   "prompt_influence": 0.3,
+   "loop": true
+  },
+  "takes": 1,
+  "kind": "ambience",
+  "est_credits": 28
+ }
+]

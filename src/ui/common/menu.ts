@@ -4,8 +4,9 @@
 // (and optionally pause) goes back, except that a gamepad's Start chooses
 // there, as Enter (pause + accept) does on the keyboard, so pressing Start
 // twice from the title never bounces back to it; a pointer or finger taps an item (press
-// and release on the same item, like a Button). Plays menu_move on focus
-// changes and menu_select on choosing.
+// and release on the same item, like a Button). Plays ui_menu_move on focus
+// changes and steps, ui_menu_select on choosing (an item may name its own
+// sound), ui_menu_back on cancel and ui_error on a locked item.
 //
 // Directions and buttons are polled once per rendered frame (call update()
 // from process()), so a gamepad button that is both jump and ui_accept, or a
@@ -45,8 +46,12 @@ export interface MenuItem {
   /** Hidden items are skipped and not drawn. Default true. */
   visible?: boolean;
   onSelect?: () => void;
-  /** Left/right on this item (-1 / +1). Return true when it did something (plays menu_move). */
+  /** Left/right on this item (-1 / +1). Return true when it did something (plays `stepSound`). */
   onStep?: (step: number) => boolean;
+  /** Sound when chosen (default ui_menu_select). Null: silent here, onSelect plays its own. */
+  sound?: string | null;
+  /** Sound when onStep did something (default ui_menu_move). Null: onStep plays its own. */
+  stepSound?: string | null;
   /** Custom drawing instead of the theme button. */
   draw?: (g: Gfx, item: MenuItem, state: ButtonState) => void;
   /** Free data for the screen (zone/act for the zone select...). */
@@ -141,16 +146,29 @@ export class MenuList {
   setFocus(i: number, quiet = false): void {
     if (!this.isUsable(i) || i === this.focus) return;
     this.focus = i;
-    if (!quiet) Audio.playSfx('menu_move');
+    if (!quiet) Audio.play('ui_menu_move');
   }
 
-  /** Chooses an item (once per frame). */
+  /** Chooses an item (once per frame). A locked item only answers with ui_error. */
   activate(i = this.focus): void {
-    if (!this.isUsable(i)) return;
+    if (!this.isUsable(i)) {
+      if (this.isLocked(i)) Audio.play('ui_error');
+      return;
+    }
     if (this.lastActivateFrame === tree.processFrames) return;
     this.lastActivateFrame = tree.processFrames;
-    if (this.selectSound) Audio.playSfx('menu_select');
-    this.items[i]!.onSelect?.();
+    const item = this.items[i]!;
+    if (this.selectSound) {
+      const sound = item.sound === undefined ? 'ui_menu_select' : item.sound;
+      if (sound) Audio.play(sound);
+    }
+    item.onSelect?.();
+  }
+
+  /** Shown but greyed out (enabled false). */
+  isLocked(i: number): boolean {
+    const it = this.items[i];
+    return !!it && it.enabled === false && it.visible !== false;
   }
 
   /** Moves focus one step (the default list: up/down wrap, skipping locked items). */
@@ -158,7 +176,8 @@ export class MenuList {
     const item = this.focused;
     if ((dir === 'left' || dir === 'right') && item?.onStep) {
       if (item.onStep(dir === 'left' ? -1 : 1)) {
-        Audio.playSfx('menu_move');
+        const sound = item.stepSound === undefined ? 'ui_menu_move' : item.stepSound;
+        if (sound) Audio.play(sound);
         return;
       }
     }
@@ -191,6 +210,8 @@ export class MenuList {
       const cancel = jp('ui_cancel') || (this.cancelOnPause && jp('pause') && !jp('ui_accept') && !padStart);
       if (this.onCancel && cancel) {
         this.onCancel();
+        // After onCancel: a screen that plays its own back sound this frame (resume at rate 1.1) wins the dedupe.
+        Audio.play('ui_menu_back');
         this.syncHeld();
         return;
       }
@@ -249,6 +270,7 @@ export class MenuList {
       if (this.isSettling()) return false;
       if (i < 0) {
         this.pressed.delete(id);
+        if (this.lockedAt(ev.pointer) >= 0) Audio.play('ui_error');
         return false;
       }
       this.setFocus(i);
@@ -266,6 +288,14 @@ export class MenuList {
       return true;
     }
     return false;
+  }
+
+  /** The greyed-out (shown but locked) item under a screen point, or -1. */
+  lockedAt(p: Vec2): number {
+    for (let i = 0; i < this.items.length; i++) {
+      if (this.isLocked(i) && this.items[i]!.rect.hasPoint(p)) return i;
+    }
+    return -1;
   }
 
   /** True while a pointer holds this item down. */

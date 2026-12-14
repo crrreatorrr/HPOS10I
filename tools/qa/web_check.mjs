@@ -14,7 +14,10 @@
 //            (skipped for a test build, HPOS_TEST_BUILD=1)
 //   hub      the hub SDK is bundled (portal ticket redeem and the outbox)
 //   size     total size and gzip size against budgets
-// Environment: TOTAL_BUDGET_MB=25, GZIP_BUDGET_MB=12
+// Environment: TOTAL_BUDGET_MB=40, GZIP_BUDGET_MB=25
+// The audio overhaul (docs/audio/SOUND_ARCHITECTURE.md §5) raised the defaults: total 25 -> 40 MB,
+// gzip estimate 12 -> 25 MB. New audio adds about 15.7 MB in both formats (counted raw here) on a
+// 9.72 MB / 5.66 MB build; a session fetches one format, lazily (boss music only for bosses fought).
 // Exit: 0 no FAIL, 1 any FAIL, 2 usage error.
 
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
@@ -26,8 +29,8 @@ if (!existsSync(dir)) {
   console.error(`web_check: no build at ${dir}`);
   process.exit(2);
 }
-const totalBudget = Number(process.env.TOTAL_BUDGET_MB ?? 25) * 1e6;
-const gzipBudget = Number(process.env.GZIP_BUDGET_MB ?? 12) * 1e6;
+const totalBudget = Number(process.env.TOTAL_BUDGET_MB ?? 40) * 1e6;
+const gzipBudget = Number(process.env.GZIP_BUDGET_MB ?? 25) * 1e6;
 let failed = false;
 const out = (status, check, detail) => {
   if (status === 'FAIL') failed = true;

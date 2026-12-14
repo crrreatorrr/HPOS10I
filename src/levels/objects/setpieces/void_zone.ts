@@ -7,6 +7,7 @@
 // into the dark (neon) or nothing (other zones). Layer 8 (hazards), mask 5.
 
 import type { Gfx } from '../../../runtime/gfx';
+import { Audio } from '../../../core/audio';
 import { rectShape } from '../../../runtime/physics';
 import { Rect2, Vec2 } from '../../../runtime/vec2';
 import { PlayerArea } from '../../common/player_area';
@@ -44,7 +45,9 @@ export class VoidZone extends PlayerArea implements Configurable {
 
   override physicsProcess(): void {
     for (const player of this.playersInside()) {
-      if (player.state !== 'dead') player.kill();
+      if (player.state === 'dead') continue;
+      player.kill();
+      Audio.play('sfx_player_fall');
     }
   }
 

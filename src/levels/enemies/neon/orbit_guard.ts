@@ -2,6 +2,7 @@ import type { Player } from '../../../player/player';
 import type { Gfx } from '../../../runtime/gfx';
 import { circleShape } from '../../../runtime/physics';
 import { tree } from '../../../runtime/tree';
+import { Audio } from '../../../core/audio';
 import { Rect2, Vec2 } from '../../../runtime/vec2';
 import { PlayerArea } from '../../common/player_area';
 import { Enemy } from '../enemy_base';
@@ -56,6 +57,7 @@ export class OrbitGuard extends Enemy {
           player.getMeta<number>(Enemy.BOUNCE_META, -1) !== tree.physicsFrames) {
           player.setMeta(Enemy.BOUNCE_META, tree.physicsFrames);
           player.bounceOff(shield.globalPosition.y, true);
+          Audio.play('sfx_enemy_clang', { x: shield.globalPosition.x });
         }
         contacts.add(player);
       }

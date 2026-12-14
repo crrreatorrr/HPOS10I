@@ -134,7 +134,7 @@ export class BreakableWall extends StaticBody2D implements Configurable {
     this.refresh();
     this.detector.monitoring = false;
     GameState.addScore(SCORE);
-    Audio.playSfx('break_wall');
+    Audio.play('sfx_wall_break', { x: this.wallRect().center.x });
     LevelFx.debris(this.parent, this.wallRect(), STONE, OUTLINE, 10);
     this.hide();
     this.broken.emit();

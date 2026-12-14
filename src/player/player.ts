@@ -497,8 +497,7 @@ export class Player extends Node2D {
       this.crouching = false;
       this.spindashCharge = 0;
       this.setBall(true);
-      this.changeState('spindash');
-      Audio.playSfx('spindash_charge');
+      this.changeState('spindash'); // the charge sound: PlayerAudio, pitched by charge
       this.stickToGround();
       return;
     }
@@ -558,7 +557,6 @@ export class Player extends Node2D {
     this.spindashCharge -= Math.floor(this.spindashCharge / 0.125) / 256;
     if (jumpPressed) {
       this.spindashCharge = Math.min(this.spindashCharge + this.spindashChargePerPress(p), p.spindash_max_charge);
-      Audio.playSfx('spindash_charge');
     }
   }
 
@@ -859,8 +857,7 @@ export class Player extends Node2D {
   private updateGroundState(): void {
     if (this._ball) this.changeState('roll');
     else if (this._skidding) {
-      if (this._state !== 'skid') Audio.playSfx('skid');
-      this.changeState('skid');
+      this.changeState('skid'); // the skid sound: PlayerAudio, by speed
     } else if (this._gsp === 0) this.changeState('idle');
     else this.changeState('run');
   }

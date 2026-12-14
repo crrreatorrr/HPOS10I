@@ -94,17 +94,19 @@ export class VanishingPlatform extends SetPiecePlatform implements Configurable 
       if (wasSolid) {
         this.setSolid(false);
         this.vanished.emit();
+        Audio.play('sfx_platform_vanish', { x: this.globalPosition.x });
       }
       this.waitingToAppear = false;
     } else if (!wasSolid) {
       if (this.setSolid(true)) {
         this.waitingToAppear = false;
         this.appeared.emit();
+        Audio.play('sfx_platform_appear', { x: this.globalPosition.x });
       } else {
         this.waitingToAppear = true;
       }
     }
-    if (next === VanishPhase.BLINK && this.phase !== VanishPhase.BLINK && this.isVisibleInTree()) Audio.playSfx('enemy_telegraph');
+    if (next === VanishPhase.BLINK && this.phase !== VanishPhase.BLINK && this.isVisibleInTree()) Audio.play('sfx_platform_tick', { x: this.globalPosition.x });
     this.phase = this.waitingToAppear ? VanishPhase.APPEARING : next;
     this.moveTo(this.position);
   }

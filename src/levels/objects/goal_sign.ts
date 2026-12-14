@@ -64,7 +64,10 @@ export class GoalSign extends PlayerArea {
 
   override physicsProcess(): void {
     if (this.triggered) {
-      if (this.spinFrames < SPIN_FRAMES) this.spinFrames += 1;
+      if (this.spinFrames < SPIN_FRAMES) {
+        this.spinFrames += 1;
+        if (this.spinFrames === SPIN_FRAMES) Audio.play('sfx_goal_sign_stop', { x: this.globalPosition.x });
+      }
       return;
     }
     for (const player of this.playersInside()) {
@@ -87,7 +90,7 @@ export class GoalSign extends PlayerArea {
     if (this.triggered) return;
     this.triggered = true;
     this.spinFrames = 0;
-    Audio.playSfx('goal_sign');
+    Audio.play('sfx_goal_sign', { x: this.globalPosition.x });
     this.passed.emit();
     if (this.isInsideTree()) LevelRoot.find(this)?.completeLevel();
   }

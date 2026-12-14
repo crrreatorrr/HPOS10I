@@ -16,6 +16,7 @@ import type { Player } from '../../player/player';
 import type { Gfx } from '../../runtime/gfx';
 import type { Node2D } from '../../runtime/node';
 import { rectShape } from '../../runtime/physics';
+import { Audio } from '../../core/audio';
 import { Vec2 } from '../../runtime/vec2';
 import { LevelFx } from '../common/level_fx';
 import type { Props } from '../common/props';
@@ -61,6 +62,7 @@ export class Sniper extends Enemy {
   constructor(name = 'Sniper', hurtbox = new Vec2(18, 26), hurtboxAt = new Vec2(0, -14)) {
     super(name);
     this.tier = 4;
+    this.telegraphSound = 'sfx_enemy_lock_on';
     this.addShape(rectShape(hurtbox, hurtboxAt));
   }
 
@@ -95,6 +97,7 @@ export class Sniper extends Enemy {
       case SniperMode.FIRING:
         if (this.timer <= 0 && this.shotsLeft > 0) {
           this.fire();
+          Audio.play('sfx_enemy_zap', { x: this.globalPosition.x });
           this.shotsLeft -= 1;
           this.timer = Sniper.BURST_GAP;
         } else if (this.shotsLeft <= 0) {

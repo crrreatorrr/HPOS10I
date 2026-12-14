@@ -1,3 +1,4 @@
+import { Audio } from '../../../core/audio';
 import type { Player } from '../../../player/player';
 import type { Gfx } from '../../../runtime/gfx';
 import { rectShape } from '../../../runtime/physics';
@@ -25,6 +26,7 @@ export class Splitter extends Enemy {
 
   override onHit(player: Player): void {
     this.crack = 0;
+    Audio.play('sfx_crumble_shake', { x: this.globalPosition.x, rate: 1.3 });
     this.monitoring = false;
     this.monitorable = false;
     this.bounce(player);
@@ -84,6 +86,7 @@ export class SplitterMini extends Enemy {
       this.grounded = false;
       this.fallSpeed = -this.moveSpeed(2.4);
       this.landingDelay = 0;
+      Audio.play('sfx_enemy_hop', { x: this.globalPosition.x, rate: 1.3 });
     }
     const step = this.moveSpeed(1.3);
     const blocked = (dir: number): boolean => this.wallAhead(dir, step + 8, 7) ||

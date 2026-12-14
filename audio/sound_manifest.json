@@ -1,0 +1,5509 @@
+{
+  "version": 1,
+  "sounds": [
+    {
+      "id": "ui_menu_move",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_menu_move.ogg",
+        "audio/sfx/ui_menu_move.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "boot",
+      "triggers": [
+        "ui.menu.move"
+      ],
+      "status": "new",
+      "legacy": "menu_move",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Tiny menu cursor tick, single bright square-wave blip, very short and clean, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "N5LgTLKXobYHBZTd953y",
+        "credits": 1
+      }
+    },
+    {
+      "id": "ui_menu_select",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_menu_select.ogg",
+        "audio/sfx/ui_menu_select.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "boot",
+      "triggers": [
+        "ui.menu.select"
+      ],
+      "status": "new",
+      "legacy": "menu_select",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Menu confirm sound, two quick rising square-wave notes, bright and positive, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "MXkCxFZEur5O6x7KtpSD",
+        "credits": 1
+      }
+    },
+    {
+      "id": "ui_menu_back",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_menu_back.ogg",
+        "audio/sfx/ui_menu_back.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.menu.back",
+        "ui.pause.close"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Menu cancel sound, two quick falling square-wave notes, soft and short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "GliZt47iWwfRERt0fpkf",
+        "credits": 1
+      }
+    },
+    {
+      "id": "ui_pause",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_pause.ogg",
+        "audio/sfx/ui_pause.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.pause.open"
+      ],
+      "status": "new",
+      "legacy": "pause",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Game pause chime, short three-note descending square-wave arpeggio, clean decay, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "NBqrZOQVZNWIpJuK47K6",
+        "credits": 1
+      }
+    },
+    {
+      "id": "ui_tally_tick",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_tally_tick.ogg",
+        "audio/sfx/ui_tally_tick.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.tally.tick"
+      ],
+      "status": "new",
+      "legacy": "tally_tick",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Single very short score counter tick, tiny high-pitched digital click blip, dry, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.7
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "XCpwkBRR1oHxYBG70pqJ",
+        "credits": 1
+      }
+    },
+    {
+      "id": "ui_tally_total",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_tally_total.ogg",
+        "audio/sfx/ui_tally_total.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.tally.total"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Score total cash register chime, bright metallic ka-ching with sparkling bell ring tail, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1.2,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "X6OiVQaGKaJ6WU9xRqVr",
+        "credits": 2
+      }
+    },
+    {
+      "id": "sfx_player_jump",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_jump_01.ogg",
+        "audio/sfx/sfx_player_jump_01.m4a",
+        "audio/sfx/sfx_player_jump_02.ogg",
+        "audio/sfx/sfx_player_jump_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "player.jump"
+      ],
+      "status": "new",
+      "legacy": "jump",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small cartoon character jump, quick upward pitch-sweep whoosh with a springy square-wave chirp, light and fast, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": [
+          "wzCkGhkcWYgPPbYKCBuD",
+          "wTuuZqoEcH8xpZCGdWFh"
+        ],
+        "credits": 2
+      }
+    },
+    {
+      "id": "sfx_player_land",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_land_01.ogg",
+        "audio/sfx/sfx_player_land_01.m4a",
+        "audio/sfx/sfx_player_land_02.ogg",
+        "audio/sfx/sfx_player_land_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "player.land"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Light character landing on solid ground, short soft thump with tiny gravel scuff, dry and close, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": [
+          "sxySUOjnlLOWi7FnReK4",
+          "AN3s1aUnoaNncIi3gpdW"
+        ],
+        "credits": 2
+      }
+    },
+    {
+      "id": "sfx_player_roll",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_roll.ogg",
+        "audio/sfx/sfx_player_roll.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.roll.start",
+        "world.roll_tube.enter"
+      ],
+      "status": "new",
+      "legacy": "roll",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Character curls into a ball and starts rolling, quick spinning whoosh with a short buzzy rev, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "P06bzX6lXZVeULQlK581",
+        "credits": 1
+      }
+    },
+    {
+      "id": "sfx_player_roll_loop",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_roll_loop.ogg",
+        "audio/sfx/sfx_player_roll_loop.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 80,
+      "maxInstances": 1,
+      "gainDb": -3,
+      "pitchJitter": 0,
+      "scope": "gesture",
+      "triggers": [
+        "player.roll.loop",
+        "world.roll_tube.loop"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Continuous fast-spinning ball rolling over ground, steady whirring rumble with light grit, even level throughout, retro arcade style, slightly crunchy",
+        "settings": {
+          "duration_seconds": 2,
+          "prompt_influence": 0.5,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "N3DDOLaOwtYLtuipXird",
+        "credits": 3
+      },
+      "loopSeconds": 1.957
+    },
+    {
+      "id": "sfx_player_wind_loop",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_wind_loop.ogg",
+        "audio/sfx/sfx_player_wind_loop.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 80,
+      "maxInstances": 1,
+      "gainDb": -3,
+      "pitchJitter": 0,
+      "scope": "gesture",
+      "triggers": [
+        "player.speed.wind",
+        "boss.broccoli_head.attack.tornado",
+        "boss.the_executive.storm"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Continuous rushing wind past the ears at very high running speed, steady airy roar with fluttering, even level throughout",
+        "settings": {
+          "duration_seconds": 4,
+          "prompt_influence": 0.4,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "MY7flAjQ4KcCwCcKYoNV",
+        "credits": 7
+      },
+      "loopSeconds": 3.007
+    },
+    {
+      "id": "sfx_player_spindash_charge",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_spindash_charge.ogg",
+        "audio/sfx/sfx_player_spindash_charge.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.spindash.charge",
+        "player.peelout.charge",
+        "player.dropdash.charged"
+      ],
+      "status": "new",
+      "legacy": "spindash_charge",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Engine-like spin rev up, fast rising whirring buzz with crunchy grit, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "rWFXaQd1kHL8cw0MsvJB",
+        "credits": 1
+      }
+    },
+    {
+      "id": "sfx_player_spindash_release",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_spindash_release.ogg",
+        "audio/sfx/sfx_player_spindash_release.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.spindash.release",
+        "player.peelout.release",
+        "player.dropdash.release"
+      ],
+      "status": "new",
+      "legacy": "spindash_release",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Launch burst from a revved spin, sharp whooshing zip with a punchy kick at the start and a fast fade, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.8,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "QIK2SUcnQNSYQK55mTxE",
+        "credits": 1
+      }
+    },
+    {
+      "id": "sfx_player_skid",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_skid.ogg",
+        "audio/sfx/sfx_player_skid.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.skid",
+        "boss.the_executive.attack.dash"
+      ],
+      "status": "new",
+      "legacy": "skid",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Sneakers braking hard on dirt, short sharp skid scrape with a squeak, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "gCYWVZe9ZJGSGvz3RfvZ",
+        "credits": 1
+      }
+    },
+    {
+      "id": "sfx_player_hurt",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_hurt.ogg",
+        "audio/sfx/sfx_player_hurt.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.hurt"
+      ],
+      "status": "new",
+      "legacy": "hurt",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Character takes a hit, sharp descending square-wave zap with a soft thud, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "N7S0E3mOt4iYi8SHCCbZ",
+        "credits": 1
+      }
+    },
+    {
+      "id": "sfx_player_death",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_death.ogg",
+        "audio/sfx/sfx_player_death.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.death"
+      ],
+      "status": "new",
+      "legacy": "death",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Life lost sound, quick descending square-wave warble falling in pitch with a final low blip, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "WThB6ISb02FOK4fQkjPx",
+        "credits": 2
+      }
+    },
+    {
+      "id": "sfx_player_speed_whoosh",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_speed_whoosh_01.ogg",
+        "audio/sfx/sfx_player_speed_whoosh_01.m4a",
+        "audio/sfx/sfx_player_speed_whoosh_02.ogg",
+        "audio/sfx/sfx_player_speed_whoosh_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "player.ceiling.enter",
+        "player.shield.slam",
+        "player.time_focus",
+        "boss.library_demon.attack.ink_wave"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Fast object zooming past through a loop, airy doppler whoosh rising then falling, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": [
+          "NOMFExeN7JyYw2yHXzgo",
+          "nJwDGXTfE1QwZf6Zzsgk"
+        ],
+        "credits": 4
+      }
+    },
+    {
+      "id": "sfx_ticket_pickup",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_ticket_pickup_01.ogg",
+        "audio/sfx/sfx_ticket_pickup_01.m4a",
+        "audio/sfx/sfx_ticket_pickup_02.ogg",
+        "audio/sfx/sfx_ticket_pickup_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "world.ticket.collect"
+      ],
+      "status": "new",
+      "legacy": "ticket",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Collecting a small golden token, bright sparkling two-tone chime ding, crisp and short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": [
+          "f9FFhQJjsSz5UUYQoTIs",
+          "0SXaqc7COdPZA4qL3UPs"
+        ],
+        "credits": 2
+      }
+    },
+    {
+      "id": "sfx_ticket_scatter",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_ticket_scatter.ogg",
+        "audio/sfx/sfx_ticket_scatter.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.tickets.scatter",
+        "boss.refill.drop"
+      ],
+      "status": "new",
+      "legacy": "ticket_loss",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Many small golden tokens spilling and scattering, cascade of bright jingling chimes bouncing away, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "rhpdIxdccZpS0hl2120L",
+        "credits": 2
+      }
+    },
+    {
+      "id": "sfx_spring",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_spring.ogg",
+        "audio/sfx/sfx_spring.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "world.spring.fire"
+      ],
+      "status": "new",
+      "legacy": "spring",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Metal coil spring launch, loud bouncy boing with rising pitch, quick and springy, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "ecwTzNDXEnVRPJKN0jC3",
+        "credits": 1
+      }
+    },
+    {
+      "id": "sfx_booster",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_booster.ogg",
+        "audio/sfx/sfx_booster.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "world.booster.fire"
+      ],
+      "status": "new",
+      "legacy": "booster",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Speed booster pad launch, sharp electric zap snapping into a fast rising whoosh, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_wall_break",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_wall_break_01.ogg",
+        "audio/sfx/sfx_wall_break_01.m4a",
+        "audio/sfx/sfx_wall_break_02.ogg",
+        "audio/sfx/sfx_wall_break_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "world.wall.break",
+        "world.item_box.burst_layer"
+      ],
+      "status": "new",
+      "legacy": "break_wall",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Rock wall smashed apart, sharp crunchy stone crack with chunks of rubble scattering, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_item_box_break",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_item_box_break_01.ogg",
+        "audio/sfx/sfx_item_box_break_01.m4a",
+        "audio/sfx/sfx_item_box_break_02.ogg",
+        "audio/sfx/sfx_item_box_break_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "world.item_box.burst"
+      ],
+      "status": "new",
+      "legacy": "item_box",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small plastic and glass box bursting open, crisp shatter pop with a tiny electronic blip, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_shield_on",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_shield_on.ogg",
+        "audio/sfx/sfx_shield_on.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.powerup.shield"
+      ],
+      "status": "new",
+      "legacy": "shield",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Protective bubble forming around a character, bouncy rising electric hum with a soft wobble, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_shield_pop",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_shield_pop.ogg",
+        "audio/sfx/sfx_shield_pop.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "player.shield.lost"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Protective bubble popping, quick soapy pop with a falling electric fizz, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_power_up",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_power_up.ogg",
+        "audio/sfx/sfx_power_up.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.powerup.speed_shoes"
+      ],
+      "status": "new",
+      "legacy": "power_up",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Power-up activated, fast ascending square-wave arpeggio with a bright zing at the top, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_invincibility_on",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_invincibility_on.ogg",
+        "audio/sfx/sfx_invincibility_on.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.powerup.invincibility"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Invincibility power-up activated, sparkling ascending chime cascade with a shimmering electric swell, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_invincibility_loop",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_invincibility_loop.ogg",
+        "audio/sfx/sfx_invincibility_loop.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 50,
+      "maxInstances": 1,
+      "gainDb": -3,
+      "pitchJitter": 0,
+      "scope": "gesture",
+      "triggers": [
+        "player.invincibility.active"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Continuous twinkling sparkle shimmer, soft high bell glitter with a light electric hum, even level throughout, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1,
+          "prompt_influence": 0.5,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 1
+    },
+    {
+      "id": "sfx_goal_sign",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_goal_sign.ogg",
+        "audio/sfx/sfx_goal_sign.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "world.goal.pass"
+      ],
+      "status": "new",
+      "legacy": "goal_sign",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Metal sign struck and spinning fast on a pole, bright ringing clang followed by a whirring flutter, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_goal_sign_stop",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_goal_sign_stop.ogg",
+        "audio/sfx/sfx_goal_sign_stop.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "world.goal.settle"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Spinning sign clicking to a stop, small metal clunk with a cheerful ding, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_bumper",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_bumper.ogg",
+        "audio/sfx/sfx_bumper.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "world.bumper.bounce",
+        "player.shield.bounce"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Round rubber bumper bounce, deep resonant bong with a springy wobble, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_floor_switch",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_floor_switch.ogg",
+        "audio/sfx/sfx_floor_switch.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:z3_capital_mansion",
+      "triggers": [
+        "world.switch.press"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Heavy floor pressure switch pressed down, solid mechanical clack with a small latch click, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_door_open",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_door_open.ogg",
+        "audio/sfx/sfx_door_open.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "world.door.open",
+        "boss.gate.open"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Metal security door sliding upward, short motorized grinding rumble ending in a solid clunk, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_conveyor_loop",
+      "bus": "ambience",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_conveyor_loop.ogg",
+        "audio/sfx/sfx_conveyor_loop.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 50,
+      "maxInstances": 1,
+      "gainDb": -3,
+      "pitchJitter": 0,
+      "scope": "level:z3_capital_mansion",
+      "triggers": [
+        "ambience.conveyor.near"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Continuous conveyor belt running, steady motor hum with rhythmic roller clatter, even level throughout, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1,
+          "prompt_influence": 0.5,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 1
+    },
+    {
+      "id": "sfx_crumble_shake",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_crumble_shake.ogg",
+        "audio/sfx/sfx_crumble_shake.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "world.crumble.shake",
+        "boss.the_executive.platform_crumble",
+        "enemy.splitter.crack"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Stone ledge starting to crack, gritty rumbling creak with small crumbles trickling, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_crumble_fall",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_crumble_fall.ogg",
+        "audio/sfx/sfx_crumble_fall.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "world.crumble.fall",
+        "boss.the_executive.platform_fall"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Stone ledge breaking and dropping away, crunchy crumble with falling debris, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_platform_appear",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_platform_appear.ogg",
+        "audio/sfx/sfx_platform_appear.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "world.crumble.return",
+        "world.vanish.appear",
+        "world.timed.on",
+        "boss.the_executive.platform_restore"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Platform materializing, quick rising electric pop with a soft shimmer, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_platform_tick",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_platform_tick.ogg",
+        "audio/sfx/sfx_platform_tick.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:z4_neon_rush_remix",
+      "triggers": [
+        "world.timed.light_tick",
+        "world.timed.warning",
+        "world.vanish.blink"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Single electronic warning tick, short square-wave beep, dry, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.7
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_platform_vanish",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_platform_vanish.ogg",
+        "audio/sfx/sfx_platform_vanish.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "world.vanish.off",
+        "world.timed.off",
+        "player.powerup.expire"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Platform switching off, quick descending electric zap fading out, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_spike_stab",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_spike_stab_01.ogg",
+        "audio/sfx/sfx_spike_stab_01.m4a",
+        "audio/sfx/sfx_spike_stab_02.ogg",
+        "audio/sfx/sfx_spike_stab_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "hazard.spikes.hurt"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Sharp metal spikes stabbing, quick steely shing with a hard tick, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_vent_warn",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_vent_warn.ogg",
+        "audio/sfx/sfx_vent_warn.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.vent.warn",
+        "boss.library_demon.telegraph.ink_rain"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Lava vent about to erupt, low bubbling gurgle rising with a building steam hiss, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "standIn": "enemy_telegraph"
+    },
+    {
+      "id": "sfx_vent_erupt",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_vent_erupt.ogg",
+        "audio/sfx/sfx_vent_erupt.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.vent.extend"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Lava geyser bursting upward, explosive fiery whoosh with a deep rumble, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_vent_flame_loop",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_vent_flame_loop.ogg",
+        "audio/sfx/sfx_vent_flame_loop.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 50,
+      "maxInstances": 1,
+      "gainDb": -3,
+      "pitchJitter": 0,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.vent.hold"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Continuous roaring column of fire, steady flame roar with crackling, even level throughout, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1,
+          "prompt_influence": 0.5,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 1
+    },
+    {
+      "id": "sfx_burrower_warn",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_burrower_warn.ogg",
+        "audio/sfx/sfx_burrower_warn.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.burrower.warn"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Something digging under the ground, muffled scraping dirt rumble with small rocks rattling, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "standIn": "enemy_telegraph"
+    },
+    {
+      "id": "sfx_burrower_emerge",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_burrower_emerge.ogg",
+        "audio/sfx/sfx_burrower_emerge.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.burrower.extend"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Creature bursting up out of dirt, quick dirt explosion with a gritty pop, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_ram_warn",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_ram_warn.ogg",
+        "audio/sfx/sfx_ram_warn.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.ram.warn",
+        "hazard.ram.warn_dwell",
+        "hazard.ram.retract"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Heavy machine ratchet winding up, metallic clicking ratchet with a hydraulic hiss, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "standIn": "enemy_telegraph"
+    },
+    {
+      "id": "sfx_ram_slam",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_ram_slam_01.ogg",
+        "audio/sfx/sfx_ram_slam_01.m4a",
+        "audio/sfx/sfx_ram_slam_02.ogg",
+        "audio/sfx/sfx_ram_slam_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.ram.slam",
+        "boss.gate.close",
+        "player.death.crush"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Massive steel piston slamming down, heavy metallic crash with a deep thud, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_candle_sputter",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_candle_sputter.ogg",
+        "audio/sfx/sfx_candle_sputter.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:z2_wizard_academy",
+      "triggers": [
+        "hazard.candle.warn"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Candle flame sputtering, small crackling flicker with a soft hiss, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "standIn": "enemy_telegraph"
+    },
+    {
+      "id": "sfx_candle_flare",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_candle_flare.ogg",
+        "audio/sfx/sfx_candle_flare.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:z2_wizard_academy",
+      "triggers": [
+        "hazard.candle.flare"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Candle flame flaring up into a big burst, sudden fiery whoosh, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_candle_loop",
+      "bus": "ambience",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_candle_loop.ogg",
+        "audio/sfx/sfx_candle_loop.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 50,
+      "maxInstances": 1,
+      "gainDb": -3,
+      "pitchJitter": 0,
+      "scope": "level:z2_wizard_academy",
+      "triggers": [
+        "ambience.candle.near"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Continuous small candle flame burning, gentle soft crackle and flutter, quiet, even level throughout, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1,
+          "prompt_influence": 0.4,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 1
+    },
+    {
+      "id": "sfx_book_land",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_book_land_01.ogg",
+        "audio/sfx/sfx_book_land_01.m4a",
+        "audio/sfx/sfx_book_land_02.ogg",
+        "audio/sfx/sfx_book_land_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "level:z2_wizard_academy",
+      "triggers": [
+        "hazard.book.land",
+        "hazard.book.burst"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Heavy old book slamming flat on a stone floor, papery thump with a flurry of loose pages, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_shelf_rattle",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_shelf_rattle.ogg",
+        "audio/sfx/sfx_shelf_rattle.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.shelf.warn",
+        "hazard.book.shake",
+        "boss.library_demon.telegraph.ink_wave"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Wooden bookshelf rattling and shaking, quick knocking wood clatter with books jostling, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "standIn": "enemy_telegraph"
+    },
+    {
+      "id": "sfx_shelf_slide",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_shelf_slide.ogg",
+        "audio/sfx/sfx_shelf_slide.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.shelf.close"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Heavy wooden bookshelf sliding across a stone floor, grinding scrape ending in a hard knock, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_stair_glow",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_stair_glow.ogg",
+        "audio/sfx/sfx_stair_glow.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:z2_wizard_academy",
+      "triggers": [
+        "hazard.stair.warn"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Magical runes charging up, soft rising shimmer with a low humming tone, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "standIn": "enemy_telegraph"
+    },
+    {
+      "id": "sfx_stair_shift",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_stair_shift.ogg",
+        "audio/sfx/sfx_stair_shift.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:z2_wizard_academy",
+      "triggers": [
+        "hazard.stair.shift"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Stone staircase grinding into a new position, heavy rumbling stone scrape ending in a thud, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_beam_warn",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_beam_warn.ogg",
+        "audio/sfx/sfx_beam_warn.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.beam.warn",
+        "boss.the_executive.crash_wave_mark"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Security laser emitter warning, two rapid high electronic beeps, dry, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.7
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "standIn": "enemy_telegraph"
+    },
+    {
+      "id": "sfx_beam_on",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_beam_on.ogg",
+        "audio/sfx/sfx_beam_on.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 50,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.beam.on"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Laser beam firing on, sharp electric zap with a bright buzzing snap, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_beam_hum_loop",
+      "bus": "sfx",
+      "group": "world",
+      "files": [
+        "audio/sfx/sfx_beam_hum_loop.ogg",
+        "audio/sfx/sfx_beam_hum_loop.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 50,
+      "maxInstances": 1,
+      "gainDb": -3,
+      "pitchJitter": 0,
+      "scope": "level:*",
+      "triggers": [
+        "hazard.beam.active"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Continuous laser beam humming, steady buzzing electric drone with a faint crackle, even level throughout, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1,
+          "prompt_influence": 0.5,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 1
+    },
+    {
+      "id": "sfx_enemy_pop",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_pop_01.ogg",
+        "audio/sfx/sfx_enemy_pop_01.m4a",
+        "audio/sfx/sfx_enemy_pop_02.ogg",
+        "audio/sfx/sfx_enemy_pop_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "enemy.destroyed",
+        "enemy.playground.hit"
+      ],
+      "status": "new",
+      "legacy": "enemy_pop",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small robot enemy bursting apart, punchy pop with a crunchy metallic crackle and a tiny spring ping, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_telegraph",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_telegraph.ogg",
+        "audio/sfx/sfx_enemy_telegraph.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "enemy.telegraph"
+      ],
+      "status": "new",
+      "legacy": "enemy_telegraph",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Short enemy alert cue, quick rising two-note warning chirp, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.7
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_hop",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_hop.ogg",
+        "audio/sfx/sfx_enemy_hop.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.hopper.hop",
+        "enemy.splitter_mini.hop"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small robot hopping, springy boing with a metal clink, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_rush",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_rush.ogg",
+        "audio/sfx/sfx_enemy_rush.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.chaser.rush"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small robot revving up and charging forward, buzzy motor rev into a quick whoosh, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_propeller_loop",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_propeller_loop.ogg",
+        "audio/sfx/sfx_enemy_propeller_loop.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 60,
+      "maxInstances": 1,
+      "gainDb": -3,
+      "pitchJitter": 0,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.floater.near"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Continuous small propeller whirring, steady fast buzzing flutter, even level throughout, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1,
+          "prompt_influence": 0.5,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 1
+    },
+    {
+      "id": "sfx_enemy_shoot",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_shoot.ogg",
+        "audio/sfx/sfx_enemy_shoot.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.pellet.fire",
+        "enemy.clerk.throw"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small cannon firing a soft ball, muffled puff with a light pop, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_projectile_pop",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_projectile_pop_01.ogg",
+        "audio/sfx/sfx_projectile_pop_01.m4a",
+        "audio/sfx/sfx_projectile_pop_02.ogg",
+        "audio/sfx/sfx_projectile_pop_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.projectile.pop"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small projectile fizzling out, tiny crackly pop with a short hiss, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_spikes",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_spikes.ogg",
+        "audio/sfx/sfx_enemy_spikes.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.spike_pill.spikes_out"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Metal spikes snapping out from a shell, quick sharp shing with a click, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_clang",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_clang_01.ogg",
+        "audio/sfx/sfx_enemy_clang_01.m4a",
+        "audio/sfx/sfx_enemy_clang_02.ogg",
+        "audio/sfx/sfx_enemy_clang_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.armored.refuse",
+        "enemy.orbit_guard.bounce"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Attack bouncing off a metal shield, hard ringing clang, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_dive",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_dive.ogg",
+        "audio/sfx/sfx_enemy_dive.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.diver.swoop",
+        "boss.rug_pull.drop_fall",
+        "boss.the_executive.arrow_spawn"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Flying robot diving down fast, descending whistle whoosh, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_chain_snap",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_chain_snap.ogg",
+        "audio/sfx/sfx_enemy_chain_snap.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.dropper.drop"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Metal chain snapping, sharp link crack with a rattle, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_crash",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_crash_01.ogg",
+        "audio/sfx/sfx_enemy_crash_01.m4a",
+        "audio/sfx/sfx_enemy_crash_02.ogg",
+        "audio/sfx/sfx_enemy_crash_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.dropper.land"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Hanging lamp crashing onto a floor, glass shatter with a metal clatter, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_zap",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_zap.ogg",
+        "audio/sfx/sfx_enemy_zap.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.sniper.shot"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small turret firing a single energy shot, quick high zap, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_enemy_lock_on",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_lock_on.ogg",
+        "audio/sfx/sfx_enemy_lock_on.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:*",
+      "triggers": [
+        "enemy.sniper.lock"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Targeting lock-on, tiny servo whir followed by a rapid beeping tone, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "standIn": "enemy_telegraph"
+    },
+    {
+      "id": "sfx_enemy_shockwave",
+      "bus": "sfx",
+      "group": "enemy",
+      "files": [
+        "audio/sfx/sfx_enemy_shockwave.ogg",
+        "audio/sfx/sfx_enemy_shockwave.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 60,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "level:z4_neon_rush_remix",
+      "triggers": [
+        "enemy.shockwave.fire"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small robot slamming the ground and sending a shockwave, low thump with a rolling rumble, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_player_land_hard",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_land_hard_01.ogg",
+        "audio/sfx/sfx_player_land_hard_01.m4a",
+        "audio/sfx/sfx_player_land_hard_02.ogg",
+        "audio/sfx/sfx_player_land_hard_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "player.land.hard"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Heavy landing on solid ground after a long fall, deep punchy thump with a short crunchy impact and quick rumble tail, close-mic, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_player_bump",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_bump.ogg",
+        "audio/sfx/sfx_player_bump.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "player.wall.bump",
+        "player.ceiling.bonk"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small body bumping into a solid wall, short dull soft thud with a tiny knock, dry and close, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_step_grass",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_step_grass_01.ogg",
+        "audio/sfx/sfx_step_grass_01.m4a",
+        "audio/sfx/sfx_step_grass_02.ogg",
+        "audio/sfx/sfx_step_grass_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 2,
+      "gainDb": -8,
+      "pitchJitter": 0.06,
+      "scope": "gesture",
+      "triggers": [
+        "player.step"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Single light sneaker footstep on short grass, soft swishy tap, very short and dry, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_step_stone",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_step_stone_01.ogg",
+        "audio/sfx/sfx_step_stone_01.m4a",
+        "audio/sfx/sfx_step_stone_02.ogg",
+        "audio/sfx/sfx_step_stone_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 2,
+      "gainDb": -8,
+      "pitchJitter": 0.06,
+      "scope": "level:z2_wizard_academy",
+      "triggers": [
+        "player.step"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Single light sneaker footstep on a stone floor, crisp hard tap with a faint hall echo, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_step_marble",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_step_marble_01.ogg",
+        "audio/sfx/sfx_step_marble_01.m4a",
+        "audio/sfx/sfx_step_marble_02.ogg",
+        "audio/sfx/sfx_step_marble_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 2,
+      "gainDb": -8,
+      "pitchJitter": 0.06,
+      "scope": "level:z3_capital_mansion",
+      "triggers": [
+        "player.step"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Single light shoe footstep on polished marble, clean bright click, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_step_metal",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_step_metal_01.ogg",
+        "audio/sfx/sfx_step_metal_01.m4a",
+        "audio/sfx/sfx_step_metal_02.ogg",
+        "audio/sfx/sfx_step_metal_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 2,
+      "gainDb": -8,
+      "pitchJitter": 0.06,
+      "scope": "level:z4_neon_rush_remix",
+      "triggers": [
+        "player.step"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Single light sneaker footstep on a metal grating, small ringing clank, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_player_fall",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_player_fall.ogg",
+        "audio/sfx/sfx_player_fall.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 80,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "gesture",
+      "triggers": [
+        "player.death.pit",
+        "player.death.void"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Cartoon fall into a deep pit, quick descending slide whistle fading away into the distance, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_heartbeat_loop",
+      "bus": "sfx",
+      "group": "player",
+      "files": [
+        "audio/sfx/sfx_heartbeat_loop.ogg",
+        "audio/sfx/sfx_heartbeat_loop.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 80,
+      "maxInstances": 1,
+      "gainDb": -4,
+      "pitchJitter": 0,
+      "scope": "gesture",
+      "triggers": [
+        "player.tickets.zero"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Steady tense heartbeat, two low thumping beats in a row, dry, even level throughout, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1.2,
+          "prompt_influence": 0.5,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 1.2
+    },
+    {
+      "id": "sfx_boss_hit",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_boss_hit_01.ogg",
+        "audio/sfx/sfx_boss_hit_01.m4a",
+        "audio/sfx/sfx_boss_hit_02.ogg",
+        "audio/sfx/sfx_boss_hit_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.hit"
+      ],
+      "status": "new",
+      "legacy": "boss_hit",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Heavy hit landing on a large boss, punchy metallic impact with a crunchy distorted crack, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_boss_explode",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_boss_explode_01.ogg",
+        "audio/sfx/sfx_boss_explode_01.m4a",
+        "audio/sfx/sfx_boss_explode_02.ogg",
+        "audio/sfx/sfx_boss_explode_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 3,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.explode.small"
+      ],
+      "status": "new",
+      "legacy": "boss_explode",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Small explosion burst, punchy crunchy boom with a quick debris crackle, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_boss_explode_big",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_boss_explode_big.ogg",
+        "audio/sfx/sfx_boss_explode_big.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 3,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.explode.big"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Big final explosion, massive crunchy boom with a deep rumbling tail and scattered debris, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.8,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "standIn": "boss_explode"
+    },
+    {
+      "id": "sfx_boss_telegraph",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_boss_telegraph.ogg",
+        "audio/sfx/sfx_boss_telegraph.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.telegraph",
+        "boss.sub_telegraph"
+      ],
+      "status": "new",
+      "legacy": "boss_telegraph",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Boss attack warning, ominous low rising square-wave swell with a sharp alarm blip at the end, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_boss_deflect",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_boss_deflect.ogg",
+        "audio/sfx/sfx_boss_deflect.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.deflect"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Attack deflected off hard armor, bright metallic tink with a short ring, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_boss_weak_open",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_boss_weak_open.ogg",
+        "audio/sfx/sfx_boss_weak_open.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.weak_point.open"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Dazed and dizzy cue, wobbly descending cartoon warble with little twinkling chirps, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_boss_final_blow",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_boss_final_blow.ogg",
+        "audio/sfx/sfx_boss_final_blow.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.final_blow"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Final decisive hit, huge punchy impact with a sharp crack and a ringing tail, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_boss_desperation",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_boss_desperation.ogg",
+        "audio/sfx/sfx_boss_desperation.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.desperation"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Alarm siren pulsing twice, urgent low electronic wail with a heavy pulse, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_rug_flutter",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_rug_flutter.ogg",
+        "audio/sfx/sfx_rug_flutter.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:rug_pull",
+      "triggers": [
+        "boss.rug_pull.intro",
+        "boss.rug_pull.telegraph.sweep_dust"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Heavy rug flapping and shaking in the air, fast cloth flutter with dusty snaps, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_rug_whoosh",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_rug_whoosh.ogg",
+        "audio/sfx/sfx_rug_whoosh.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:rug_pull",
+      "triggers": [
+        "boss.rug_pull.attack.sweep",
+        "boss.rug_pull.attack.dust",
+        "boss.rug_pull.attack.tassel_fan",
+        "boss.rug_pull.attack.fray_boomerang"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Large fabric sweeping fast through the air, broad airy whoosh with a cloth rustle, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_rug_slam",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_rug_slam_01.ogg",
+        "audio/sfx/sfx_rug_slam_01.m4a",
+        "audio/sfx/sfx_rug_slam_02.ogg",
+        "audio/sfx/sfx_rug_slam_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "boss:rug_pull",
+      "triggers": [
+        "boss.rug_pull.drop_impact",
+        "boss.rug_pull.flop",
+        "boss.rug_pull.attack.loom_columns"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Heavy rug slamming flat onto a stone floor, deep dusty thump with a cloth slap, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_rug_snarl",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_rug_snarl.ogg",
+        "audio/sfx/sfx_rug_snarl.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:rug_pull",
+      "triggers": [
+        "boss.rug_pull.phase"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Thick fabric twisting and stretching tight, creaking cloth strain ending in a sharp snap, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_rug_unravel",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_rug_unravel.ogg",
+        "audio/sfx/sfx_rug_unravel.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:rug_pull",
+      "triggers": [
+        "boss.rug_pull.final_blow"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Woven rug tearing and unravelling, ripping fabric tear with threads snapping, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_demon_splat",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_demon_splat_01.ogg",
+        "audio/sfx/sfx_demon_splat_01.m4a",
+        "audio/sfx/sfx_demon_splat_02.ogg",
+        "audio/sfx/sfx_demon_splat_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "boss:library_demon",
+      "triggers": [
+        "boss.library_demon.ink_drop",
+        "boss.library_demon.attack.ink_seals",
+        "boss.library_demon.attack.ink_wave"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Thick ink drop splashing onto stone, wet gloopy splat, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_demon_pages",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_demon_pages.ogg",
+        "audio/sfx/sfx_demon_pages.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:library_demon",
+      "triggers": [
+        "boss.library_demon.telegraph.pages",
+        "boss.library_demon.attack.pages",
+        "boss.library_demon.attack.quill_fall"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Book pages riffling then flung out, fast paper flutter whoosh, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_demon_book_slam",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_demon_book_slam.ogg",
+        "audio/sfx/sfx_demon_book_slam.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "boss:library_demon",
+      "triggers": [
+        "boss.library_demon.slam",
+        "boss.library_demon.attack.bookends",
+        "boss.library_demon.sink"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Huge heavy book slamming shut on a floor, deep papery boom with a hollow echo, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_demon_roar",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_demon_roar.ogg",
+        "audio/sfx/sfx_demon_roar.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:library_demon",
+      "triggers": [
+        "boss.library_demon.intro",
+        "boss.library_demon.phase"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Smoky creature roar, breathy deep growl with a hissing whisper tail, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_demon_dissipate",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_demon_dissipate.ogg",
+        "audio/sfx/sfx_demon_dissipate.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:library_demon",
+      "triggers": [
+        "boss.library_demon.final_blow"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Thick smoke dispersing, breathy hiss fading into soft fluttering pages, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_broc_rev",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_broc_rev.ogg",
+        "audio/sfx/sfx_broc_rev.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:broccoli_head",
+      "triggers": [
+        "boss.broccoli_head.intro",
+        "boss.broccoli_head.telegraph.zip",
+        "boss.broccoli_head.telegraph.tornado",
+        "boss.broccoli_head.attack.wheelie"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Hoverboard jet revving up, rising whiny turbine hum with a buzzy crackle, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_broc_zip",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_broc_zip.ogg",
+        "audio/sfx/sfx_broc_zip.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:broccoli_head",
+      "triggers": [
+        "boss.broccoli_head.attack.zip",
+        "boss.broccoli_head.attack.fakeout",
+        "boss.broccoli_head.attack.tornado"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Hoverboard zooming past, fast jet whoosh with a doppler whine, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_broc_can_throw",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_broc_can_throw.ogg",
+        "audio/sfx/sfx_broc_can_throw.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:broccoli_head",
+      "triggers": [
+        "boss.broccoli_head.attack.cans",
+        "boss.broccoli_head.can_split"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Soda can tossed and fizzing, can pop with a spraying fizz hiss, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_broc_can_clank",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_broc_can_clank_01.ogg",
+        "audio/sfx/sfx_broc_can_clank_01.m4a",
+        "audio/sfx/sfx_broc_can_clank_02.ogg",
+        "audio/sfx/sfx_broc_can_clank_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "boss:broccoli_head",
+      "triggers": [
+        "boss.broccoli_head.can_bounce",
+        "boss.broccoli_head.attack.board_drop"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Aluminum can bouncing on a hard floor, hollow tinny clank, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_broc_sparks_loop",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_broc_sparks_loop.ogg",
+        "audio/sfx/sfx_broc_sparks_loop.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 90,
+      "maxInstances": 1,
+      "gainDb": -3,
+      "pitchJitter": 0,
+      "scope": "boss:broccoli_head",
+      "triggers": [
+        "boss.broccoli_head.attack.sparks",
+        "boss.broccoli_head.phase",
+        "boss.broccoli_head.attack.rail_burst"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Continuous electric sparks showering, crackling sizzling spark bursts with a buzzing hum, even level throughout, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 1,
+          "prompt_influence": 0.5,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 1
+    },
+    {
+      "id": "sfx_broc_comb",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_broc_comb.ogg",
+        "audio/sfx/sfx_broc_comb.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:broccoli_head",
+      "triggers": [
+        "boss.broccoli_head.comb"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Quick comb stroke through thick hair, short bristly swish, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_broc_wipeout",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_broc_wipeout.ogg",
+        "audio/sfx/sfx_broc_wipeout.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:broccoli_head",
+      "triggers": [
+        "boss.broccoli_head.final_blow"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Hoverboard crashing and spinning out, metallic scrape and clatter with a fading turbine whine, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_exec_throw",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_exec_throw.ogg",
+        "audio/sfx/sfx_exec_throw.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:the_executive",
+      "triggers": [
+        "boss.the_executive.attack.briefcase",
+        "boss.the_executive.attack.red_tape"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Heavy briefcase thrown hard, quick airy whoosh with a leather flap, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_exec_case_land",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_exec_case_land_01.ogg",
+        "audio/sfx/sfx_exec_case_land_01.m4a",
+        "audio/sfx/sfx_exec_case_land_02.ogg",
+        "audio/sfx/sfx_exec_case_land_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "boss:the_executive",
+      "triggers": [
+        "boss.the_executive.case_land",
+        "boss.the_executive.attack.stamp"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Briefcase crashing open on a rooftop, solid thud with a burst of fluttering paper, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_exec_arrow_land",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_exec_arrow_land_01.ogg",
+        "audio/sfx/sfx_exec_arrow_land_01.m4a",
+        "audio/sfx/sfx_exec_arrow_land_02.ogg",
+        "audio/sfx/sfx_exec_arrow_land_02.m4a"
+      ],
+      "variants": 2,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.06,
+      "scope": "boss:the_executive",
+      "triggers": [
+        "boss.the_executive.arrow_land",
+        "boss.the_executive.attack.arrow_slide"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Heavy metal arrow sign stabbing into concrete, hard thunk with a short ring, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_exec_bell",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_exec_bell.ogg",
+        "audio/sfx/sfx_exec_bell.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:the_executive",
+      "triggers": [
+        "boss.the_executive.attack.closing_bell"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Large brass bell struck once, loud clanging ring with a shimmering decay, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_exec_roof_split",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_exec_roof_split.ogg",
+        "audio/sfx/sfx_exec_roof_split.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:the_executive",
+      "triggers": [
+        "boss.the_executive.roof_split",
+        "boss.the_executive.phase"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Concrete rooftop cracking apart, deep rumbling crack building into a heavy breaking crash, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.8,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_exec_phone",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_exec_phone.ogg",
+        "audio/sfx/sfx_exec_phone.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:the_executive",
+      "triggers": [
+        "boss.the_executive.phone"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Cell phone vibrating on silent, two short buzzing rattles, dry, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "sfx_exec_tape_stop",
+      "bus": "sfx",
+      "group": "boss",
+      "files": [
+        "audio/sfx/sfx_exec_tape_stop.ogg",
+        "audio/sfx/sfx_exec_tape_stop.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 90,
+      "maxInstances": 4,
+      "gainDb": 0,
+      "pitchJitter": 0.03,
+      "scope": "boss:the_executive",
+      "triggers": [
+        "boss.the_executive.final_blow"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Sudden tape stop, sound pitching down into a low groan with a cloth whip snap, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.6,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "stg_level_start",
+      "bus": "music",
+      "group": "stinger",
+      "files": [
+        "audio/sfx/stg_level_start.ogg",
+        "audio/sfx/stg_level_start.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 85,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "gesture",
+      "triggers": [
+        "level.start"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Short upbeat chiptune start jingle, quick rising square-wave fanfare with a punchy drum hit, clear ending, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 2,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "stg_boss_intro",
+      "bus": "music",
+      "group": "stinger",
+      "files": [
+        "audio/sfx/stg_boss_intro.ogg",
+        "audio/sfx/stg_boss_intro.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 85,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.intro"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Ominous boss intro sting, deep impact boom followed by a menacing descending square-wave motif, clear ending, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 2,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "stg_boss_phase_riser",
+      "bus": "music",
+      "group": "stinger",
+      "files": [
+        "audio/sfx/stg_boss_phase_riser.ogg",
+        "audio/sfx/stg_boss_phase_riser.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 85,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.phase"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Tense rising riser, fast accelerating square-wave pitch sweep with a noise swell ending in a hard hit, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 2,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "stg_boss_victory",
+      "bus": "music",
+      "group": "stinger",
+      "files": [
+        "audio/sfx/stg_boss_victory.ogg",
+        "audio/sfx/stg_boss_victory.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 85,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.victory"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Triumphant victory sting, bright ascending square-wave fanfare ending on a major chord, clear ending, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 2,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "stg_checkpoint",
+      "bus": "music",
+      "group": "stinger",
+      "files": [
+        "audio/sfx/stg_checkpoint.ogg",
+        "audio/sfx/stg_checkpoint.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 85,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "gesture",
+      "triggers": [
+        "world.checkpoint"
+      ],
+      "status": "new",
+      "legacy": "checkpoint",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Checkpoint reached chime, two bright bell-like square-wave notes with a sparkly tail, clear ending, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 2,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "stg_one_up",
+      "bus": "music",
+      "group": "stinger",
+      "files": [
+        "audio/sfx/stg_one_up.ogg",
+        "audio/sfx/stg_one_up.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 85,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "gesture",
+      "triggers": [
+        "player.life.gain"
+      ],
+      "status": "new",
+      "legacy": "one_up",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Extra life jingle, cheerful bouncy square-wave melody of six quick notes, clear ending, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 2,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "stg_emerald_get",
+      "bus": "music",
+      "group": "stinger",
+      "files": [
+        "audio/sfx/stg_emerald_get.ogg",
+        "audio/sfx/stg_emerald_get.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 85,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "gesture",
+      "triggers": [
+        "ui.tally.emerald"
+      ],
+      "status": "new",
+      "legacy": "emerald_get",
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Treasure gem collected fanfare, shimmering ascending chime arpeggio with a warm final chord, clear ending, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 2,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "stg_new_record",
+      "bus": "music",
+      "group": "stinger",
+      "files": [
+        "audio/sfx/stg_new_record.ogg",
+        "audio/sfx/stg_new_record.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 85,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "gesture",
+      "triggers": [
+        "ui.tally.new_best"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "New high score jingle, fast sparkling square-wave trill rising to a bright ding, clear ending, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 2,
+          "prompt_influence": 0.5
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "ui_settings_toggle",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_settings_toggle.ogg",
+        "audio/sfx/ui_settings_toggle.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.settings.toggle"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Option switch toggled, crisp small click with a tiny square-wave blip, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "ui_error",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_error.ogg",
+        "audio/sfx/ui_error.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.error"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Menu error buzz, short low double square-wave buzz, dry, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "ui_blip_hero",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_blip_hero.ogg",
+        "audio/sfx/ui_blip_hero.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.story.line.hero"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Dialogue text pop, single bright mid-pitched square-wave blip, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "ui_blip_boss",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_blip_boss.ogg",
+        "audio/sfx/ui_blip_boss.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.story.line.boss"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Dialogue text pop, single gritty low detuned square-wave blip, menacing, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "ui_blip_narrator",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_blip_narrator.ogg",
+        "audio/sfx/ui_blip_narrator.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.story.line.narrator",
+        "ui.hud.prompt",
+        "ui.game_over.choices"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Dialogue text pop, single soft airy high sine blip with a short echo, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "ui_tally_bonus",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_tally_bonus.ogg",
+        "audio/sfx/ui_tally_bonus.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.tally.rank"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Score rank stamp, punchy stamp thud with a bright chime accent, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "ui_hurry",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_hurry.ogg",
+        "audio/sfx/ui_hurry.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.hud.hurry",
+        "ui.hud.powerup_low"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Time running out warning, two urgent high square-wave beeps, dry, very short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "ui_hub_exit",
+      "bus": "ui",
+      "group": "ui",
+      "files": [
+        "audio/sfx/ui_hub_exit.ogg",
+        "audio/sfx/ui_hub_exit.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 40,
+      "maxInstances": 2,
+      "gainDb": 0,
+      "pitchJitter": 0.02,
+      "scope": "gesture",
+      "triggers": [
+        "ui.hub.exit"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Leaving the game, soft descending whoosh with a gentle closing chime, short, retro arcade style, punchy, slightly crunchy",
+        "settings": {
+          "duration_seconds": 0.5,
+          "prompt_influence": 0.6
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true
+    },
+    {
+      "id": "amb_z1_hills",
+      "bus": "ambience",
+      "group": "ambience",
+      "files": [
+        "audio/ambience/amb_z1_hills.ogg",
+        "audio/ambience/amb_z1_hills.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 20,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "level:z1_retro_rush_hills",
+      "triggers": [
+        "ambience.level.z1"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Bright seaside hills outdoors, soft surf wash in the distance, light breeze through palm fronds, sparse tropical birds and distant gulls, even level throughout, seamless loop",
+        "settings": {
+          "duration_seconds": 16,
+          "prompt_influence": 0.3,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 16
+    },
+    {
+      "id": "amb_z1_waterfall",
+      "bus": "ambience",
+      "group": "ambience",
+      "files": [
+        "audio/ambience/amb_z1_waterfall.ogg",
+        "audio/ambience/amb_z1_waterfall.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 20,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "level:z1_retro_rush_hills",
+      "triggers": [
+        "ambience.waterfall.near",
+        "ambience.level.z1.act2"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Continuous waterfall rush, steady white water pouring into a rocky pool, even level throughout, seamless loop",
+        "settings": {
+          "duration_seconds": 16,
+          "prompt_influence": 0.3,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 16
+    },
+    {
+      "id": "amb_z2_academy",
+      "bus": "ambience",
+      "group": "ambience",
+      "files": [
+        "audio/ambience/amb_z2_academy.ogg",
+        "audio/ambience/amb_z2_academy.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 20,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "level:z2_wizard_academy",
+      "triggers": [
+        "ambience.level.z2"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Large stone castle hall at night, hollow room tone, distant owl hoots, faint page rustles, occasional far-off bell toll, soft airy chime pad, even level throughout, seamless loop",
+        "settings": {
+          "duration_seconds": 16,
+          "prompt_influence": 0.3,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 16
+    },
+    {
+      "id": "amb_z2_broom_chase",
+      "bus": "ambience",
+      "group": "ambience",
+      "files": [
+        "audio/ambience/amb_z2_broom_chase.ogg",
+        "audio/ambience/amb_z2_broom_chase.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 20,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "level:z2_wizard_academy",
+      "triggers": [
+        "ambience.broom_chase"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Rushing wind while flying fast through open night air, steady airy roar with fluttering bristles, even level throughout, seamless loop",
+        "settings": {
+          "duration_seconds": 16,
+          "prompt_influence": 0.3,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 16
+    },
+    {
+      "id": "amb_z3_mansion",
+      "bus": "ambience",
+      "group": "ambience",
+      "files": [
+        "audio/ambience/amb_z3_mansion.ogg",
+        "audio/ambience/amb_z3_mansion.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 20,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "level:z3_capital_mansion",
+      "triggers": [
+        "ambience.level.z3.act1"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Evening garden outside a grand house, fountain trickle, distant sprinklers, soft evening birds, faint muffled party murmur, even level throughout, seamless loop",
+        "settings": {
+          "duration_seconds": 16,
+          "prompt_influence": 0.3,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 16
+    },
+    {
+      "id": "amb_z3_bunker",
+      "bus": "ambience",
+      "group": "ambience",
+      "files": [
+        "audio/ambience/amb_z3_bunker.ogg",
+        "audio/ambience/amb_z3_bunker.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 20,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "level:z3_capital_mansion",
+      "triggers": [
+        "ambience.level.z3.act2"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Deep underground bunker, low droning ventilation hum, distant dripping pipes, faint far-off alarm pings, sparse and claustrophobic, even level throughout, seamless loop",
+        "settings": {
+          "duration_seconds": 16,
+          "prompt_influence": 0.3,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 16
+    },
+    {
+      "id": "amb_z4_neon",
+      "bus": "ambience",
+      "group": "ambience",
+      "files": [
+        "audio/ambience/amb_z4_neon.ogg",
+        "audio/ambience/amb_z4_neon.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 20,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "level:z4_neon_rush_remix",
+      "triggers": [
+        "ambience.level.z4"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Night city rooftop, low electric city hum, buzzing neon tube crackle, distant traffic whooshes, light wind, even level throughout, seamless loop",
+        "settings": {
+          "duration_seconds": 16,
+          "prompt_influence": 0.3,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 16
+    },
+    {
+      "id": "amb_fluid_well",
+      "bus": "ambience",
+      "group": "ambience",
+      "files": [
+        "audio/ambience/amb_fluid_well.ogg",
+        "audio/ambience/amb_fluid_well.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 20,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "level:*",
+      "triggers": [
+        "ambience.well.near"
+      ],
+      "status": "new",
+      "legacy": null,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "Thick bubbling liquid in a pit, slow gloopy bubbles popping with a low simmering hiss, even level throughout, seamless loop",
+        "settings": {
+          "duration_seconds": 16,
+          "prompt_influence": 0.3,
+          "loop": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": null,
+        "credits": null
+      },
+      "pending": true,
+      "loopSeconds": 16
+    },
+    {
+      "id": "mus_title",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/title.ogg",
+        "audio/music/title.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": -8,
+      "pitchJitter": 0,
+      "scope": "music",
+      "triggers": [
+        "scene.title",
+        "scene.ending",
+        "story.portal_incomplete"
+      ],
+      "status": "existing",
+      "legacy": "title",
+      "placeholder": true,
+      "bpm": 120,
+      "beatsPerBar": 4,
+      "bars": 8,
+      "lengthSec": 16,
+      "source": {
+        "generator": "procedural",
+        "script": "audio/tools/make_audio.py"
+      }
+    },
+    {
+      "id": "mus_zone_select",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/zone_select.ogg",
+        "audio/music/zone_select.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": -6,
+      "pitchJitter": 0,
+      "scope": "music",
+      "triggers": [
+        "scene.zone_select"
+      ],
+      "status": "existing",
+      "legacy": "zone_select",
+      "placeholder": true,
+      "bpm": 128,
+      "beatsPerBar": 4,
+      "bars": 8,
+      "lengthSec": 15,
+      "source": {
+        "generator": "procedural",
+        "script": "audio/tools/make_audio.py"
+      }
+    },
+    {
+      "id": "mus_z1",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/z1.ogg",
+        "audio/music/z1.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": -6.2,
+      "pitchJitter": 0,
+      "scope": "level:z1_retro_rush_hills",
+      "triggers": [
+        "music.level.z1"
+      ],
+      "status": "existing",
+      "legacy": "z1",
+      "placeholder": true,
+      "bpm": 150,
+      "beatsPerBar": 4,
+      "bars": 16,
+      "lengthSec": 25.6,
+      "source": {
+        "generator": "procedural",
+        "script": "audio/tools/make_audio.py"
+      }
+    },
+    {
+      "id": "mus_z2",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/z2.ogg",
+        "audio/music/z2.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": -4.5,
+      "pitchJitter": 0,
+      "scope": "level:z2_wizard_academy",
+      "triggers": [
+        "music.level.z2"
+      ],
+      "status": "existing",
+      "legacy": "z2",
+      "placeholder": true,
+      "bpm": 132,
+      "beatsPerBar": 4,
+      "bars": 16,
+      "lengthSec": 29.09,
+      "source": {
+        "generator": "procedural",
+        "script": "audio/tools/make_audio.py"
+      }
+    },
+    {
+      "id": "mus_z3",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/z3.ogg",
+        "audio/music/z3.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": -7.9,
+      "pitchJitter": 0,
+      "scope": "level:z3_capital_mansion",
+      "triggers": [
+        "music.level.z3"
+      ],
+      "status": "existing",
+      "legacy": "z3",
+      "placeholder": true,
+      "bpm": 112,
+      "beatsPerBar": 4,
+      "bars": 12,
+      "lengthSec": 25.71,
+      "source": {
+        "generator": "procedural",
+        "script": "audio/tools/make_audio.py"
+      }
+    },
+    {
+      "id": "mus_z4",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/z4.ogg",
+        "audio/music/z4.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": -7.7,
+      "pitchJitter": 0,
+      "scope": "level:z4_neon_rush_remix",
+      "triggers": [
+        "music.level.z4"
+      ],
+      "status": "existing",
+      "legacy": "z4",
+      "placeholder": true,
+      "bpm": 172,
+      "beatsPerBar": 4,
+      "bars": 16,
+      "lengthSec": 22.33,
+      "source": {
+        "generator": "procedural",
+        "script": "audio/tools/make_audio.py"
+      }
+    },
+    {
+      "id": "mus_boss",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/boss.ogg",
+        "audio/music/boss.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": -6.5,
+      "pitchJitter": 0,
+      "scope": "boss:*",
+      "triggers": [
+        "music.boss.fallback_p1"
+      ],
+      "status": "existing",
+      "legacy": "boss",
+      "placeholder": true,
+      "bpm": 160,
+      "beatsPerBar": 4,
+      "bars": 8,
+      "lengthSec": 12,
+      "source": {
+        "generator": "procedural",
+        "script": "audio/tools/make_audio.py"
+      }
+    },
+    {
+      "id": "mus_act_clear",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/act_clear.ogg",
+        "audio/music/act_clear.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": -7.6,
+      "pitchJitter": 0,
+      "scope": "level:*",
+      "triggers": [
+        "music.act_clear"
+      ],
+      "status": "existing",
+      "legacy": "act_clear",
+      "placeholder": true,
+      "bpm": 150,
+      "beatsPerBar": 4,
+      "bars": null,
+      "lengthSec": 4.2,
+      "source": {
+        "generator": "procedural",
+        "script": "audio/tools/make_audio.py"
+      }
+    },
+    {
+      "id": "mus_game_over",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/game_over.ogg",
+        "audio/music/game_over.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": -7.8,
+      "pitchJitter": 0,
+      "scope": "music",
+      "triggers": [
+        "music.game_over"
+      ],
+      "status": "existing",
+      "legacy": "game_over",
+      "placeholder": true,
+      "bpm": 96,
+      "beatsPerBar": 4,
+      "bars": null,
+      "lengthSec": 5.8,
+      "source": {
+        "generator": "procedural",
+        "script": "audio/tools/make_audio.py"
+      }
+    },
+    {
+      "id": "mus_boss_p2",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/boss_p2.ogg",
+        "audio/music/boss_p2.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:*",
+      "triggers": [
+        "music.boss.fallback_p2"
+      ],
+      "status": "new",
+      "legacy": null,
+      "bpm": 160,
+      "beatsPerBar": 4,
+      "bars": 31,
+      "lengthSec": 46.5,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_music_v2_5",
+        "prompt": "Early-90s 16-bit console chiptune boss fight music, final phase. Pure sound-chip timbres: pulse-wave lead melody, triangle-wave bass, white-noise snare and hi-hats, FM-style stabs. E phrygian, 160 BPM, 4/4. Frantic and menacing: rapid sixteenth-note alarm arpeggios, galloping octave bass, double-time hats, constant maximum intensity. Instrumental, seamless loop, no intro fade, no ending.",
+        "settings": {
+          "duration_seconds": 46.5,
+          "instrumental": true
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "XYMVXRPSb6cONnFG3syL",
+        "credits": 360
+      }
+    },
+    {
+      "id": "mus_boss_rug_pull_p1",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/boss_rug_pull_p1.ogg",
+        "audio/music/boss_rug_pull_p1.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:rug_pull",
+      "triggers": [
+        "music.boss.rug_pull.p1"
+      ],
+      "status": "new",
+      "legacy": null,
+      "fallback": "mus_boss",
+      "bpm": 152,
+      "beatsPerBar": 4,
+      "bars": 31,
+      "lengthSec": 48.954,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_music_v2_5",
+        "prompt": "Early-90s 16-bit console chiptune boss fight music with a sunny tropical edge. Pulse-wave lead, bouncy triangle bass, steel-drum-like square plucks, noise-channel drums. A minor, 152 BPM, 4/4. Mischievous and menacing but light on its feet, syncopated hook, steady high energy throughout. Instrumental, seamless loop, no intro fade, no ending.",
+        "settings": {
+          "model_id": "eleven_music_v2_5",
+          "node_type": "music",
+          "duration_seconds": 50.53,
+          "instrumental": true,
+          "lyrics_type": "instrumental",
+          "generations_count": 2,
+          "flow_id": "jDtiy9IbA9490jfoQRnt",
+          "processing": "raw conformed to exactly 32 bars (pad/trim at the end), then process-audio.mjs --kind music --loop --bpm 152 (1-bar seam crossfade -> 31 bars), loudnorm -16 LUFS / -1.5 dBTP, Opus 96k + AAC 128k"
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "sR6353OG6StgTXzikMj0",
+        "credits": 379,
+        "credits_all_takes": 758,
+        "rejected_generation_id": "vjPiQOjlLzzqOsdJMbAd"
+      }
+    },
+    {
+      "id": "mus_boss_rug_pull_p2",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/boss_rug_pull_p2.ogg",
+        "audio/music/boss_rug_pull_p2.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:rug_pull",
+      "triggers": [
+        "music.boss.rug_pull.p2"
+      ],
+      "status": "new",
+      "legacy": null,
+      "fallback": "mus_boss_p2",
+      "bpm": 152,
+      "beatsPerBar": 4,
+      "bars": 31,
+      "lengthSec": 48.954,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_music_v2_5",
+        "prompt": "Phase two of the same boss theme as the reference: same 16-bit chiptune palette, A minor, 152 BPM. Faster-feeling and more frantic: sixteenth-note alarm arpeggios, octave-jumping triangle bass, busier noise drums with fills, the hook pushed higher, maximum intensity throughout. Instrumental, seamless loop, no intro fade, no ending.",
+        "settings": {
+          "model_id": "eleven_music_v2_5",
+          "node_type": "music",
+          "duration_seconds": 50.53,
+          "instrumental": true,
+          "lyrics_type": "instrumental",
+          "generations_count": 2,
+          "flow_id": "jDtiy9IbA9490jfoQRnt",
+          "processing": "raw conformed to exactly 32 bars (pad/trim at the end), then process-audio.mjs --kind music --loop --bpm 152 (1-bar seam crossfade -> 31 bars), loudnorm -16 LUFS / -1.5 dBTP, Opus 96k + AAC 128k"
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "Jh6GAXywq8kBKKCSuIwI",
+        "credits": 379,
+        "credits_all_takes": 758,
+        "rejected_generation_id": "TnnsqSQCgqOsyqzoEoum"
+      }
+    },
+    {
+      "id": "mus_boss_library_demon_p1",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/boss_library_demon_p1.ogg",
+        "audio/music/boss_library_demon_p1.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:library_demon",
+      "triggers": [
+        "music.boss.library_demon.p1"
+      ],
+      "status": "new",
+      "legacy": null,
+      "fallback": "mus_boss",
+      "bpm": 140,
+      "beatsPerBar": 4,
+      "bars": 31,
+      "lengthSec": 53.149,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_music_v2_5",
+        "prompt": "Early-90s 16-bit console chiptune boss fight music, dark and arcane. Pulse-wave organ chords, harpsichord-like square arpeggios, triangle bass, noise-channel drums with tom rolls. D harmonic minor, 140 BPM, 4/4. Ominous, spooky and driving, waltzing countermelody over a steady beat, high energy throughout. Instrumental, seamless loop, no intro fade, no ending.",
+        "settings": {
+          "model_id": "eleven_music_v2_5",
+          "node_type": "music",
+          "duration_seconds": 54.86,
+          "instrumental": true,
+          "lyrics_type": "instrumental",
+          "generations_count": 2,
+          "flow_id": "jDtiy9IbA9490jfoQRnt",
+          "processing": "raw conformed to exactly 32 bars (pad/trim at the end), then process-audio.mjs --kind music --loop --bpm 140 (1-bar seam crossfade -> 31 bars), loudnorm -16 LUFS / -1.5 dBTP, Opus 96k + AAC 128k"
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "Yx4aff1Bq4HBQ311Hwa6",
+        "credits": 411,
+        "credits_all_takes": 822,
+        "rejected_generation_id": "xGSTADQfk5yMLqK3CULq"
+      }
+    },
+    {
+      "id": "mus_boss_library_demon_p2",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/boss_library_demon_p2.ogg",
+        "audio/music/boss_library_demon_p2.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:library_demon",
+      "triggers": [
+        "music.boss.library_demon.p2"
+      ],
+      "status": "new",
+      "legacy": null,
+      "fallback": "mus_boss_p2",
+      "bpm": 140,
+      "beatsPerBar": 4,
+      "bars": 31,
+      "lengthSec": 53.149,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_music_v2_5",
+        "prompt": "Phase two of the same boss theme as the reference: same 16-bit chiptune palette, D harmonic minor, 140 BPM, 4/4. More frantic and driving: pounding organ-like pulse chords on every beat, racing harpsichord-like arpeggios, rolling tom fills, the hook played an octave higher, maximum intensity throughout. Instrumental, seamless loop, no intro fade, no ending.",
+        "settings": {
+          "model_id": "eleven_music_v2_5",
+          "node_type": "music",
+          "duration_seconds": 54.86,
+          "instrumental": true,
+          "lyrics_type": "instrumental",
+          "generations_count": 2,
+          "flow_id": "jDtiy9IbA9490jfoQRnt",
+          "processing": "raw conformed to exactly 32 bars (pad/trim at the end), then process-audio.mjs --kind music --loop --bpm 140 (1-bar seam crossfade -> 31 bars), loudnorm -16 LUFS / -1.5 dBTP, Opus 96k + AAC 128k"
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "iSlS8kvaKRxhlpWo1JxI",
+        "credits": 411,
+        "credits_all_takes": 1233,
+        "rejected_generation_id": [
+          "DT9wO9V7wiwtF012xAZ2",
+          "JcL2rxX7cI6CSCdw6TT4"
+        ]
+      }
+    },
+    {
+      "id": "mus_boss_broccoli_head_p1",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/boss_broccoli_head_p1.ogg",
+        "audio/music/boss_broccoli_head_p1.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:broccoli_head",
+      "triggers": [
+        "music.boss.broccoli_head.p1"
+      ],
+      "status": "new",
+      "legacy": null,
+      "fallback": "mus_boss",
+      "bpm": 168,
+      "beatsPerBar": 4,
+      "bars": 31,
+      "lengthSec": 44.292,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_music_v2_5",
+        "prompt": "Early-90s 16-bit console chiptune boss fight music, cocky and funky. FM slap bass, choppy pulse-wave guitar stabs, bright square lead, crisp noise-channel drums with a backbeat. F sharp minor, 168 BPM, 4/4. Swaggering, fast and showy, skate-park attitude, high energy throughout. Instrumental, seamless loop, no intro fade, no ending.",
+        "settings": {
+          "model_id": "eleven_music_v2_5",
+          "node_type": "music",
+          "duration_seconds": 45.71,
+          "instrumental": true,
+          "lyrics_type": "instrumental",
+          "generations_count": 2,
+          "flow_id": "jDtiy9IbA9490jfoQRnt",
+          "processing": "raw conformed to exactly 32 bars (pad/trim at the end), then process-audio.mjs --kind music --loop --bpm 168 (1-bar seam crossfade -> 31 bars), loudnorm -16 LUFS / -1.5 dBTP, Opus 96k + AAC 128k"
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "wfJcSHWnRs9FFO01EMJ9",
+        "credits": 343,
+        "credits_all_takes": 686,
+        "rejected_generation_id": "n0t6Ig7GoYePil9RJ10u"
+      }
+    },
+    {
+      "id": "mus_boss_broccoli_head_p2",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/boss_broccoli_head_p2.ogg",
+        "audio/music/boss_broccoli_head_p2.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:broccoli_head",
+      "triggers": [
+        "music.boss.broccoli_head.p2"
+      ],
+      "status": "new",
+      "legacy": null,
+      "fallback": "mus_boss_p2",
+      "bpm": 168,
+      "beatsPerBar": 4,
+      "bars": 31,
+      "lengthSec": 44.292,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_music_v2_5",
+        "prompt": "Phase two of the same boss theme as the reference: same 16-bit chiptune palette, F sharp minor, 168 BPM. Faster-feeling and more frantic: double-time slap bass runs, screaming square lead, stuttering stabs, the hook pushed higher, maximum intensity throughout. Instrumental, seamless loop, no intro fade, no ending.",
+        "settings": {
+          "model_id": "eleven_music_v2_5",
+          "node_type": "music",
+          "duration_seconds": 45.71,
+          "instrumental": true,
+          "lyrics_type": "instrumental",
+          "generations_count": 2,
+          "flow_id": "jDtiy9IbA9490jfoQRnt",
+          "processing": "raw conformed to exactly 32 bars (pad/trim at the end), then process-audio.mjs --kind music --loop --bpm 168 (1-bar seam crossfade -> 31 bars), loudnorm -16 LUFS / -1.5 dBTP, Opus 96k + AAC 128k"
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "kalAUda8U2WMydj7nhsK",
+        "credits": 343,
+        "credits_all_takes": 686,
+        "rejected_generation_id": "FmhS61JiizQuMDTbe94Y"
+      }
+    },
+    {
+      "id": "mus_boss_the_executive_p1",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/boss_the_executive_p1.ogg",
+        "audio/music/boss_the_executive_p1.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:the_executive",
+      "triggers": [
+        "music.boss.the_executive.p1"
+      ],
+      "status": "new",
+      "legacy": null,
+      "fallback": "mus_boss",
+      "bpm": 176,
+      "beatsPerBar": 4,
+      "bars": 31,
+      "lengthSec": 42.279,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_music_v2_5",
+        "prompt": "Final boss music, 16-bit console chiptune fused with dark synthwave. Gritty pulse-wave lead, pulsing sawtooth-like bass in eighth notes, gated noise snare, cold neon arpeggios. C minor, 176 BPM, 4/4. Relentless, cold and corporate-menacing, a heroic final-battle feel, high energy throughout. Instrumental, seamless loop, no intro fade, no ending.",
+        "settings": {
+          "model_id": "eleven_music_v2_5",
+          "node_type": "music",
+          "duration_seconds": 43.64,
+          "instrumental": true,
+          "lyrics_type": "instrumental",
+          "generations_count": 2,
+          "flow_id": "jDtiy9IbA9490jfoQRnt",
+          "processing": "raw conformed to exactly 32 bars (pad/trim at the end), then process-audio.mjs --kind music --loop --bpm 176 (1-bar seam crossfade -> 31 bars), loudnorm -16 LUFS / -1.5 dBTP, Opus 96k + AAC 128k"
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "sgtoeCovHKmNpE67Kvlk",
+        "credits": 327,
+        "credits_all_takes": 654,
+        "rejected_generation_id": "Pzjzj5yBtevHi1fMjy1t"
+      }
+    },
+    {
+      "id": "mus_boss_the_executive_p2",
+      "bus": "music",
+      "group": "music",
+      "files": [
+        "audio/music/boss_the_executive_p2.ogg",
+        "audio/music/boss_the_executive_p2.m4a"
+      ],
+      "variants": 1,
+      "loop": true,
+      "priority": 100,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:the_executive",
+      "triggers": [
+        "music.boss.the_executive.p2"
+      ],
+      "status": "new",
+      "legacy": null,
+      "fallback": "mus_boss_p2",
+      "bpm": 176,
+      "beatsPerBar": 4,
+      "bars": 8,
+      "lengthSec": 10.916,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_music_v2_5",
+        "prompt": "Phase two of the same boss theme as the reference: same 16-bit chiptune and dark synthwave palette, C minor, 176 BPM, 4/4. More frantic: driving sixteenth-note bass, alarm-like neon arpeggios, gated snare rolls, the hook played an octave higher, relentless maximum intensity from the first bar to the last. Instrumental, seamless loop, no intro fade, no ending, full length.",
+        "settings": {
+          "model_id": "eleven_music_v2_5",
+          "node_type": "music",
+          "duration_seconds": 43.64,
+          "instrumental": true,
+          "lyrics_type": "instrumental",
+          "generations_count": 2,
+          "flow_id": "jDtiy9IbA9490jfoQRnt",
+          "processing": "raw conformed to exactly 9 bars (first 9 bars of a 16 s take) (pad/trim at the end), then process-audio.mjs --kind music --loop --bpm 176 (1-bar seam crossfade -> 8 bars), loudnorm -16 LUFS / -1.5 dBTP, Opus 96k + AAC 128k"
+        },
+        "flow_id": "jDtiy9IbA9490jfoQRnt",
+        "generation_id": "ig6ctD5MMK0DEOnOB4c6",
+        "credits": 327,
+        "credits_all_takes": 1308,
+        "rejected_generation_id": [
+          "ZZwxf6JYaLMd9F7gBeWf",
+          "T74uVYs5cZ3NWpadktZx",
+          "1TERHos3RulXEF192LWQ"
+        ]
+      }
+    }
+  ]
+}

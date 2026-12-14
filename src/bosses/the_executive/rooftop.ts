@@ -11,6 +11,7 @@ import type { Gfx } from '../../runtime/gfx';
 import { Node2D } from '../../runtime/node';
 import { rectShape, StaticBody2D } from '../../runtime/physics';
 import { Rect2, Vec2 } from '../../runtime/vec2';
+import { playCue, ROOFTOP_SOUNDS } from '../boss_audio';
 import { OUTLINE } from '../boss_fx';
 
 export type PlatformState = 'solid' | 'shaking' | 'falling' | 'gone';
@@ -47,6 +48,11 @@ export class RoofPlatform extends Node2D {
     return new Rect2(o.x, o.y, this.size.x, this.size.y);
   }
 
+  /** World x of its middle (sound pan); the local x while outside the tree. */
+  private centerX(): number {
+    return (this.isInsideTree() ? this.globalPosition.x : this.position.x) + this.size.x / 2;
+  }
+
   isSolid(): boolean {
     return this.state === 'solid' || this.state === 'shaking';
   }
@@ -55,6 +61,7 @@ export class RoofPlatform extends Node2D {
   knock(): void {
     if (!this.isSolid()) return;
     this.removeBody();
+    playCue(ROOFTOP_SOUNDS.fall, this.centerX());
     this.state = 'falling';
     this.timer = RoofPlatform.FALL_FRAMES;
     this.drop = 0;
@@ -64,6 +71,7 @@ export class RoofPlatform extends Node2D {
   /** Starts the one-second crumble (it shakes, then falls). */
   crumble(): void {
     if (this.state !== 'solid') return;
+    playCue(ROOFTOP_SOUNDS.shake, this.centerX());
     this.state = 'shaking';
     this.timer = RoofPlatform.CRUMBLE_FRAMES;
   }
@@ -78,6 +86,7 @@ export class RoofPlatform extends Node2D {
     this.state = 'solid';
     this.drop = 0;
     this.flicker = 24;
+    playCue(ROOFTOP_SOUNDS.restore, this.centerX());
     this.addBody();
   }
 

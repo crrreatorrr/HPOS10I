@@ -135,7 +135,7 @@ export class LevelSpring extends PlayerArea implements Configurable {
     if (player.state === 'dead') return;
     if (this._kind === SpringKind.SIDE) player.pushGround(this._facing * this.power(), SIDE_LOCK_FRAMES);
     else player.launch(this.launchVelocity(player));
-    Audio.playSfx('spring');
+    Audio.play('sfx_spring', { x: this.globalPosition.x, rate: this.strength === SpringStrength.YELLOW ? 1.0 : 0.9 });
     this.anim = 0;
   }
 

@@ -1,5 +1,6 @@
 import type { Gfx } from '../../../runtime/gfx';
 import { rectShape } from '../../../runtime/physics';
+import { Audio } from '../../../core/audio';
 import { Rect2, Vec2 } from '../../../runtime/vec2';
 import { Enemy } from '../enemy_base';
 import { Pellet } from '../pellet';
@@ -44,6 +45,7 @@ export class ShockwavePill extends Enemy {
     if (this.ticks > 0 && --this.ticks > 0) return;
     if (this.phase === 'warning') {
       this.fire();
+      Audio.play('sfx_enemy_shockwave', { x: this.globalPosition.x });
       this.phase = 'recoil';
       this.ticks = 16;
     } else if (this.phase === 'recoil') {

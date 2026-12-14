@@ -53,6 +53,8 @@ export class LavaVent extends PlayerArea implements Configurable {
     this.addShape(this.jet);
     this.addShape(this.base);
     this.addToGroup('level_hazard');
+    this.cycle.owner = this;
+    this.cycle.sounds = { warn: 'sfx_vent_warn', extend: 'sfx_vent_erupt', holdLoop: 'sfx_vent_flame_loop' };
   }
 
   applyProps(p: Props): void {
@@ -63,6 +65,11 @@ export class LavaVent extends PlayerArea implements Configurable {
 
   override ready(): void {
     this.cycle.reset();
+  }
+
+  override exitTree(): void {
+    super.exitTree();
+    this.cycle.stopSounds();
   }
 
   get rise(): number { return Math.round(this.height * this.cycle.amount); }
@@ -114,6 +121,8 @@ export class Burrower extends Enemy {
     super(name);
     this.cycle.extend = 22;
     this.cycle.hold = 54;
+    this.cycle.owner = this;
+    this.cycle.sounds = { warn: 'sfx_burrower_warn', extend: 'sfx_burrower_emerge' };
     this.addShape(this.body);
     this.addToGroup('level_hazard');
   }

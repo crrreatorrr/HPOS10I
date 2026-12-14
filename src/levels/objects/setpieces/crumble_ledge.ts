@@ -70,7 +70,7 @@ export class CrumbleLedge extends SetPiecePlatform implements Configurable {
           this.phase = CrumblePhase.SHAKING;
           this.timer = this.shakeFrames;
           this.shakeStarted.emit();
-          if (this.isVisibleInTree()) Audio.playSfx('enemy_telegraph');
+          if (this.isVisibleInTree()) Audio.play('sfx_crumble_shake', { x: this.globalPosition.x });
         }
         this.moveTo(this.home);
         break;
@@ -82,6 +82,7 @@ export class CrumbleLedge extends SetPiecePlatform implements Configurable {
           this.fallSpeed = 0;
           this.fallen = 0;
           this.fell.emit();
+          Audio.play('sfx_crumble_fall', { x: this.globalPosition.x });
           const s = this.styleNow();
           LevelFx.debris(this.parent, this.worldRect(), s.edge, s.shade, 4);
         }
@@ -105,6 +106,7 @@ export class CrumbleLedge extends SetPiecePlatform implements Configurable {
             this.visible = true;
             this.phase = CrumblePhase.IDLE;
             this.returned.emit();
+            Audio.play('sfx_platform_appear', { x: this.globalPosition.x });
           }
         } else {
           this.moveTo(this.position);

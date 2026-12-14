@@ -128,6 +128,8 @@ export class EndingScreen extends Node {
 
   /** Jumps to the end of the roll, or leaves when it is already there. */
   skip(): void {
+    if (this.leaving) return;
+    Audio.play('ui_menu_select');
     if (this.isRolled()) this.finish();
     else this.scroll = this.endScroll();
   }

@@ -7,6 +7,7 @@
 import { Layers } from '../../core/layers';
 import { circleShape } from '../../runtime/physics';
 import { tree, VIEW_H, VIEW_W } from '../../runtime/tree';
+import { Audio } from '../../core/audio';
 import { Rect2, type Vec2 } from '../../runtime/vec2';
 import { PlayerArea } from '../common/player_area';
 
@@ -29,6 +30,7 @@ export abstract class EnemyProjectile extends PlayerArea {
     for (const player of this.playersInside()) {
       if (player.state === 'dead') continue;
       if (!player.isAttacking()) player.hurt(this.globalPosition);
+      Audio.play('sfx_projectile_pop', { x: this.globalPosition.x });
       this.pop();
       return true;
     }

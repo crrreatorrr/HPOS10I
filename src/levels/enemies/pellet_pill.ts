@@ -11,6 +11,7 @@ import type { Player } from '../../player/player';
 import type { Gfx } from '../../runtime/gfx';
 import type { Node2D } from '../../runtime/node';
 import { rectShape } from '../../runtime/physics';
+import { Audio } from '../../core/audio';
 import { Vec2 } from '../../runtime/vec2';
 import { LevelFx } from '../common/level_fx';
 import type { Props } from '../common/props';
@@ -30,6 +31,8 @@ export class PelletPill extends Enemy {
 
   /** Frames between shots at difficulty 1. */
   fireInterval = 150;
+  /** Rate of the shot sound (audio only; the clerk's paper is higher). */
+  shootRate = 1;
   /** Pellet speed at difficulty 1, px/frame. */
   pelletSpeed = 2.0;
   shotRange = 320.0;
@@ -79,7 +82,7 @@ export class PelletPill extends Enemy {
     }
     if (this.timer >= this.intervalFrames(this.fireInterval)) {
       this.timer = 0;
-      this.fire();
+      if (this.fire()) Audio.play('sfx_enemy_shoot', { x: this.globalPosition.x, rate: this.shootRate });
     }
   }
 

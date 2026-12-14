@@ -55,7 +55,7 @@ export class LevelTicket extends PlayerArea {
     if (this.collected) return;
     this.collected = true;
     GameState.addTickets(1);
-    Audio.playSfx('ticket');
+    Audio.play('sfx_ticket_pickup', { x: this.globalPosition.x });
     LevelFx.ticketSparkle(this.parent, this.globalPosition);
     this.monitoring = false;
     this.hide();

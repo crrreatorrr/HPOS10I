@@ -1,5 +1,6 @@
 // The warning runs in full before either the moving solid or the floor
 // hazard starts moving. Each instance starts at rest, including after reload.
+import { Audio, type PlayOptions } from '../../../core/audio';
 import type { Node2D } from '../../../runtime/node';
 import { tree } from '../../../runtime/tree';
 import { clamp } from '../../../runtime/math';
@@ -8,6 +9,28 @@ import { LevelFx } from '../../common/level_fx';
 import type { Props } from '../../common/props';
 
 type Phase = 'rest' | 'warning' | 'extend' | 'hold' | 'retract';
+
+/** A one-shot: a manifest id, with optional rate and gain. */
+export type CycleSound = string | { id: string; rate?: number; gainDb?: number };
+
+/**
+ * What a hazard sounds like through its cycle (docs/audio/SOUND_MAP.md, Hazards). Audio only:
+ * nothing here changes the cycle. Positional at the owner's x.
+ */
+export interface HazardSounds {
+  /** The warning (only with a player within 260 px, like the old shared telegraph). */
+  warn?: string;
+  /** Extend starts (vent eruption, burrower pops out). */
+  extend?: CycleSound;
+  /** Extend reaches hold (the ram slams down). */
+  hold?: CycleSound;
+  /** A loop while held (the vent's flame), faded out at retract. */
+  holdLoop?: string;
+  /** Retract starts. */
+  retract?: CycleSound;
+}
+
+let nextLoopId = 0;
 
 export class HazardCycle {
   rest = 132;
@@ -19,7 +42,11 @@ export class HazardCycle {
   phase: Phase = 'rest';
   elapsed = 0;
   amount = 0;
+  /** Sounds of this hazard and where they come from (set by the owner; null = silent). */
+  sounds: HazardSounds | null = null;
+  owner: Node2D | null = null;
   private difficulty = NaN;
+  private loopKey = '';
 
   applyProps(p: Props): void {
     this.rest = Math.max(1, p.int('rest_frames', this.rest));
@@ -31,6 +58,7 @@ export class HazardCycle {
   }
 
   reset(): void {
+    this.stopSounds();
     this.phase = 'rest';
     this.elapsed = -this.delay;
     this.amount = 0;
@@ -46,7 +74,7 @@ export class HazardCycle {
           this.advance('warning');
           const at = node.globalPosition;
           if (tree.getNodesInGroup<Node2D>('player').some((p) => p.globalPosition.distanceTo(at) < 260)) {
-            LevelFx.playTelegraph();
+            LevelFx.playTelegraph(at, this.sounds?.warn);
           }
         }
         break;
@@ -70,6 +98,15 @@ export class HazardCycle {
         break;
       }
     }
+    this.holdLoopStep();
+  }
+
+  /** Keeps the held loop running (asked every tick: it starts once audio is ready). */
+  private holdLoopStep(): void {
+    const id = this.sounds?.holdLoop;
+    if (!id || this.phase !== 'hold') return;
+    if (this.loopKey === '') this.loopKey = `hazard${nextLoopId++}:hold`;
+    Audio.loop(this.loopKey, id, { x: this.owner?.globalPosition.x, fadeIn: 0.05 });
   }
 
   /** Jumps to a phase (hazards that time a phase by something other than the clock). */
@@ -77,8 +114,35 @@ export class HazardCycle {
     this.advance(phase);
   }
 
+  /** Stops the held loop, if any (owners call it from exitTree). */
+  stopSounds(fade = 0.15): void {
+    if (this.loopKey !== '') Audio.stopLoop(this.loopKey, fade);
+    this.loopKey = '';
+  }
+
   private advance(phase: Phase): void {
     this.phase = phase;
     this.elapsed = 0;
+    this.playPhaseSound(phase);
   }
+
+  private playPhaseSound(phase: Phase): void {
+    const s = this.sounds;
+    if (!s) return;
+    const x = this.owner?.globalPosition.x;
+    if (phase === 'extend') playCycleSound(s.extend, x);
+    else if (phase === 'hold') {
+      playCycleSound(s.hold, x);
+    } else if (phase === 'retract') {
+      this.stopSounds(0.25);
+      playCycleSound(s.retract, x);
+    } else if (phase === 'rest') this.stopSounds();
+  }
+}
+
+function playCycleSound(sound: CycleSound | undefined, x: number | undefined): void {
+  if (!sound) return;
+  const opts: PlayOptions = { x };
+  if (typeof sound === 'string') Audio.play(sound, opts);
+  else Audio.play(sound.id, { ...opts, rate: sound.rate, gainDb: sound.gainDb });
 }

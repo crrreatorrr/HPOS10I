@@ -50,11 +50,20 @@ class GameClock extends Node {
   }
 }
 
-/** Per-frame audio housekeeping (ducking while paused, the gamepad unlock hint). */
-class AudioTicker extends Node {
+/**
+ * Per-frame audio driver: ducking while paused, the gamepad unlock hint, the music director and
+ * ambience, and the view the audio pans against (world pixels from the game camera).
+ */
+class AudioDriver extends Node {
   constructor() {
-    super('AudioTicker');
+    super('AudioDriver');
     this.processMode = ProcessMode.ALWAYS;
+    Audio.setView(() => {
+      const cam = tree.camera;
+      if (!cam || !cam.isInsideTree() || !SceneRouter.inGameplay()) return null;
+      const tl = cam.viewTopLeft(1);
+      return { cx: tl.x + VIEW_W / 2, cy: tl.y + VIEW_H / 2, halfW: VIEW_W / 2 };
+    });
   }
 
   override process(): void {
@@ -162,13 +171,16 @@ async function boot(): Promise<void> {
   tree.addAutoload(Dev);
   tree.addAutoload(new GameClock());
   tree.addAutoload(TimeFocus);
-  tree.addAutoload(new AudioTicker());
+  tree.addAutoload(new AudioDriver());
   for (const overlay of ui.overlays) tree.addAutoload(overlay);
   installStory();
 
   Input.attach(window);
   Audio.attach(window);
   if (Settings.data.muted || Dev.args.mute) Audio.setMuted(true);
+  // The volume levels now and whenever a settings row changes them.
+  Audio.setVolumes(Settings.volumes());
+  Settings.changed.connect(() => Audio.setVolumes(Settings.volumes()));
   wirePointer(canvas);
   if (Dev.args.touch) Display.setTouch(true);
   // The hub Ticket balance and RETURN TO HUB, over the canvas on every screen.
@@ -191,6 +203,8 @@ async function boot(): Promise<void> {
   // means no respawn is coming, so they go (tens of MB for the big acts).
   SceneRouter.sceneChanged.connect(() => {
     if (SceneRouter.inGameplay()) return;
+    // Menus have no ambience: the act's bed, emitters and sweeteners fade out.
+    Audio.ambience.clear();
     releaseTileCaches();
     tree.physics.releaseMergeCache();
   });
@@ -253,6 +267,8 @@ function exposeDebugApi(): void {
     feedback: Feedback,
     scenes: () => Scenes.ids(),
     play: (timeline: unknown) => Dev.play(timeline, SceneRouter.currentId),
+    // The music director's state and log, for the browser playtest.
+    audio: { state: () => Audio.director.state, log: Audio.director.log, debug: () => Audio.debugState() },
   };
 }
 

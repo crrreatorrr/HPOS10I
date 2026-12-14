@@ -18,6 +18,7 @@ import { SceneRouter } from '../core/scene_router';
 import { Settings } from '../core/settings';
 import { Enemy } from './enemies/enemy_base';
 import { LevelTypes } from './common/level_loader';
+import { addLevelAudio } from './common/level_audio';
 import { LevelHooks, LevelRoot } from './common/level_root';
 import { BreakableWall } from './objects/breakable_wall';
 import { Checkpoint } from './objects/checkpoint';
@@ -275,6 +276,7 @@ function onLevelReady(root: LevelRoot): void {
   if (isAct) root.addChild(new TimeLimit(root));
   if (isAct && boxesEnabled()) placeItemBoxes(root);
   addFeel(root);
+  addLevelAudio(root);
 }
 
 export function registerNewContent(): void {

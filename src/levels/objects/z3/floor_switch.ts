@@ -96,7 +96,7 @@ export class FloorSwitch extends PlayerArea implements Configurable {
   press(): void {
     if (this.isPressed) return;
     this.isPressed = true;
-    Audio.playSfx('menu_select');
+    Audio.play('sfx_floor_switch', { x: this.globalPosition.x });
     for (const path of this.doors) {
       const door = this.getNodeOrNull(path);
       if (isOpenable(door)) door.open();

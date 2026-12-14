@@ -147,6 +147,7 @@ export class LibraryDemon extends Boss {
       d.position = d.position.add(d.vel);
       if (d.position.y >= floor - 6) {
         Effects.dust(this.parent, new Vec2(d.position.x, floor), 0, 2);
+        this.sound('ink_drop', d.position);
         return true;
       }
       return false;
@@ -218,12 +219,14 @@ export class LibraryDemon extends Boss {
       yield;
     }
     this.slamZone = null;
+    this.sound('slam');
     GameCamera.current()?.shake(2.5, 0.25);
     // From the middle spot a wave runs each way; from a side spot only towards
     // the middle (the gap by the wall stays a safe pocket).
     const waves: BossHazard[] = [];
     const dirs = this.spot === 1 ? [-1, 1] : [this.spot === 0 ? 1 : -1];
     for (const dir of dirs) waves.push(this.wave(dir));
+    this.sound('wave');
     yield* waitFrames(this.gapFrames(24));
     yield* this.glide(new Vec2(this.position.x, this.arena.floorY + BOOK_Y), this.gapFrames(34));
     while (waves.some((w) => !w.isDone())) yield;
@@ -286,6 +289,7 @@ export class LibraryDemon extends Boss {
     yield* this.glide(new Vec2(this.position.x, this.arena.floorY + SLUMP_Y), 36);
     this.sinkZone = null;
     Effects.dust(this.parent, new Vec2(this.position.x, this.arena.floorY), 0, 4);
+    this.sound('sink');
   }
 
   protected *closePose(): BossScript {

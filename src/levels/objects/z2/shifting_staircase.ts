@@ -26,6 +26,7 @@ import { Node2D } from '../../../runtime/node';
 import { Signal } from '../../../runtime/signal';
 import { Rect2, Vec2 } from '../../../runtime/vec2';
 import { LevelDifficulty } from '../../common/level_difficulty';
+import { Audio } from '../../../core/audio';
 import { LevelFx } from '../../common/level_fx';
 import { MovingBody } from '../../common/moving_body';
 import type { Configurable, Props } from '../../common/props';
@@ -149,7 +150,7 @@ export class ShiftingStaircase extends Node2D implements Configurable {
         if (this.timer >= this.hold() - this.warning()) {
           this.setPhase(this.phase === StairPhase.HOLD_A ? StairPhase.WARN_B : StairPhase.WARN_A);
           this.telegraphed.emit();
-          LevelFx.playTelegraph();
+          LevelFx.playTelegraph(this.globalPosition, 'sfx_stair_glow');
         }
         break;
       case StairPhase.WARN_B:
@@ -157,6 +158,7 @@ export class ShiftingStaircase extends Node2D implements Configurable {
         if (this.timer >= this.warning()) {
           this.setPhase(this.phase === StairPhase.WARN_B ? StairPhase.TO_B : StairPhase.TO_A);
           this.shiftStarted.emit();
+          Audio.play('sfx_stair_shift', { x: this.globalPosition.x });
         }
         break;
       case StairPhase.TO_B:

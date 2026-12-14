@@ -88,7 +88,7 @@ export class Bumper extends PlayerArea implements Configurable {
       this.scored += 1;
       GameState.addScore(Bumper.SCORE);
     }
-    Audio.playSfx('spring');
+    Audio.play('sfx_bumper', { x: this.globalPosition.x });
   }
 
   /** 0..1 squash amount of the animation (1 right after a hit). */

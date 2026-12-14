@@ -9,6 +9,7 @@ import type { Gfx } from '../../runtime/gfx';
 import { clamp, lerp } from '../../runtime/math';
 import { rectShape } from '../../runtime/physics';
 import { tree } from '../../runtime/tree';
+import { Audio } from '../../core/audio';
 import { Vec2 } from '../../runtime/vec2';
 import { LevelFx } from '../common/level_fx';
 import type { Props } from '../common/props';
@@ -66,6 +67,7 @@ export class Hopper extends Enemy {
       this.timer = 0;
       this.fallSpeed = -this.hopSpeed;
       this.grounded = false;
+      Audio.play('sfx_enemy_hop', { x: this.globalPosition.x });
       this.globalPosition = this.globalPosition.withY(this.globalPosition.y + this.fallSpeed);
     }
   }

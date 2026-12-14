@@ -71,7 +71,7 @@ export class SpeedBooster extends PlayerArea implements Configurable {
   boost(player: Player): void {
     const speed = Math.max(SpeedBooster.SPEED, player.groundSpeed * this._facing);
     player.pushGround(this._facing * speed, SpeedBooster.LOCK_FRAMES);
-    Audio.playSfx('booster');
+    Audio.play('sfx_booster', { x: this.globalPosition.x });
   }
 
   cullRect(): Rect2 {

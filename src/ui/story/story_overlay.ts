@@ -1,7 +1,9 @@
 // A short line over gameplay. It does not pause the run and it does not take
 // the jump: after a brief grace, jump or accept dismisses the words and the
-// player still jumps. It also dismisses itself.
+// player still jumps. It also dismisses itself. Lines draw whole, so one
+// voice blip plays as they appear, keyed by the speaker's family.
 
+import { Audio } from '../../core/audio';
 import { Input } from '../../runtime/input';
 import type { Gfx } from '../../runtime/gfx';
 import { fontFor, COLORS, drawText, lineHeight, drawPanel, UiLayer } from '../common/theme';
@@ -10,6 +12,37 @@ import { Rect2 } from '../../runtime/vec2';
 
 const WIDTH = 390;
 const TOP = 46;
+
+export type SpeakerFamily = 'hero' | 'boss' | 'narrator';
+
+/** The heroes' names; '' is the unnamed Voice (and cards); every other name is a boss or villain. */
+const HEROES: Readonly<Record<string, number>> = { SPROTO: 1, NOBU: 0.85 };
+
+export function speakerFamily(speaker: string): SpeakerFamily {
+  if (speaker === '') return 'narrator';
+  return speaker in HEROES ? 'hero' : 'boss';
+}
+
+export interface Blip {
+  id: 'ui_blip_hero' | 'ui_blip_boss' | 'ui_blip_narrator';
+  rate: number;
+}
+
+/** The blip for a group of lines shown at once: the first named speaker's family (NOBU is the hero blip lower). Null for no lines. */
+export function blipFor(lines: readonly StoryLine[]): Blip | null {
+  const shown = lines.filter((line) => line.text !== '');
+  if (shown.length === 0) return null;
+  const speaker = shown.find((line) => line.speaker !== '')?.speaker ?? '';
+  const family = speakerFamily(speaker);
+  if (family === 'hero') return { id: 'ui_blip_hero', rate: HEROES[speaker] ?? 1 };
+  return { id: family === 'boss' ? 'ui_blip_boss' : 'ui_blip_narrator', rate: 1 };
+}
+
+/** Plays the blip for lines that just appeared (nothing for none). */
+export function playBlip(lines: readonly StoryLine[]): void {
+  const blip = blipFor(lines);
+  if (blip) Audio.play(blip.id, { rate: blip.rate });
+}
 
 export class StoryOverlay extends UiLayer {
   private lines: StoryLine[] = [];
@@ -28,6 +61,7 @@ export class StoryOverlay extends UiLayer {
     this.lines = lines.filter((line) => line.text !== '');
     this.left = seconds;
     this.grace = 0.2;
+    playBlip(this.lines);
   }
 
   clear(): void {

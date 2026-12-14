@@ -2,7 +2,7 @@
 // unfinished seam. Jump, accept, pause or a tap leaves after a short grace.
 // Watching it to the end leaves on its own. Nothing here waits for a second
 // confirm. The run underneath has not started yet, or (after The Executive)
-// the credits are next.
+// the credits are next. Each beat plays one voice blip as it appears.
 
 import { Audio } from '../../core/audio';
 import { SceneRouter } from '../../core/scene_router';
@@ -18,6 +18,7 @@ import { StoryFlags } from '../../story/flags';
 import { beatSeconds, beatsFor, cardLines, INPUT_GRACE, type StoryLine } from '../../story/lines';
 import { MenuBackdrop } from '../common/menu_backdrop';
 import { COLORS, drawCentered, lineHeight, UiLayer, type TextStyle } from '../common/theme';
+import { playBlip } from './story_overlay';
 
 class StoryPaint extends UiLayer {
   constructor(private readonly screen: StoryScreen) {
@@ -49,6 +50,7 @@ export class StoryScreen extends Node {
     if (this.cue.kind === 'card') this.markWear();
     if (this.cue.kind === 'portal' || this.cue.kind === 'incomplete') Audio.playMusic('title');
     else this.playZoneMusic();
+    playBlip(this.lines());
   }
 
   isLeaving(): boolean {
@@ -71,6 +73,7 @@ export class StoryScreen extends Node {
     this.clock = 0;
     this.beat += 1;
     if (this.beat >= this.beats.length) this.finish(false);
+    else playBlip(this.lines());
   }
 
   override input(ev: InputEventLike): void {

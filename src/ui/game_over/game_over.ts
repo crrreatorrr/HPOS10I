@@ -9,7 +9,7 @@
 // tap chooses. When there is no stage to retry (a sandbox scene) the screen
 // shows one prompt and any of jump, accept, pause, a tap or a click goes to
 // the title. Only the first choice counts, and only while it is the current
-// scene.
+// scene. A narrator blip marks the moment the choices (or the prompt) appear.
 
 import { Audio } from '../../core/audio';
 import { HubClient } from '../../hub/hub_client';
@@ -61,6 +61,7 @@ export class GameOverScreen extends Node {
   private clock = 0;
   private leaving = false;
   private controlsWasOpen = false;
+  private choicesShown = false;
 
   constructor() {
     super('GameOver');
@@ -98,6 +99,10 @@ export class GameOverScreen extends Node {
       this.controlsWasOpen = false;
       this.menu.reset(this.menu.focus);
     }
+    if (!this.choicesShown && this.accepting()) {
+      this.choicesShown = true;
+      Audio.play('ui_blip_narrator');
+    }
     if (this.menu) {
       const on = this.accepting();
       // The frame the wait ends, held keys are synced and nothing is chosen.
@@ -132,7 +137,7 @@ export class GameOverScreen extends Node {
   retryStage(): void {
     if (this.leaving) return;
     this.leaving = true;
-    Audio.playSfx('menu_select');
+    Audio.play('ui_menu_select');
     SceneRouter.retryStage();
   }
 
@@ -140,7 +145,7 @@ export class GameOverScreen extends Node {
   continueGame(): void {
     if (this.leaving) return;
     this.leaving = true;
-    Audio.playSfx('menu_select');
+    Audio.play('ui_menu_select');
     GameState.resetGame();
     SceneRouter.goTitle();
   }
@@ -149,14 +154,14 @@ export class GameOverScreen extends Node {
   toHub(): void {
     if (this.leaving) return;
     this.leaving = true;
-    Audio.playSfx('menu_select');
+    Audio.play('ui_menu_select');
     // Still here later (a blocked navigation, Back from the hub): the menu works again.
     HubClient.exitAbandoned.once(() => (this.leaving = false), this);
     void HubClient.exitToHub();
   }
 
   showControls(): void {
-    Audio.playSfx('menu_select');
+    Audio.play('ui_menu_select');
     openControls({ mainMenu: () => this.continueGame(), hub: () => this.toHub(), alive: () => this.isInsideTree() && this.tree.currentScene === this && !this.leaving });
   }
 

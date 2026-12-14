@@ -179,8 +179,7 @@ export class ItemBox extends StaticBody2D implements Configurable {
     this.clearShapes();
     this.detector.monitoring = false;
     GameState.addScore(SCORE);
-    Audio.playSfx('item_box');
-    Audio.playSfx('break_wall');
+    Audio.play('sfx_item_box_break', { x: this.globalPosition.x });
     const rect = this.boxRect();
     LevelFx.debris(this.parent, rect, FRAME, OUTLINE, 6);
     GameCamera.current()?.shake(2, 0.12);

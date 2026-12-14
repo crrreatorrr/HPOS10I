@@ -70,6 +70,8 @@ export class CeilingRam extends MovingBody implements Configurable {
     // Move before player sensors so the body and platform delta agree.
     this.processPriority = -1;
     this.cycle.warning = 1;
+    this.cycle.owner = this;
+    this.cycle.sounds = { warn: 'sfx_ram_warn', hold: 'sfx_ram_slam', retract: { id: 'sfx_ram_warn', rate: 0.8, gainDb: -4 } };
     this.addToGroup('level_hazard');
     this.addChild(this.mount);
     this.addChild(this.plate);
@@ -137,7 +139,7 @@ export class CeilingRam extends MovingBody implements Configurable {
       } else {
         if (this.cycle.phase !== 'warning') {
           this.cycle.force('warning');
-          LevelFx.playTelegraph();
+          LevelFx.playTelegraph(floor, 'sfx_ram_warn');
         }
         this.cycle.elapsed++;
         const half = this.width / 2 + LANE_MARGIN;
