@@ -3,6 +3,7 @@
 // can be repeated.
 
 import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import { GameState } from '../../../core/game_state';
 import { Layers } from '../../../core/layers';
 import { Effects } from '../../../player/effects';
@@ -46,7 +47,7 @@ export class PlaygroundTicket extends Area2D {
       if (player && player.canCollectTickets()) {
         Effects.ticketSparkle(this.globalPosition, this.parent);
         GameState.addTickets(1);
-        Audio.playSfx('ticket');
+        Audio.play('sfx_ticket_pickup', soundAt(this.globalPosition));
         this.hiddenFrames = RESPAWN_FRAMES;
         this.visible = false;
         return;

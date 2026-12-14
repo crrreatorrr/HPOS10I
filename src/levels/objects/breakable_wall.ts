@@ -15,6 +15,7 @@
 
 import { drawPropSprite, PropSprite } from './prop_sprite';
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { GameState } from '../../core/game_state';
 import { onSecretWall } from '../../story/present';
 import { Layers } from '../../core/layers';
@@ -134,7 +135,7 @@ export class BreakableWall extends StaticBody2D implements Configurable {
     this.refresh();
     this.detector.monitoring = false;
     GameState.addScore(SCORE);
-    Audio.play('sfx_wall_break', { x: this.wallRect().center.x });
+    Audio.play('sfx_wall_break', soundAt(this.wallRect().center));
     LevelFx.debris(this.parent, this.wallRect(), STONE, OUTLINE, 10);
     this.hide();
     this.broken.emit();

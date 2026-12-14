@@ -9,6 +9,7 @@ import { drawPropSprite, PropSprite } from './prop_sprite';
 // Layer 7 (objects), mask 5 (player).
 
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import type { Player } from '../../player/player';
 import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
@@ -71,7 +72,7 @@ export class SpeedBooster extends PlayerArea implements Configurable {
   boost(player: Player): void {
     const speed = Math.max(SpeedBooster.SPEED, player.groundSpeed * this._facing);
     player.pushGround(this._facing * speed, SpeedBooster.LOCK_FRAMES);
-    Audio.play('sfx_booster', { x: this.globalPosition.x });
+    Audio.play('sfx_booster', soundAt(this.globalPosition));
   }
 
   cullRect(): Rect2 {

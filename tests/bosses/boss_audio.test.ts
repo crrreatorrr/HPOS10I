@@ -30,7 +30,7 @@ import { TheExecutive } from '../../src/bosses/the_executive/the_executive';
 import { enterArena, landHit, openArena } from './helpers';
 
 class FakeBoss implements BossAudioSource {
-  globalPosition = { x: 600 };
+  globalPosition = { x: 600, y: 300 };
   desperate = false;
   telegraphId: string | null = null;
   readonly hitTaken = new Signal<[number]>();
@@ -41,8 +41,8 @@ class FakeBoss implements BossAudioSource {
   readonly attackStarted = new Signal<[string]>();
   readonly attackEnded = new Signal<[string]>();
   readonly weakPointOpened = new Signal();
-  readonly soundCue = new Signal<[string, number]>();
-  readonly strikeSpawned = new Signal<[string, number, number]>();
+  readonly soundCue = new Signal<[string, number, number]>();
+  readonly strikeSpawned = new Signal<[string, number, number, number]>();
   constructor(readonly name: string) {}
   currentTelegraph(): { plan: { id: string } } | null {
     return this.telegraphId ? { plan: { id: this.telegraphId } } : null;
@@ -54,7 +54,7 @@ class FakeBoss implements BossAudioSource {
   }
 }
 
-type Played = { id: string; x?: number; rate?: number; gainDb?: number };
+type Played = { id: string; x?: number; y?: number; rate?: number; gainDb?: number };
 
 let played: Played[] = [];
 let loops: string[] = [];
@@ -108,6 +108,7 @@ describe('BossAudio from the boss signals', () => {
     audio.engage(488);
     expect(Audio.director.bossIntro).toHaveBeenCalledTimes(1);
     expect(mine()[0]).toMatchObject({ id: ARENA_SOUNDS.gateSlam.id, x: 488 });
+    expect(mine()[0]!.y).toBeUndefined(); // no y given: pan only
     expect(ids()).toContain('sfx_rug_flutter');
 
     played = [];
@@ -117,15 +118,15 @@ describe('BossAudio from the boss signals', () => {
     tick(demon.audio, 29);
     expect(ids()).not.toContain('sfx_demon_roar');
     tick(demon.audio, 1);
-    expect(played.find((p) => p.id === 'sfx_demon_roar')).toMatchObject({ x: 600, rate: 0.8, gainDb: -3 });
+    expect(played.find((p) => p.id === 'sfx_demon_roar')).toMatchObject({ x: 600, y: 300, rate: 0.8, gainDb: -3 });
   });
 
   it('a telegraph plays the shared cue and the attack\'s own layer, panned by the boss x', () => {
     const { boss } = rig('RugPull');
     boss.telegraph('drop');
     expect(mine()).toEqual([
-      { id: 'sfx_boss_telegraph', x: 600, rate: undefined, gainDb: undefined },
-      { id: 'sfx_rug_flutter', x: 600, rate: 1.15, gainDb: -3 },
+      { id: 'sfx_boss_telegraph', x: 600, y: 300, rate: undefined, gainDb: undefined },
+      { id: 'sfx_rug_flutter', x: 600, y: 300, rate: 1.15, gainDb: -3 },
     ]);
     played = [];
     boss.telegraph('mystery_attack');
@@ -157,8 +158,8 @@ describe('BossAudio from the boss signals', () => {
     boss.attackStarted.emit('storm');
     tick(audio, 5);
     expect(loops).toEqual([]);
-    boss.soundCue.emit('case_land', 640);
-    expect(mine().at(-1)).toMatchObject({ id: 'sfx_exec_case_land', x: 640 });
+    boss.soundCue.emit('case_land', 640, 410);
+    expect(mine().at(-1)).toMatchObject({ id: 'sfx_exec_case_land', x: 640, y: 410 });
     tick(audio, 2);
     expect(loops).toEqual(['boss:the_executive:storm=sfx_player_wind_loop', 'boss:the_executive:storm=sfx_player_wind_loop']);
     boss.attackEnded.emit('storm');
@@ -167,24 +168,25 @@ describe('BossAudio from the boss signals', () => {
     boss.attackStarted.emit('arrow_slide');
     tick(audio, 20);
     expect(ids()).not.toContain('sfx_player_skid');
-    boss.soundCue.emit('ride_land', 600);
+    boss.soundCue.emit('ride_land', 600, 300);
     tick(audio, 25);
     expect(ids().filter((id) => id === 'sfx_player_skid')).toHaveLength(3);
-    boss.soundCue.emit('ride_end', 600);
+    boss.soundCue.emit('ride_end', 600, 300);
     tick(audio, 30);
     expect(ids().filter((id) => id === 'sfx_player_skid')).toHaveLength(3);
   });
 
   it('special strikes play at their spawn, or part-way along their route', () => {
     const { boss, audio } = rig('TheExecutive');
-    boss.strikeSpawned.emit('closing_bell', 500, 27);
-    expect(mine().at(-1)).toMatchObject({ id: 'sfx_exec_bell', x: 500 });
+    boss.strikeSpawned.emit('closing_bell', 500, 27, 120);
+    expect(mine().at(-1)).toMatchObject({ id: 'sfx_exec_bell', x: 500, y: 120 });
     played = [];
-    boss.strikeSpawned.emit('stamp', 520, 63);
+    boss.strikeSpawned.emit('stamp', 520, 63, 140);
     tick(audio, 30);
     expect(ids()).toEqual([]);
     tick(audio, 1);
-    expect(mine()).toEqual([{ id: 'sfx_exec_case_land', x: 520, rate: 0.7, gainDb: undefined }]);
+    // A delayed strike cue stays where the strike spawned.
+    expect(mine()).toEqual([{ id: 'sfx_exec_case_land', x: 520, y: 140, rate: 0.7, gainDb: undefined }]);
   });
 
   it('weak point: the shared cue plus the boss layer; the Executive\'s phone replaces it', () => {
@@ -239,8 +241,8 @@ describe('BossAudio from the boss signals', () => {
     expect(ids()).toEqual(['sfx_boss_hit', 'sfx_boss_final_blow', 'sfx_rug_unravel']);
     // Late signals of the dead fight stay silent; the explosions still sound.
     boss.telegraph('sweep');
-    boss.soundCue.emit('explode', 610);
-    boss.soundCue.emit('explode_big', 600);
+    boss.soundCue.emit('explode', 610, 290);
+    boss.soundCue.emit('explode_big', 600, 300);
     expect(ids().slice(3)).toEqual(['sfx_boss_explode', 'sfx_boss_explode_big']);
     boss.exploded.emit();
     expect(Audio.director.bossExploded).toHaveBeenCalledTimes(1);
@@ -255,17 +257,45 @@ describe('BossAudio from the boss signals', () => {
   it('deflect tinks at most every 24 frames; refills and gates play at their x', () => {
     const { boss, audio } = rig('LibraryDemon');
     for (let i = 0; i < 30; i++) {
-      boss.soundCue.emit('deflect', 600);
+      boss.soundCue.emit('deflect', 600, 300);
       tick(audio);
     }
     expect(ids().filter((id) => id === 'sfx_boss_deflect')).toHaveLength(2);
     played = [];
-    audio.refill(520);
-    audio.gateOpen(904);
+    audio.refill(520, 380);
+    audio.gateOpen(904, 360);
     expect(mine()).toEqual([
-      { id: 'sfx_ticket_scatter', x: 520, rate: 1.1, gainDb: -6 },
-      { id: 'sfx_door_open', x: 904, rate: undefined, gainDb: undefined },
+      { id: 'sfx_ticket_scatter', x: 520, y: 380, rate: 1.1, gainDb: -6 },
+      { id: 'sfx_door_open', x: 904, y: 360, rate: undefined, gainDb: undefined },
     ]);
+  });
+
+  it('a loop follows the boss with setPos(x, y), reusing one options object and one key', () => {
+    const { boss, audio } = rig('BroccoliHead');
+    const pos: [number, number | undefined][] = [];
+    const seen: { key: string; opts: unknown }[] = [];
+    const handle = { setRate() {}, setGain() {}, setX() {}, setLowpass() {}, stop() {}, active: true,
+      setPos(x: number, y?: number) { pos.push([x, y]); } };
+    vi.mocked(Audio.loop).mockImplementation((key, _id, opts) => {
+      seen.push({ key, opts });
+      return handle;
+    });
+    boss.attackStarted.emit('tornado');
+    tick(audio);
+    boss.globalPosition = { x: 640, y: 280 };
+    tick(audio);
+    expect(pos).toEqual([[600, 300], [640, 280]]);
+    expect(seen[0]!.opts).toMatchObject({ x: 640, y: 280, rate: 1.3 });
+    expect(seen[1]!.opts).toBe(seen[0]!.opts);
+    expect(seen[1]!.key).toBe(seen[0]!.key);
+  });
+
+  it('a cue delayed without a place plays where the boss is when it sounds', () => {
+    const { boss, audio } = rig('RugPull');
+    boss.phaseChanged.emit(2);
+    boss.globalPosition = { x: 700, y: 250 };
+    tick(audio, 18);
+    expect(played.find((p) => p.id === 'sfx_rug_snarl')).toMatchObject({ x: 700, y: 250 });
   });
 
   it('exitTree stops every loop it runs', () => {
@@ -361,7 +391,13 @@ describe('in an arena', () => {
     expect(landHit(w)).toBe(true);
     expect(ids()).toContain('sfx_boss_telegraph');
     expect(ids()).toContain('sfx_boss_weak_open');
-    expect(played.find((p) => p.id === 'sfx_boss_hit')?.x).toBeCloseTo(w.boss.globalPosition.x, -2);
+    const hit = played.find((p) => p.id === 'sfx_boss_hit');
+    expect(hit?.x).toBeCloseTo(w.boss.globalPosition.x, -2);
+    expect(hit?.y).toBeCloseTo(w.boss.globalPosition.y, -2);
+    // The gate slam comes from the gate: both coordinates.
+    const slam = played.find((p) => p.id === ARENA_SOUNDS.gateSlam.id);
+    expect(slam?.x).toBeTypeOf('number');
+    expect(slam?.y).toBeTypeOf('number');
     step(1);
   });
 });

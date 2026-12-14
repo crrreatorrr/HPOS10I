@@ -12,6 +12,7 @@ import type { Gfx } from '../../runtime/gfx';
 import type { Node2D } from '../../runtime/node';
 import { rectShape } from '../../runtime/physics';
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { Vec2 } from '../../runtime/vec2';
 import { LevelFx } from '../common/level_fx';
 import type { Props } from '../common/props';
@@ -82,7 +83,7 @@ export class PelletPill extends Enemy {
     }
     if (this.timer >= this.intervalFrames(this.fireInterval)) {
       this.timer = 0;
-      if (this.fire()) Audio.play('sfx_enemy_shoot', { x: this.globalPosition.x, rate: this.shootRate });
+      if (this.fire()) Audio.play('sfx_enemy_shoot', soundAt(this.globalPosition, { rate: this.shootRate }));
     }
   }
 

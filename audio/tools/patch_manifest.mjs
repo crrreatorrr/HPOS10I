@@ -15,11 +15,24 @@ const n = { scope: 0, gain: 0, loop: 0, pending: 0, standIn: 0 };
 const STAND_IN = Object.fromEntries(['sfx_vent_warn', 'sfx_burrower_warn', 'sfx_ram_warn', 'sfx_candle_sputter', 'sfx_shelf_rattle',
   'sfx_stair_glow', 'sfx_beam_warn', 'sfx_enemy_lock_on'].map((id) => [id, 'enemy_telegraph']));
 STAND_IN.sfx_boss_explode_big = 'boss_explode';
+// Big impacts duck the music briefly (the engine's attack/release constants shape it).
+const DUCK = {
+  // Impacts (AUDIO_SPEC §9 field shape { db, holdMs }): slams -4/250, the biggest hits -6/400.
+  sfx_ram_slam: { db: -4, holdMs: 250 }, sfx_rug_slam: { db: -4, holdMs: 250 }, sfx_demon_book_slam: { db: -4, holdMs: 250 },
+  sfx_exec_case_land: { db: -4, holdMs: 250 }, sfx_boss_explode: { db: -3, holdMs: 250 },
+  sfx_boss_explode_big: { db: -6, holdMs: 400 }, sfx_boss_final_blow: { db: -6, holdMs: 400 }, sfx_exec_roof_split: { db: -6, holdMs: 400 },
+  // Stingers: held for the stinger's own length (no holdMs).
+  stg_one_up: { db: -8 }, stg_emerald_get: { db: -6 }, stg_checkpoint: { db: -4 },
+}
+// The director's heartbeat level is the only level control for the heartbeat.
+const GAIN = { sfx_heartbeat_loop: 0 };
 for (const s of M.sounds) {
   if (s.bus === 'music' && s.scope === 'gesture' && s.id.startsWith('mus_')) { s.scope = 'music'; n.scope++; }
   if (s.status === 'existing' && s.legacy in LUFS) { s.gainDb = Math.round((-16 - LUFS[s.legacy]) * 10) / 10; n.gain++; }
   const have = s.files.length > 0 && s.files.every((f) => existsSync(f));
   if (!have) { s.pending = true; n.pending++; } else delete s.pending;
+  if (DUCK[s.id]) s.duck = DUCK[s.id];
+  if (s.id in GAIN) s.gainDb = GAIN[s.id];
   if (STAND_IN[s.id] && !s.legacy) { s.standIn = STAND_IN[s.id]; n.standIn++; }
   const isTrack = s.bpm && s.bars;
   if (s.loop && !isTrack && !(s.loopSeconds > 0)) {

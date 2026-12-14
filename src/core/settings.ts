@@ -44,9 +44,14 @@ const DEFAULTS: SettingsValues = {
   volSfx: VOLUME_STEPS,
 };
 
-/** A volume step: finite, rounded and clamped to 0–10. */
+/** A volume step: rounded and clamped to 0–10. NaN (not a number at all) is full volume, the default. */
 export function clampVolumeStep(v: number): number {
+  if (Number.isNaN(v)) return VOLUME_STEPS;
   return Math.max(0, Math.min(VOLUME_STEPS, Math.round(v)));
+}
+
+function isVolumeKey(key: string): key is VolumeKey {
+  return (VOLUME_KEYS as readonly string[]).includes(key);
 }
 
 class SettingsStore {
@@ -74,8 +79,10 @@ class SettingsStore {
     this.data = next as unknown as SettingsValues;
   }
 
+  /** Sets and saves one value (a volume step is clamped first, so a bad step is never saved). */
   set<K extends keyof SettingsValues>(key: K, value: SettingsValues[K]): void {
-    this.data = { ...this.data, [key]: value };
+    const v = isVolumeKey(key) ? clampVolumeStep(value as number) : value;
+    this.data = { ...this.data, [key]: v };
     Storage.writeJson(SAVE_KEYS.settings, this.data);
     this.changed.emit();
   }

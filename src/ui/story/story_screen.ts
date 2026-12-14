@@ -126,7 +126,10 @@ export class StoryScreen extends Node {
     const zone = ZoneRegistry.getZone(zoneId);
     if (!zone) return;
     const stage = this.cue.kind === 'opening' || this.cue.kind === 'card' ? this.cue.stage : 1;
-    Audio.playMusic(stage > zone.acts.length ? 'boss' : zone.music);
+    // The card for the stage the router prepared: its full stage audio (a boss card plays the
+    // boss approach on that boss's own theme, not the shared track with no stage context).
+    if (SceneRouter.currentZone()?.id === zone.id && SceneRouter.stage === stage) SceneRouter.stageAudio();
+    else Audio.playMusic(stage > zone.acts.length ? 'boss' : zone.music);
   }
 
   /** A ring of lights. The seam's ring is open; the shortfall's lights stay apart. */

@@ -1650,7 +1650,11 @@
         "generation_id": null,
         "credits": null
       },
-      "pending": true
+      "pending": true,
+      "duck": {
+        "db": -4,
+        "holdMs": 250
+      }
     },
     {
       "id": "sfx_candle_sputter",
@@ -2829,29 +2833,23 @@
       "loop": true,
       "priority": 80,
       "maxInstances": 1,
-      "gainDb": -4,
+      "gainDb": 0,
       "pitchJitter": 0,
       "scope": "gesture",
       "triggers": [
         "player.tickets.zero"
       ],
-      "status": "new",
+      "status": "existing",
       "legacy": null,
       "source": {
         "generator": "elevenlabs",
         "model": "eleven_text_to_sound_v3",
-        "prompt": "Steady tense heartbeat, two low thumping beats in a row, dry, even level throughout, retro arcade style, punchy, slightly crunchy",
-        "settings": {
-          "duration_seconds": 1.2,
-          "prompt_influence": 0.5,
-          "loop": true
-        },
-        "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "flow_id": "3jOmPvrjWMphsQEldbTm",
+        "generation_id": "VfVqy8tEsrfw2vbMkFPX",
+        "pack": "audio-overhaul/shared-pack",
+        "credits": 0
       },
-      "pending": true,
-      "loopSeconds": 1.2
+      "loopSeconds": 6.047
     },
     {
       "id": "sfx_boss_hit",
@@ -2923,7 +2921,11 @@
         "generation_id": null,
         "credits": null
       },
-      "pending": true
+      "pending": true,
+      "duck": {
+        "db": -3,
+        "holdMs": 250
+      }
     },
     {
       "id": "sfx_boss_explode_big",
@@ -2958,7 +2960,11 @@
         "credits": null
       },
       "pending": true,
-      "standIn": "boss_explode"
+      "standIn": "boss_explode",
+      "duck": {
+        "db": -6,
+        "holdMs": 400
+      }
     },
     {
       "id": "sfx_boss_telegraph",
@@ -3095,7 +3101,11 @@
         "generation_id": null,
         "credits": null
       },
-      "pending": true
+      "pending": true,
+      "duck": {
+        "db": -6,
+        "holdMs": 400
+      }
     },
     {
       "id": "sfx_boss_desperation",
@@ -3239,7 +3249,11 @@
         "generation_id": null,
         "credits": null
       },
-      "pending": true
+      "pending": true,
+      "duck": {
+        "db": -4,
+        "holdMs": 250
+      }
     },
     {
       "id": "sfx_rug_snarl",
@@ -3417,7 +3431,11 @@
         "generation_id": null,
         "credits": null
       },
-      "pending": true
+      "pending": true,
+      "duck": {
+        "db": -4,
+        "holdMs": 250
+      }
     },
     {
       "id": "sfx_demon_roar",
@@ -3809,7 +3827,11 @@
         "generation_id": null,
         "credits": null
       },
-      "pending": true
+      "pending": true,
+      "duck": {
+        "db": -4,
+        "holdMs": 250
+      }
     },
     {
       "id": "sfx_exec_arrow_land",
@@ -3915,7 +3937,11 @@
         "generation_id": null,
         "credits": null
       },
-      "pending": true
+      "pending": true,
+      "duck": {
+        "db": -6,
+        "holdMs": 400
+      }
     },
     {
       "id": "sfx_exec_phone",
@@ -4088,6 +4114,39 @@
       "pending": true
     },
     {
+      "id": "stg_boss_phase_hit",
+      "bus": "music",
+      "group": "stinger",
+      "files": [
+        "audio/sfx/stg_boss_phase_hit.ogg",
+        "audio/sfx/stg_boss_phase_hit.m4a"
+      ],
+      "variants": 1,
+      "loop": false,
+      "priority": 85,
+      "maxInstances": 1,
+      "gainDb": 0,
+      "pitchJitter": 0,
+      "scope": "boss:*",
+      "triggers": [
+        "boss.phase"
+      ],
+      "status": "existing",
+      "legacy": null,
+      "duck": {
+        "db": -8
+      },
+      "lengthSec": 2.473,
+      "source": {
+        "generator": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow_id": "3jOmPvrjWMphsQEldbTm",
+        "generation_id": "wdid3WFbPuNXBfmTPDlp",
+        "pack": "audio-overhaul/shared-pack",
+        "credits": 0
+      }
+    },
+    {
       "id": "stg_boss_victory",
       "bus": "music",
       "group": "stinger",
@@ -4153,7 +4212,10 @@
         "generation_id": null,
         "credits": null
       },
-      "pending": true
+      "pending": true,
+      "duck": {
+        "db": -4
+      }
     },
     {
       "id": "stg_one_up",
@@ -4187,7 +4249,10 @@
         "generation_id": null,
         "credits": null
       },
-      "pending": true
+      "pending": true,
+      "duck": {
+        "db": -8
+      }
     },
     {
       "id": "stg_emerald_get",
@@ -4221,7 +4286,10 @@
         "generation_id": null,
         "credits": null
       },
-      "pending": true
+      "pending": true,
+      "duck": {
+        "db": -6
+      }
     },
     {
       "id": "stg_new_record",

@@ -209,5 +209,5 @@ describe('sound manifest: code coverage', () => {
     };
     tables.forEach((t) => walk(t, 0));
     expect(found.filter((id) => !known(id))).toEqual([]);
-  });
+  }, 30_000); // imports the boss and level module graphs: slow on a loaded machine
 });

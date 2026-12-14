@@ -6,7 +6,7 @@
 // while audio is locked or a file is missing. The curves are pure functions
 // (exported for tests); speeds are classic px/frame.
 
-import { Audio } from '../core/audio';
+import { Audio, type LoopOptions } from '../core/audio';
 import { clamp } from '../runtime/math';
 import { Node } from '../runtime/node';
 import { HARD_LANDING_SPEED } from './player_effects';
@@ -55,21 +55,29 @@ export function speedOf(p: Pick<Player, 'grounded' | 'groundSpeed' | 'velocity'>
   return p.grounded ? Math.abs(p.groundSpeed) : p.velocity.length();
 }
 
-/** Wind loop for speed `v`, or null when it should be silent (v ≤ 6). */
-export function windParams(v: number): WindParams | null {
+/**
+ * Wind loop for speed `v`, or null when it should be silent (v ≤ 6). With `out` the values
+ * are written into it and it is returned (no allocation: the per-tick path).
+ */
+export function windParams(v: number, out?: WindParams): WindParams | null {
   if (!(v > WIND_START_SPEED)) return null;
   const g = smoothstep(WIND_START_SPEED, WIND_FULL_SPEED, v);
   if (g <= 0) return null;
   const t = clamp((v - WIND_START_SPEED) / (WIND_CAP_SPEED - WIND_START_SPEED), 0, 1);
   const gainDb = Math.max(FLOOR_DB, 20 * Math.log10(g) - 6 + 6 * clamp((v - WIND_FULL_SPEED) / (WIND_CAP_SPEED - WIND_FULL_SPEED), 0, 1));
-  return { gainDb, rate: 0.9 + 0.4 * t, lowpassHz: 800 * Math.pow(2, 3.3 * t) };
+  const w = out ?? { gainDb: 0, rate: 0, lowpassHz: 0 };
+  w.gainDb = gainDb;
+  w.rate = 0.9 + 0.4 * t;
+  w.lowpassHz = 800 * Math.pow(2, 3.3 * t);
+  return w;
 }
 
-/** Roll loop for speed `v`; downhill adds 0.05 to the rate (D6). */
-export function rollParams(v: number, downhill = false): LoopParams {
-  const rate = 0.8 + 0.6 * clamp((v - 1) / 15, 0, 1) + (downhill ? 0.05 : 0);
-  const gainDb = -12 + 12 * clamp((v - 0.5) / 5.5, 0, 1);
-  return { gainDb, rate };
+/** Roll loop for speed `v`; downhill adds 0.05 to the rate (D6). `out` as for windParams. */
+export function rollParams(v: number, downhill = false, out?: LoopParams): LoopParams {
+  const r = out ?? { gainDb: 0, rate: 0 };
+  r.rate = 0.8 + 0.6 * clamp((v - 1) / 15, 0, 1) + (downhill ? 0.05 : 0);
+  r.gainDb = -12 + 12 * clamp((v - 0.5) / 5.5, 0, 1);
+  return r;
 }
 
 /** Spin dash charge one-shot rate after a press: charge 0, 2, 4, 6, 8 → 1.0 … 1.5. */
@@ -112,6 +120,13 @@ export class PlayerAudio extends Node {
   private whooshCooldown = 0;
   private shoes = 0;
   private invincible = 0;
+  // Reused every tick (no allocation in physicsProcess). Audio.loop reads the options only
+  // when a loop starts; after that the handle's setters follow the values.
+  private readonly wind: WindParams = { gainDb: 0, rate: 1, lowpassHz: 0 };
+  private readonly roll: LoopParams = { gainDb: 0, rate: 1 };
+  private readonly windOpts: LoopOptions = { gainDb: 0, rate: 1, lowpassHz: 0, fadeIn: WIND_FADE_IN };
+  private readonly rollOpts: LoopOptions = { gainDb: 0, rate: 1 };
+  private readonly sparkleOpts: LoopOptions = { gainDb: -6, fadeIn: 0.1 };
 
   constructor(private readonly player: Player) {
     super('Audio');
@@ -173,13 +188,17 @@ export class PlayerAudio extends Node {
   }
 
   private updateWind(v: number): void {
-    const w = windParams(v);
+    const w = windParams(v, this.wind);
     if (!w) {
       if (this.windOn) Audio.stopLoop(this.windKey, LOOP_STOP_FADE);
       this.windOn = false;
       return;
     }
-    const h = Audio.loop(this.windKey, 'sfx_player_wind_loop', { ...w, fadeIn: WIND_FADE_IN });
+    const o = this.windOpts;
+    o.gainDb = w.gainDb;
+    o.rate = w.rate;
+    o.lowpassHz = w.lowpassHz;
+    const h = Audio.loop(this.windKey, 'sfx_player_wind_loop', o);
     this.windOn = true;
     h.setGain(w.gainDb, GLIDE);
     h.setRate(w.rate, GLIDE);
@@ -194,8 +213,11 @@ export class PlayerAudio extends Node {
     }
     const s = Math.sin((p.groundAngle * Math.PI) / 180);
     const downhill = s !== 0 && p.groundSpeed !== 0 && Math.sign(s) === Math.sign(p.groundSpeed);
-    const r = rollParams(v, downhill);
-    const h = Audio.loop(this.rollKey, 'sfx_player_roll_loop', r);
+    const r = rollParams(v, downhill, this.roll);
+    const o = this.rollOpts;
+    o.gainDb = r.gainDb;
+    o.rate = r.rate;
+    const h = Audio.loop(this.rollKey, 'sfx_player_roll_loop', o);
     this.rollOn = true;
     h.setGain(r.gainDb, GLIDE);
     h.setRate(r.rate, GLIDE);
@@ -203,7 +225,7 @@ export class PlayerAudio extends Node {
 
   private updateInvincibility(p: Player): void {
     if (p.moves.invincibilityFrames > 0) {
-      Audio.loop(this.sparkleKey, 'sfx_invincibility_loop', { gainDb: -6, fadeIn: 0.1 });
+      Audio.loop(this.sparkleKey, 'sfx_invincibility_loop', this.sparkleOpts);
       this.sparkleOn = true;
     } else if (this.sparkleOn) {
       Audio.stopLoop(this.sparkleKey, 0.3);

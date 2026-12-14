@@ -93,6 +93,12 @@ export interface ArenaSpec {
 }
 
 /** A barred gate filling a doorway; closed = solid. Origin: top-left. */
+/** A gate's world centre, where its sounds come from (sound only). */
+function gateCentre(gate: ArenaGate): [number, number] {
+  const at = gate.globalPosition;
+  return [at.x + L.WALL / 2, at.y + gate.size.y / 2];
+}
+
 export class ArenaGate extends Node2D {
   closed = false;
   private amount = 0;
@@ -200,7 +206,7 @@ export class ArenaController extends Node2D implements ArenaHost {
     if (this.engaged) return;
     this.engaged = true;
     this.entryGate.close();
-    this.audio.engage(this.entryGate.globalPosition.x + L.WALL / 2);
+    this.audio.engage(...gateCentre(this.entryGate));
     GameCamera.current()?.lockTo(this.info.view, 0.6);
     this.boss.engage();
     onBossIntro(SceneRouter.currentId);
@@ -223,14 +229,15 @@ export class ArenaController extends Node2D implements ArenaHost {
       LevelFx.ticketSparkle(this.objects, t.position);
       out.push(t);
     }
-    this.audio.refill(out[Math.floor(out.length / 2)]?.position.x ?? (this.info.left + this.info.right) / 2);
+    const mid = out[Math.floor(out.length / 2)]?.position;
+    this.audio.refill(mid?.x ?? (this.info.left + this.info.right) / 2, mid?.y ?? this.info.floorY);
     return out;
   }
 
   private onExploded(): void {
     this.exitGate.open();
     this.entryGate.open();
-    this.audio.gateOpen(this.exitGate.globalPosition.x + L.WALL / 2);
+    this.audio.gateOpen(...gateCentre(this.exitGate));
     this.completeIn = 45;
   }
 }

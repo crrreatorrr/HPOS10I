@@ -13,6 +13,7 @@
 
 import { drawPropSprite, PropSprite } from './prop_sprite';
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { GameState } from '../../core/game_state';
 import { Layers } from '../../core/layers';
 import { Settings } from '../../core/settings';
@@ -179,7 +180,7 @@ export class ItemBox extends StaticBody2D implements Configurable {
     this.clearShapes();
     this.detector.monitoring = false;
     GameState.addScore(SCORE);
-    Audio.play('sfx_item_box_break', { x: this.globalPosition.x });
+    Audio.play('sfx_item_box_break', soundAt(this.globalPosition));
     const rect = this.boxRect();
     LevelFx.debris(this.parent, rect, FRAME, OUTLINE, 6);
     GameCamera.current()?.shake(2, 0.12);

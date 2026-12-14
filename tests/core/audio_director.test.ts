@@ -1,7 +1,7 @@
 // The music director against a fake backend and clock (docs/audio/SOUND_ARCHITECTURE.md §2.8, §4).
 import { describe, expect, it } from 'vitest';
 import { AUDIO_CONFIG } from '../../src/core/audio_config';
-import { MusicDirector, nextBar, type MusicBackend, type TrackHandle, type TrackInfo } from '../../src/core/music_director';
+import { MUSIC_TIMING, MusicDirector, nextBar, type MusicBackend, type TrackHandle, type TrackInfo } from '../../src/core/music_director';
 
 interface FakeTrack {
   h: TrackHandle;
@@ -280,7 +280,13 @@ describe('music director: bosses', () => {
     expect(p2.when - 10.3).toBeLessThan(AUDIO_CONFIG.minSwapAhead + bar + AUDIO_CONFIG.minScheduleLead);
     expect(((p2.when - p1.when) / bar) % 1).toBeCloseTo(0, 6);
     expect(p2.offset).toBeCloseTo(((p2.when - p1.when) % loop + loop) % loop, 6);
-    expect(p1.fades.at(-1)).toEqual({ when: p2.when, dur: bar / 4 / 4, toDb: -60 });
+    // Equal-power crossfade (AUDIO_SPEC §9: 0.4 s) from the bar line: p2 rises from silence as p1 falls.
+    expect(p1.fades.at(-1)).toEqual({ when: p2.when, dur: MUSIC_TIMING.swapFadeSec, toDb: -60 });
+    expect(p2.gainDb).toBe(-60);
+    expect(p2.fades.at(-1)).toEqual({ when: p2.when, dur: MUSIC_TIMING.swapFadeSec, toDb: 0 });
+    // The phase hit is queued and handed over just ahead of the bar, scheduled on it.
+    expect(b.stingers.some((s) => s.id === 'stg_boss_phase_hit')).toBe(false);
+    step(p2.when - b.t);
     expect(b.stingers.some((s) => s.id === 'stg_boss_phase_hit' && Math.abs(s.when - p2.when) < 1e-9)).toBe(true);
     expect(d.state).toBe('boss_p2');
     expect(nextBar(10.3, 0.12, p1.when, bar, loop)).toBeLessThanOrEqual(p2.when);
@@ -301,20 +307,23 @@ describe('music director: bosses', () => {
     const period = 8 * ((4 * 60) / 152);
     expect(hits.length).toBeGreaterThanOrEqual(2);
     const start = p2.when - p2.offset;
-    for (const h of hits) expect(((h - start) / period) % 1).toBeCloseTo(0, 6);
+    for (const h of hits) {
+      const k = (h - start) / period;
+      expect(Math.abs(k - Math.round(k))).toBeLessThan(1e-6);
+    }
     for (let i = 1; i < hits.length; i++) expect(hits[i]! - hits[i - 1]!).toBeCloseTo(period, 6);
   });
 
-  it('final blow drops the tracks to −60 dB within 30 ms; the explosion brings the defeat stinger', () => {
+  it('final blow drops music and ambience to −30 dB in 10 ms; the explosion brings the defeat stinger', () => {
     const ctx = setup();
     const { b, d, step } = ctx;
     const p1 = toBossP1(ctx);
     d.bossFinalBlow();
     expect(d.state).toBe('final_blow');
     const f = p1.fades.at(-1)!;
-    expect(f.toDb).toBeLessThanOrEqual(-60);
-    expect(f.dur).toBeLessThanOrEqual(0.03);
-    expect(b.ambience.at(-1)!.db).toBe(AUDIO_CONFIG.finalBlowAmbienceDb);
+    expect(f.toDb).toBe(MUSIC_TIMING.finalBlowDb);
+    expect(f.dur).toBe(MUSIC_TIMING.finalBlowAttackSec);
+    expect(b.ambience.at(-1)!.db).toBe(MUSIC_TIMING.finalBlowDb);
     step(0.3);
     d.bossExploded();
     expect(d.state).toBe('victory');
@@ -388,6 +397,10 @@ describe('music director: shipped ids', () => {
     }
     d.bossFinalBlow();
     d.bossExploded();
+    for (let i = 0; i < 30; i++) {
+      b.t += 1 / 60;
+      d.update();
+    }
     expect([...new Set(b.stingers.map((s) => s.id))].sort()).toEqual(['stg_boss_intro', 'stg_boss_phase_riser', 'stg_boss_victory']);
   });
 });

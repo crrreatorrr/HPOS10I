@@ -5,6 +5,7 @@
 // not monitorable, with a radius 6 circle.)
 
 import { Audio } from '../core/audio';
+import { soundAt } from '../levels/common/sound_at';
 import { GameState } from '../core/game_state';
 import { Layers } from '../core/layers';
 import { accel, FPS, speed } from '../core/physics_constants';
@@ -138,7 +139,7 @@ export class ScatteredTicket extends Area2D {
   private collect(): void {
     Effects.ticketSparkle(this.globalPosition, this.parent);
     GameState.addTickets(1);
-    Audio.playSfx('ticket');
+    Audio.play('sfx_ticket_pickup', soundAt(this.globalPosition));
     this.queueFree();
   }
 

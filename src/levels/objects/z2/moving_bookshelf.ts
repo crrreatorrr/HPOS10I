@@ -17,6 +17,7 @@ import { Signal } from '../../../runtime/signal';
 import { Rect2, Vec2 } from '../../../runtime/vec2';
 import { LevelDifficulty } from '../../common/level_difficulty';
 import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import { LevelFx } from '../../common/level_fx';
 import { MovingBody } from '../../common/moving_body';
 import type { Configurable, Props } from '../../common/props';
@@ -106,7 +107,7 @@ export class MovingBookshelf extends MovingBody implements Configurable {
         if (this.timer >= this.warning()) {
           this.setPhase(ShelfPhase.CLOSING);
           this.closingStarted.emit();
-          Audio.play('sfx_shelf_slide', { x: this.globalPosition.x });
+          Audio.play('sfx_shelf_slide', soundAt(this.globalPosition));
         }
         break;
       case ShelfPhase.CLOSING: {

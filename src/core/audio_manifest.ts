@@ -15,6 +15,8 @@ export type SoundStatus = 'new' | 'existing' | 'synth';
 export const SOUND_BUSES: readonly SoundBus[] = ['sfx', 'ui', 'music', 'ambience'];
 export const SOUND_GROUPS: readonly SoundGroup[] = ['player', 'enemy', 'boss', 'world', 'ui', 'stinger', 'jingle', 'track', 'bed', 'emitter', 'sweetener', 'music', 'ambience'];
 
+export type SoundDuck = 'impact' | 'voice' | { db: number; holdMs?: number; ms?: number };
+
 export interface SoundEntry {
   id: string;
   bus: SoundBus;
@@ -41,8 +43,14 @@ export interface SoundEntry {
   beatsPerBar?: number;
   /** Musical or seam length: sets loopEnd (AAC twins carry encoder padding). */
   loopSeconds?: number;
-  /** Playing this sound ducks the music. */
-  duck?: { db: number; ms: number } | null;
+  /**
+   * Playing this sound ducks the music (AUDIO_SPEC §9): "impact" (DUCK.impact), "voice" (−6 dB for
+   * its length), or { db, holdMs } (holdMs absent: held for the sound's length). `ms` is the old
+   * name of holdMs and still read.
+   */
+  duck?: SoundDuck | null;
+  /** The same sound again sooner than this (ms) is dropped (default VOICES.minGapMs). */
+  minGapMs?: number;
   /** Authored length (s), informational. */
   lengthSec?: number;
   /** A kept placeholder file (the user decides on replacements). */
@@ -109,10 +117,12 @@ export function legacyMap(manifest: SoundManifest): Map<string, string> {
   return map;
 }
 
-/** Scope ids active for a stage (§2.3). An act: its zone, its level and level:*; an arena: boss scopes. */
+/** Scope ids active for a stage (§2.3). An act: its zone, its level and level:*; an arena: boss scopes and level:*. */
 export function stageScopes(zoneId: string, sceneId: string, bossId: string | null): string[] {
   const out = [`zone:${zoneId}`];
-  if (bossId) out.push('boss:*', `boss:${bossId}`);
+  // Arenas keep level:* too: bosses borrow world sounds scoped there (slams, doors, dives,
+  // telegraph stand-ins, crumbles) and mus_act_clear (level:*) plays after the boss.
+  if (bossId) out.push('boss:*', `boss:${bossId}`, 'level:*');
   else out.push(`level:${zoneId}`, sceneId, 'level:*');
   return out;
 }

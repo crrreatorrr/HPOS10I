@@ -21,6 +21,7 @@ import { tree } from '../../../runtime/tree';
 import { Rect2, Vec2 } from '../../../runtime/vec2';
 import { LevelDifficulty } from '../../common/level_difficulty';
 import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import { LevelFx } from '../../common/level_fx';
 import { PlayerArea } from '../../common/player_area';
 import type { Configurable, Props } from '../../common/props';
@@ -154,7 +155,7 @@ export class FallingBook extends PlayerArea implements Configurable {
     if (this.done) return;
     this.done = true;
     const at = this.globalPosition;
-    Audio.play('sfx_book_land', { x: at.x });
+    Audio.play('sfx_book_land', soundAt(at));
     LevelFx.debris(this.parent, new Rect2(at.x - SIZE.x / 2, at.y - SIZE.y / 2, SIZE.x, SIZE.y), PAGES, COVER, 6);
     this.monitoring = false;
     this.monitorable = false;

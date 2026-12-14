@@ -4,6 +4,8 @@
 // plays once per press pitched by charge (the duplicated legacy calls are
 // gone), the skid plays once from PlayerAudio, and the loops follow the state.
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Audio, type LoopHandle, type LoopOptions, type PlayOptions } from '../../src/core/audio';
 import {
@@ -88,6 +90,18 @@ describe('player audio: curves', () => {
   });
 });
 
+describe('player audio: no allocation per tick', () => {
+  it('windParams and rollParams write into `out` when given', () => {
+    const w = { gainDb: 0, rate: 0, lowpassHz: 0 };
+    expect(windParams(12, w)).toBe(w);
+    expect(w).toEqual(windParams(12));
+    expect(windParams(5, w)).toBeNull();
+    const r = { gainDb: 0, rate: 0 };
+    expect(rollParams(6, true, r)).toBe(r);
+    expect(r).toEqual(rollParams(6, true));
+  });
+});
+
 describe('player audio: driver', () => {
   type Played = { id: string; opts?: PlayOptions };
   let played: Played[] = [];
@@ -106,7 +120,7 @@ describe('player audio: driver', () => {
     vi.spyOn(Audio, 'playSfx').mockImplementation((id: string) => {
       played.push({ id });
     });
-    const handle: LoopHandle = { setRate() {}, setGain() {}, setX() {}, setLowpass() {}, stop() {}, active: true };
+    const handle: LoopHandle = { setRate() {}, setGain() {}, setPos() {}, setX() {}, setLowpass() {}, stop() {}, active: true };
     vi.spyOn(Audio, 'loop').mockImplementation((key: string, id: string, opts?: LoopOptions) => {
       loops.push({ key, id, opts });
       return handle;
@@ -167,6 +181,17 @@ describe('player audio: driver', () => {
     expect(loops.some((l) => l.id === 'sfx_player_wind_loop')).toBe(true); // released at 8+ px/frame
   });
 
+  it('the loops are asked every tick with one key and one options object each', () => {
+    const player = flat();
+    player.groundSpeed = 12;
+    step(3);
+    const wind = loops.filter((l) => l.id === 'sfx_player_wind_loop');
+    expect(wind.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(wind.map((l) => l.key)).size).toBe(1);
+    expect(new Set(wind.map((l) => l.opts)).size).toBe(1);
+    expect(wind[0]!.opts).toMatchObject({ fadeIn: 0.15 });
+  });
+
   it('skid: one sound from PlayerAudio, scaled by speed', () => {
     const player = flat();
     player.groundSpeed = 6;
@@ -194,5 +219,43 @@ describe('player audio: driver', () => {
     player.kill();
     step(1);
     expect(stopped.some((k) => k.endsWith(':wind'))).toBe(true);
+  });
+});
+
+describe('gameplay sound calls go through the engine by manifest id', () => {
+  const root = join(__dirname, '../..');
+  const manifest = JSON.parse(readFileSync(join(root, 'audio/sound_manifest.json'), 'utf8')) as { sounds: { id: string; legacy?: string | null }[] };
+  const legacy = new Map(manifest.sounds.filter((s) => s.legacy).map((s) => [s.legacy!, s.id]));
+  const walk = (d: string): string[] =>
+    readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.ts') ? [join(d, e.name)] : []));
+  // The engine, the director and the boot driver own the Web Audio graph and the legacy API.
+  const engine = /src\/core\/(audio[^/]*|music_director)\.ts$|src\/main\.ts$/;
+  const files = walk(join(root, 'src')).filter((f) => !engine.test(f));
+
+  it('no gameplay or UI file touches Web Audio or <audio> directly, or calls the legacy playSfx', () => {
+    for (const f of files) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).not.toMatch(/\bnew Audio\(|HTMLAudioElement|AudioContext\b|Audio\.playSfx\(/);
+    }
+  });
+
+  it('one-shots and loops name the manifest id, not its legacy name', () => {
+    const found: string[] = [];
+    for (const f of files) {
+      for (const m of readFileSync(f, 'utf8').matchAll(/Audio\.(?:play|loop)\(\s*(?:[^,]+,\s*)?'([a-z0-9_]+)'/g)) {
+        if (legacy.has(m[1]!)) found.push(`${f.slice(root.length + 1)}: '${m[1]}' -> '${legacy.get(m[1]!)}'`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('world one-shots in levels and bosses pass y with x (distance rolloff)', () => {
+    const missing: string[] = [];
+    for (const f of files.filter((f) => /src\/(levels|bosses)\//.test(f))) {
+      for (const line of readFileSync(f, 'utf8').split('\n')) {
+        if (/Audio\.play\([^;]*\{[^}]*\bx[:,} ]/.test(line) && !/\by[:,} ]/.test(line)) missing.push(`${f.slice(root.length + 1)}: ${line.trim()}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });

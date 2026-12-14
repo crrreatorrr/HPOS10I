@@ -40,9 +40,15 @@ export function levelOf(row: OptionRow): number {
   return isLevel(row) ? Settings.data[row.key as VolumeKey] : 0;
 }
 
+/** Sound is off: saved as off, or muted for this visit (the `?mute` start). */
+function soundOff(): boolean {
+  return Settings.data.muted || Audio.isMuted();
+}
+
 /** Whether an option row reads ON (a level row: above 0). */
 export function optionOn(row: OptionRow): boolean {
   if (isLevel(row)) return levelOf(row) > 0;
+  if (row.key === 'muted') return !soundOff();
   if (row.key === 'screenShake') return Settings.screenShakeEnabled;
   if (row.key === 'speedEffects') return Settings.speedEffectsEnabled;
   const v = Settings.data[row.key as keyof SettingsData];
@@ -57,8 +63,10 @@ export function toggleOption(row: OptionRow): void {
     return;
   }
   const key = row.key as keyof SettingsData;
-  const next = !Settings.data[key];
+  // SOUND flips what the row shows, so a `?mute` start turns sound on with one press.
+  const next = key === 'muted' ? !soundOff() : !Settings.data[key];
   Settings.set(key, next);
+  // Mute applies at once (and main.ts applies the saved value at boot).
   if (key === 'muted') Audio.setMuted(next);
   Audio.play('ui_settings_toggle');
 }
@@ -115,7 +123,7 @@ export function settingHint(item: MenuItem | null): string {
   if (item?.data === 'fullscreen') return 'THE WHOLE SCREEN FOR THE GAME';
   const row = item?.data as OptionRow | undefined;
   if (!row?.key) return '';
-  if (isLevel(row) && Settings.data.muted) return 'SOUND IS OFF';
+  if (isLevel(row) && soundOff()) return 'SOUND IS OFF';
   if ((row.key === 'screenShake' || row.key === 'speedEffects') && Settings.data.comfortMotion) return 'TURN OFF COMFORT MOTION TO USE THIS EFFECT';
   if (row.key === 'comfortMotion' && RelicLoadout.resolve().ranked) return 'RANKED REDUCES CAMERA MOTION AT FULL SPEED';
   return row.help;

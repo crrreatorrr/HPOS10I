@@ -1,8 +1,12 @@
 // Pure voice logic (docs/audio/SOUND_ARCHITECTURE.md §2.4–§2.6): variant choice, pitch and gain
-// jitter, pan and off-screen attenuation by screen x, and which voice to steal on a full bus.
+// jitter, the x-only off-screen attenuation, and which voice to steal on a full bus. Pan and
+// distance live in audio_spatial.ts (re-exported here).
 // No Web Audio here, so tests drive it directly.
 
-import { ENTRY_DEFAULTS, PAN } from './audio_config';
+import { ENTRY_DEFAULTS } from './audio_config';
+import { attenuates, rolloffDb, type AudioView } from './audio_spatial';
+
+export { attenuates, panFor, type AudioView } from './audio_spatial';
 
 export type Rng = () => number;
 
@@ -18,43 +22,32 @@ export function pickVariant(count: number, last: number, rand: Rng): number {
   return i >= last ? i + 1 : i;
 }
 
-/** Playback rate and gain offset for one play: ±pitchJitter (fraction) and ±gainJitterDb. */
-export function jitter(rand: Rng, pitchJitter: number = ENTRY_DEFAULTS.pitchJitter, gainJitterDb: number = ENTRY_DEFAULTS.gainJitterDb): { rate: number; gainDb: number } {
+export interface Jitter {
+  rate: number;
+  gainDb: number;
+}
+
+/**
+ * Playback rate and gain offset for one play: ±pitchJitter (fraction) and ±gainJitterDb. Pass
+ * `out` to reuse an object (the engine does, so a play allocates nothing here).
+ */
+export function jitter(rand: Rng, pitchJitter: number = ENTRY_DEFAULTS.pitchJitter, gainJitterDb: number = ENTRY_DEFAULTS.gainJitterDb, out?: Jitter): Jitter {
   const rate = pitchJitter > 0 ? 1 + (rand() * 2 - 1) * pitchJitter : 1;
   const gainDb = gainJitterDb > 0 ? (rand() * 2 - 1) * gainJitterDb : 0;
-  return { rate, gainDb };
-}
-
-/** The view a sound is panned against: centre and half width in world pixels. */
-export interface AudioView {
-  cx: number;
-  cy: number;
-  halfW: number;
-}
-
-const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
-
-/** Stereo pan for world x: −0.6 at the left edge, 0.6 at the right, clamped. */
-export function panFor(x: number, view: AudioView | null): number {
-  if (!view || !(view.halfW > 0)) return 0;
-  return clamp((x - view.cx) / view.halfW, -1, 1) * PAN.width;
-}
-
-/** Groups that fade when off screen (§2.6); player, boss, UI and stingers never do. */
-export function attenuates(group: string): boolean {
-  return group === 'enemy' || group === 'world';
+  if (!out) return { rate, gainDb };
+  out.rate = rate;
+  out.gainDb = gainDb;
+  return out;
 }
 
 /**
  * Gain change (dB, ≤ 0) for a sound at world x, or null when it is too far to play
- * (beyond 3 half widths). Only enemy and world groups attenuate.
+ * (beyond 3 half widths). Only enemy and world groups attenuate. (x only; audio_spatial.ts has
+ * the x + y rolloff.)
  */
 export function attenuationFor(x: number, view: AudioView | null, group: string): number | null {
   if (!view || !(view.halfW > 0) || !attenuates(group)) return 0;
-  const d = Math.abs(x - view.cx);
-  if (d <= view.halfW) return 0;
-  if (d > PAN.skipBeyondHalves * view.halfW) return null;
-  return -Math.min(PAN.offscreenMaxDb, (PAN.offscreenDbPerHalf * (d - view.halfW)) / view.halfW);
+  return rolloffDb(Math.abs(x - view.cx) / view.halfW, false, false);
 }
 
 /** What the stealing logic needs to know about a playing voice. */

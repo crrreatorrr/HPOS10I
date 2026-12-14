@@ -15,6 +15,7 @@
 // every run (and pauses with the game). The origin is the top-left corner.
 
 import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import type { Gfx } from '../../../runtime/gfx';
 import { posmod } from '../../../runtime/math';
 import { Signal } from '../../../runtime/signal';
@@ -94,19 +95,19 @@ export class VanishingPlatform extends SetPiecePlatform implements Configurable 
       if (wasSolid) {
         this.setSolid(false);
         this.vanished.emit();
-        Audio.play('sfx_platform_vanish', { x: this.globalPosition.x });
+        Audio.play('sfx_platform_vanish', soundAt(this.globalPosition));
       }
       this.waitingToAppear = false;
     } else if (!wasSolid) {
       if (this.setSolid(true)) {
         this.waitingToAppear = false;
         this.appeared.emit();
-        Audio.play('sfx_platform_appear', { x: this.globalPosition.x });
+        Audio.play('sfx_platform_appear', soundAt(this.globalPosition));
       } else {
         this.waitingToAppear = true;
       }
     }
-    if (next === VanishPhase.BLINK && this.phase !== VanishPhase.BLINK && this.isVisibleInTree()) Audio.play('sfx_platform_tick', { x: this.globalPosition.x });
+    if (next === VanishPhase.BLINK && this.phase !== VanishPhase.BLINK && this.isVisibleInTree()) Audio.play('sfx_platform_tick', soundAt(this.globalPosition));
     this.phase = this.waitingToAppear ? VanishPhase.APPEARING : next;
     this.moveTo(this.position);
   }

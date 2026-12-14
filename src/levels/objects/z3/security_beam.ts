@@ -15,6 +15,7 @@ import { Signal } from '../../../runtime/signal';
 import { Rect2, Vec2 } from '../../../runtime/vec2';
 import { LevelDifficulty } from '../../common/level_difficulty';
 import { Audio, type LoopHandle } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import { LevelFx } from '../../common/level_fx';
 import { PlayerArea } from '../../common/player_area';
 import type { Configurable, Props } from '../../common/props';
@@ -115,7 +116,7 @@ export class SecurityBeam extends Node2D implements Configurable {
         if (this.timer >= this.warning()) {
           this.phase = BeamPhase.ON;
           this.timer = 0;
-          Audio.play('sfx_beam_on', { x: this.globalPosition.x });
+          Audio.play('sfx_beam_on', soundAt(this.globalPosition));
           this.hum = Audio.ambience.emitter(`beam${this.humId}`, 'sfx_beam_hum_loop', this.globalPosition.add(this.beamShape.offset));
         }
         break;

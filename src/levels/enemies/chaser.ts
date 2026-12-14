@@ -9,6 +9,7 @@
 import { PillSprite } from './pill_sprite';
 import type { Gfx } from '../../runtime/gfx';
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { Vec2 } from '../../runtime/vec2';
 import type { Props } from '../common/props';
 import { idiv, PillArt } from './pill_art';
@@ -64,7 +65,7 @@ export class Chaser extends Walker {
         this.timer -= 1;
         if (this.timer <= 0) {
           this.setMode(ChaserMode.RUSH, Chaser.RUSH_FRAMES);
-          Audio.play('sfx_enemy_rush', { x: this.globalPosition.x });
+          Audio.play('sfx_enemy_rush', soundAt(this.globalPosition));
         }
         break;
       case ChaserMode.RUSH: {

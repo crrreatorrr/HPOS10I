@@ -9,6 +9,7 @@ import type { Gfx } from '../../runtime/gfx';
 import { clamp, Rng } from '../../runtime/math';
 import { Node, Node2D } from '../../runtime/node';
 import { Rect2, Vec2 } from '../../runtime/vec2';
+import { soundAt } from './sound_at';
 
 class Debris extends Node2D {
   static readonly FRAMES = 48;
@@ -103,10 +104,11 @@ class PillPop extends Node2D {
 export const LevelFx = {
   /**
    * A telegraph sound: `id` is the hazard's or enemy's own warning (docs/audio/SOUND_MAP.md),
-   * the generic enemy telegraph by default. `at` (world) pans it by screen x and fades it off screen.
+   * the generic enemy telegraph by default. `at` (world) pans it by screen x, fades it off screen
+   * and (with its y) sets the distance rolloff.
    */
   playTelegraph(at: Vec2Like | null = null, id = 'sfx_enemy_telegraph'): void {
-    Audio.play(id, at ? { x: at.x } : undefined);
+    Audio.play(id, at ? soundAt(at) : undefined);
   },
 
   ticketSparkle(parent: Node | null, at: Vec2): void {

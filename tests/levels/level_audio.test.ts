@@ -22,6 +22,7 @@ import { LevelHooks, type LevelRoot } from '../../src/levels/common/level_root';
 import { FluidWell } from '../../src/levels/objects/hazards/fluid_well';
 import { Waterfall } from '../../src/levels/objects/z1/waterfall';
 import { Candle } from '../../src/levels/objects/z2/candle';
+import { AutoscrollSection } from '../../src/levels/objects/z2/autoscroll_section';
 import { Vec2 } from '../../src/runtime/vec2';
 import { step } from '../helpers/world';
 import { miniLevel, place, resetRun } from './level_world';
@@ -95,7 +96,7 @@ describe('level audio: in a level', () => {
     lowHealth = [];
     LevelHooks.afterReady.push(addLevelAudio);
     setBed = vi.spyOn(Audio.ambience, 'setBed').mockImplementation(() => {});
-    const handle: LoopHandle = { setRate() {}, setGain() {}, setX() {}, setLowpass() {}, stop() {}, active: true };
+    const handle: LoopHandle = { setRate() {}, setGain() {}, setPos() {}, setX() {}, setLowpass() {}, stop() {}, active: true };
     vi.spyOn(Audio.ambience, 'emitter').mockImplementation((key, id, at) => {
       emitted.push({ key, id, at: at as Vec2 });
       return handle;
@@ -149,6 +150,43 @@ describe('level audio: in a level', () => {
     player.hurt(player.globalPosition.add(new Vec2(-10, 0)));
     expect(player.state).toBe('hurt');
     expect(lowHealth).toEqual([false]);
+  });
+
+  it('the broom loop is asked every tick with one key and one options object, and stops after', () => {
+    const asked: { key: string; opts: unknown }[] = [];
+    const stops: string[] = [];
+    vi.spyOn(Audio, 'loop').mockImplementation((key, _id, opts) => {
+      asked.push({ key, opts });
+      return { setRate() {}, setGain() {}, setPos() {}, setX() {}, setLowpass() {}, stop() {}, active: true };
+    });
+    vi.spyOn(Audio, 'stopLoop').mockImplementation((key) => void stops.push(key));
+    let section: AutoscrollSection | null = null;
+    const root = level((r) => {
+      section = place(r, new AutoscrollSection(), new Vec2(200, 0));
+    });
+    const la = root.findChildOfType(LevelAudio)!;
+    asked.length = 0;
+    section!.active = true;
+    la.physicsProcess();
+    la.physicsProcess();
+    la.physicsProcess();
+    const broom = asked.filter((a) => a.key.endsWith(':broom'));
+    expect(broom).toHaveLength(3);
+    expect(broom[1]!.key).toBe(broom[0]!.key);
+    expect(broom[2]!.opts).toBe(broom[0]!.opts);
+    section!.active = false;
+    la.physicsProcess();
+    expect(stops).toContain(broom[0]!.key);
+  });
+
+  it('an arena bed stays at its base through the fight (the director makes the only fight dip)', () => {
+    const root = level();
+    const la = root.findChildOfType(LevelAudio)!;
+    Object.defineProperty(la, 'arena', { value: true });
+    setBed.mockClear();
+    vi.spyOn(Audio.director, 'state', 'get').mockReturnValue('boss_p1');
+    for (let i = 0; i < 5; i++) la.physicsProcess();
+    expect(setBed).not.toHaveBeenCalled();
   });
 
   it('tells the director about a death and the goal', () => {

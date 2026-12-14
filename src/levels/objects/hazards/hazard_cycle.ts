@@ -1,12 +1,13 @@
 // The warning runs in full before either the moving solid or the floor
 // hazard starts moving. Each instance starts at rest, including after reload.
-import { Audio, type PlayOptions } from '../../../core/audio';
+import { Audio, type LoopOptions } from '../../../core/audio';
 import type { Node2D } from '../../../runtime/node';
 import { tree } from '../../../runtime/tree';
 import { clamp } from '../../../runtime/math';
 import { LevelDifficulty } from '../../common/level_difficulty';
 import { LevelFx } from '../../common/level_fx';
 import type { Props } from '../../common/props';
+import { soundAt } from '../../common/sound_at';
 
 type Phase = 'rest' | 'warning' | 'extend' | 'hold' | 'retract';
 
@@ -15,7 +16,7 @@ export type CycleSound = string | { id: string; rate?: number; gainDb?: number }
 
 /**
  * What a hazard sounds like through its cycle (docs/audio/SOUND_MAP.md, Hazards). Audio only:
- * nothing here changes the cycle. Positional at the owner's x.
+ * nothing here changes the cycle. Positional at the owner's world position (x pans, y rolls off).
  */
 export interface HazardSounds {
   /** The warning (only with a player within 260 px, like the old shared telegraph). */
@@ -31,6 +32,8 @@ export interface HazardSounds {
 }
 
 let nextLoopId = 0;
+/** The held loop's start options, reused every tick (Audio.loop reads them only when it starts). */
+const HOLD_LOOP_OPTS: LoopOptions = { fadeIn: 0.05 };
 
 export class HazardCycle {
   rest = 132;
@@ -106,7 +109,13 @@ export class HazardCycle {
     const id = this.sounds?.holdLoop;
     if (!id || this.phase !== 'hold') return;
     if (this.loopKey === '') this.loopKey = `hazard${nextLoopId++}:hold`;
-    Audio.loop(this.loopKey, id, { x: this.owner?.globalPosition.x, fadeIn: 0.05 });
+    const at = this.owner?.globalPosition;
+    HOLD_LOOP_OPTS.x = at?.x;
+    HOLD_LOOP_OPTS.y = at?.y;
+    const h = Audio.loop(this.loopKey, id, HOLD_LOOP_OPTS);
+    // Placed every tick: the camera scrolls past a still hazard, and a moving one carries its
+    // loop along (the engine skips parameter writes that do not change).
+    if (at) h.setPos(at.x, at.y);
   }
 
   /** Jumps to a phase (hazards that time a phase by something other than the clock). */
@@ -129,20 +138,20 @@ export class HazardCycle {
   private playPhaseSound(phase: Phase): void {
     const s = this.sounds;
     if (!s) return;
-    const x = this.owner?.globalPosition.x;
-    if (phase === 'extend') playCycleSound(s.extend, x);
+    const at = this.owner?.globalPosition;
+    if (phase === 'extend') playCycleSound(s.extend, at);
     else if (phase === 'hold') {
-      playCycleSound(s.hold, x);
+      playCycleSound(s.hold, at);
     } else if (phase === 'retract') {
       this.stopSounds(0.25);
-      playCycleSound(s.retract, x);
+      playCycleSound(s.retract, at);
     } else if (phase === 'rest') this.stopSounds();
   }
 }
 
-function playCycleSound(sound: CycleSound | undefined, x: number | undefined): void {
+function playCycleSound(sound: CycleSound | undefined, at: { x: number; y: number } | undefined): void {
   if (!sound) return;
-  const opts: PlayOptions = { x };
-  if (typeof sound === 'string') Audio.play(sound, opts);
-  else Audio.play(sound.id, { ...opts, rate: sound.rate, gainDb: sound.gainDb });
+  const extra = typeof sound === 'string' ? undefined : { rate: sound.rate, gainDb: sound.gainDb };
+  const id = typeof sound === 'string' ? sound : sound.id;
+  Audio.play(id, at ? soundAt(at, extra) : extra);
 }

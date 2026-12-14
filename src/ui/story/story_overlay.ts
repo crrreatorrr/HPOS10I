@@ -38,10 +38,13 @@ export function blipFor(lines: readonly StoryLine[]): Blip | null {
   return { id: family === 'boss' ? 'ui_blip_boss' : 'ui_blip_narrator', rate: 1 };
 }
 
-/** Plays the blip for lines that just appeared (nothing for none). */
-export function playBlip(lines: readonly StoryLine[]): void {
+/** The boss defeat line's blip: under the explosions, not on top of them (SOUND_MAP.md). */
+export const DEFEAT_BLIP_DB = -6;
+
+/** Plays the blip for lines that just appeared (nothing for none), `gainDb` relative to the entry. */
+export function playBlip(lines: readonly StoryLine[], gainDb = 0): void {
   const blip = blipFor(lines);
-  if (blip) Audio.play(blip.id, { rate: blip.rate });
+  if (blip) Audio.play(blip.id, gainDb === 0 ? { rate: blip.rate } : { rate: blip.rate, gainDb });
 }
 
 export class StoryOverlay extends UiLayer {
@@ -57,11 +60,12 @@ export class StoryOverlay extends UiLayer {
     return this.lines;
   }
 
-  show(lines: StoryLine[], seconds: number): void {
+  /** Shows `lines` for `seconds`; their blip plays `blipDb` relative to the entry (0 = as authored). */
+  show(lines: StoryLine[], seconds: number, blipDb = 0): void {
     this.lines = lines.filter((line) => line.text !== '');
     this.left = seconds;
     this.grace = 0.2;
-    playBlip(this.lines);
+    playBlip(this.lines, blipDb);
   }
 
   clear(): void {

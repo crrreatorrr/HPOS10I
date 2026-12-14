@@ -10,6 +10,7 @@
 // terrain). The origin is the top-left corner at the start of the trip.
 
 import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import type { Gfx } from '../../../runtime/gfx';
 import { Signal } from '../../../runtime/signal';
 import { Vec2 } from '../../../runtime/vec2';
@@ -94,7 +95,7 @@ export class TimedPlatform extends SetPiecePlatform implements Configurable {
           this.phase = TimedPhase.OFF;
           this.timer = this.offFrames;
           this.switchedOff.emit();
-          Audio.play('sfx_platform_vanish', { x: this.globalPosition.x });
+          Audio.play('sfx_platform_vanish', soundAt(this.globalPosition));
         }
         break;
       }
@@ -103,7 +104,7 @@ export class TimedPlatform extends SetPiecePlatform implements Configurable {
         if (this.timer <= 0 && this.setSolid(true)) {
           this.phase = TimedPhase.READY;
           this.switchedOn.emit();
-          Audio.play('sfx_platform_appear', { x: this.globalPosition.x });
+          Audio.play('sfx_platform_appear', soundAt(this.globalPosition));
         }
         break;
     }
@@ -118,9 +119,8 @@ export class TimedPlatform extends SetPiecePlatform implements Configurable {
   /** Audio only: a tick per light going out, and the warning (rate 1.3, twice). */
   private countdownSound(litBefore: number): void {
     if (!this.isVisibleInTree()) return;
-    const x = this.globalPosition.x;
-    if (this.timer === this.warn || (this.timer > 0 && this.timer === Math.floor(this.warn / 2))) Audio.play('sfx_platform_tick', { x, rate: 1.3 });
-    else if (this.timer > this.warn && this.lightsLit() < litBefore) Audio.play('sfx_platform_tick', { x, gainDb: -6 });
+    if (this.timer === this.warn || (this.timer > 0 && this.timer === Math.floor(this.warn / 2))) Audio.play('sfx_platform_tick', soundAt(this.globalPosition, { rate: 1.3 }));
+    else if (this.timer > this.warn && this.lightsLit() < litBefore) Audio.play('sfx_platform_tick', soundAt(this.globalPosition, { gainDb: -6 }));
   }
 
   /** 0..1 of the countdown left (1 while ready). */

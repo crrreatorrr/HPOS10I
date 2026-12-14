@@ -1,13 +1,14 @@
 // Boss and arena sound (docs/audio/SOUND_ARCHITECTURE.md §2.9, docs/audio/SOUND_MAP.md
 // "Bosses"). BossAudio is a child of the ArenaController: it listens to the Boss signals
-// and plays the cues of that boss's table, panned by screen x, and drives the music
+// and plays the cues of that boss's table at their world x and y (pan by screen x, distance
+// rolloff from the camera centre), and drives the music
 // director (intro, phase swap, final blow, victory). Per-boss scripts only name an
 // impact (`Boss.sound(key)`); which sound that is lives in the tables below.
 //
 // Audio is never authoritative: nothing here changes the fight, and every call is a
 // silent no-op in tests, before the first gesture and for ids not generated yet.
 
-import { Audio } from '../core/audio';
+import { Audio, type LoopOptions, type PlayOptions } from '../core/audio';
 import { Node } from '../runtime/node';
 import type { Signal } from '../runtime/signal';
 
@@ -294,15 +295,22 @@ export function bossSoundIds(): string[] {
   return [...ids].sort();
 }
 
-/** Plays one cue now at world x (no delay handling). */
-export function playCue(c: SoundCue, x: number | null): void {
-  Audio.play(c.id, { x: x ?? undefined, rate: c.rate, gainDb: c.gainDb });
+/** One options object for every cue (Audio.play reads it at once and keeps nothing). */
+const CUE_OPTS: PlayOptions = {};
+
+/** Plays one cue now at world x (and y, for the distance rolloff); no delay handling. */
+export function playCue(c: SoundCue, x: number | null, y?: number): void {
+  CUE_OPTS.x = x ?? undefined;
+  CUE_OPTS.y = x === null ? undefined : y;
+  CUE_OPTS.rate = c.rate;
+  CUE_OPTS.gainDb = c.gainDb;
+  Audio.play(c.id, CUE_OPTS);
 }
 
 /** What BossAudio needs from a boss (the Boss class, or a fake in tests). */
 export interface BossAudioSource {
   readonly name: string;
-  readonly globalPosition: { x: number };
+  readonly globalPosition: { readonly x: number; readonly y: number };
   readonly desperate: boolean;
   readonly hitTaken: Signal<[number]>;
   readonly phaseChanged: Signal<[number]>;
@@ -312,20 +320,25 @@ export interface BossAudioSource {
   readonly attackStarted: Signal<[string]>;
   readonly attackEnded: Signal<[string]>;
   readonly weakPointOpened: Signal;
-  readonly soundCue: Signal<[string, number]>;
-  readonly strikeSpawned: Signal<[string, number, number]>;
+  /** (key, world x, world y) */
+  readonly soundCue: Signal<[string, number, number]>;
+  /** (special id, world x, frames, world y) */
+  readonly strikeSpawned: Signal<[string, number, number, number]>;
   currentTelegraph(): { readonly plan: { readonly id: string } } | null;
 }
 
 interface Pending {
   frames: number;
   cue: SoundCue;
-  /** null: the boss's x when it plays. */
+  /** null: the boss's position when it plays. */
   x: number | null;
+  y: number;
 }
 
 interface Sustain {
   attack: string;
+  /** Its Audio.loop key (built once, not per tick). */
+  key: string;
   cue: LoopCue;
   age: number;
   running: boolean;
@@ -335,7 +348,10 @@ interface Sustain {
 export class BossAudio extends Node {
   readonly key: string | null;
   readonly table: BossSoundTable;
-  private pending: Pending[] = [];
+  private readonly pending: Pending[] = [];
+  /** Scratch for physicsProcess (reused: no allocation per tick). */
+  private readonly due: Pending[] = [];
+  private readonly loopOpts: LoopOptions = {};
   private sustains = new Map<string, Sustain>();
   private deflectWait = 0;
   private finished = false;
@@ -357,63 +373,69 @@ export class BossAudio extends Node {
     b.phaseChanged.connect((n) => this.onPhase(n), owner);
     b.defeated.connect(() => this.onDefeated(), owner);
     b.exploded.connect(() => Audio.director.bossExploded(), owner);
-    b.soundCue.connect((key, x) => this.onImpact(key, x), owner);
-    b.strikeSpawned.connect((id, x, frames) => this.onStrike(id, x, frames), owner);
+    b.soundCue.connect((key, x, y) => this.onImpact(key, x, y), owner);
+    b.strikeSpawned.connect((id, x, frames, y) => this.onStrike(id, x, frames, y), owner);
   }
 
   /** The fight starts: intro sting and theme (director), gate slam, the boss's intro layer. */
-  engage(gateX: number): void {
+  engage(gateX: number, gateY?: number): void {
     Audio.director.bossIntro();
-    playCue(ARENA_SOUNDS.gateSlam, gateX);
+    playCue(ARENA_SOUNDS.gateSlam, gateX, gateY);
     this.queue(this.table.intro, null);
   }
 
   /** The exit gates open after the explosions. */
-  gateOpen(x: number): void {
-    playCue(ARENA_SOUNDS.gateOpen, x);
+  gateOpen(x: number, y?: number): void {
+    playCue(ARENA_SOUNDS.gateOpen, x, y);
   }
 
-  /** A ticket refill drops at x. */
-  refill(x: number): void {
-    playCue(ARENA_SOUNDS.refill, x);
+  /** A ticket refill drops at (x, y). */
+  refill(x: number, y?: number): void {
+    playCue(ARENA_SOUNDS.refill, x, y);
   }
 
-  private bossX(): number {
-    return this.boss.globalPosition.x;
-  }
-
-  /** Plays `cues` at x (null = the boss), now or after their delay. */
-  private queue(cues: readonly SoundCue[], x: number | null, extraDelay = 0): void {
+  /** Plays `cues` at (x, y) (x null = the boss's position when each plays), now or after their delay. */
+  private queue(cues: readonly SoundCue[], x: number | null, y = 0, extraDelay = 0): void {
     for (const c of cues) {
       const frames = (c.delay ?? 0) + extraDelay;
-      if (frames <= 0) playCue(c, x ?? this.bossX());
-      else this.pending.push({ frames, cue: c, x });
+      if (frames > 0) this.pending.push({ frames, cue: c, x, y });
+      else if (x !== null) playCue(c, x, y);
+      else {
+        const at = this.boss.globalPosition;
+        playCue(c, at.x, at.y);
+      }
     }
+  }
+
+  /** Plays `cues` where the boss is now (delayed ones too: they stay at this spot). */
+  private queueAtBoss(cues: readonly SoundCue[]): void {
+    const at = this.boss.globalPosition;
+    this.queue(cues, at.x, at.y);
   }
 
   private onTelegraph(id: string): void {
     if (this.finished) return;
     // An attack's telegraph sets currentTelegraph() before it emits; a sub-telegraph does not.
     const sub = this.boss.currentTelegraph()?.plan.id !== id;
-    const x = this.bossX();
-    playCue(sub ? SHARED_BOSS_SOUNDS.subTelegraph : SHARED_BOSS_SOUNDS.telegraph, x);
-    this.queue(this.table.telegraph[id] ?? [], x);
+    const at = this.boss.globalPosition;
+    playCue(sub ? SHARED_BOSS_SOUNDS.subTelegraph : SHARED_BOSS_SOUNDS.telegraph, at.x, at.y);
+    this.queue(this.table.telegraph[id] ?? [], at.x, at.y);
   }
 
   private onAttackStarted(id: string): void {
     if (this.finished) return;
-    this.queue(this.table.release[id] ?? [], this.bossX());
+    this.queueAtBoss(this.table.release[id] ?? []);
     const loop = this.table.loops[id];
     if (loop) this.startSustain(id, loop, !loop.startOn);
   }
 
-  private onImpact(key: string, x: number): void {
+  private onImpact(key: string, x: number, y: number): void {
     if (this.finished && key !== 'explode' && key !== 'explode_big') return;
     if (key === 'deflect') {
       if (this.deflectWait > 0) return;
       this.deflectWait = DEFLECT_COOLDOWN;
     }
-    this.queue(this.table.impacts[key] ?? SHARED_BOSS_SOUNDS.impacts[key] ?? [], x);
+    this.queue(this.table.impacts[key] ?? SHARED_BOSS_SOUNDS.impacts[key] ?? [], x, y);
     for (const s of this.sustains.values()) {
       if (!s.running && s.cue.startOn === key) {
         s.running = true;
@@ -422,33 +444,37 @@ export class BossAudio extends Node {
     }
   }
 
-  private onStrike(id: string, x: number, frames: number): void {
+  private onStrike(id: string, x: number, frames: number, y: number): void {
     if (this.finished) return;
     for (const c of this.table.strikes[id] ?? []) {
       const delay = Math.round((c.at ?? 0) * Math.max(0, frames - 1));
-      this.queue([c], x, delay);
+      this.queue([c], x, y, delay);
     }
   }
 
   private onWeakOpen(): void {
     if (this.finished) return;
-    const x = this.bossX();
-    if (!this.table.ownWeakCue) playCue(SHARED_BOSS_SOUNDS.weakOpen, x);
-    this.queue(this.table.weak, x);
+    const at = this.boss.globalPosition;
+    if (!this.table.ownWeakCue) playCue(SHARED_BOSS_SOUNDS.weakOpen, at.x, at.y);
+    this.queue(this.table.weak, at.x, at.y);
   }
 
   private onHit(): void {
     // Nothing runs while the weak point is open; anything still sounding stops on the hit.
     this.stopSustains();
-    playCue(SHARED_BOSS_SOUNDS.hit, this.bossX());
+    const at = this.boss.globalPosition;
+    playCue(SHARED_BOSS_SOUNDS.hit, at.x, at.y);
   }
 
   private onPhase(n: number): void {
     const desperate = this.boss.desperate;
     Audio.director.bossPhase(n, desperate);
     if (this.finished) return;
-    this.queue(this.table.phase, null, PHASE_LAYER_DELAY);
-    if (desperate && n >= 3) playCue(SHARED_BOSS_SOUNDS.desperation, this.bossX());
+    this.queue(this.table.phase, null, 0, PHASE_LAYER_DELAY);
+    if (desperate && n >= 3) {
+      const at = this.boss.globalPosition;
+      playCue(SHARED_BOSS_SOUNDS.desperation, at.x, at.y);
+    }
     const burst = this.table.phaseBurst;
     if (burst && burst.phase === n) this.startSustain(`phase${n}`, burst, true);
   }
@@ -456,7 +482,7 @@ export class BossAudio extends Node {
   private onDefeated(): void {
     this.finished = true;
     this.stopSustains();
-    this.pending = [];
+    this.pending.length = 0;
     Audio.director.bossFinalBlow();
     if (this.table.tapeStop) Audio.director.tapeStop();
     // Near-silence, then the final blow (and the boss's own final sound) as the explosions resume.
@@ -464,7 +490,7 @@ export class BossAudio extends Node {
   }
 
   private startSustain(attack: string, cue: LoopCue, running: boolean): void {
-    this.sustains.set(attack, { attack, cue, age: 0, running });
+    this.sustains.set(attack, { attack, key: this.loopKey(attack), cue, age: 0, running });
   }
 
   private loopKey(attack: string): string {
@@ -475,27 +501,40 @@ export class BossAudio extends Node {
     const s = this.sustains.get(attack);
     if (!s) return;
     this.sustains.delete(attack);
-    if (!s.cue.every) Audio.stopLoop(this.loopKey(attack), 0.15);
+    if (!s.cue.every) Audio.stopLoop(s.key, 0.15);
   }
 
   private stopSustains(): void {
-    for (const attack of [...this.sustains.keys()]) this.endSustain(attack);
+    // Deleting the entry being visited is safe in a Map iteration.
+    for (const attack of this.sustains.keys()) this.endSustain(attack);
   }
 
   override physicsProcess(): void {
     if (this.deflectWait > 0) this.deflectWait -= 1;
+    if (this.pending.length === 0 && this.sustains.size === 0) return;
+    const at = this.boss.globalPosition;
+    const x = at.x;
+    const y = at.y;
     if (this.pending.length > 0) {
-      const due: Pending[] = [];
-      this.pending = this.pending.filter((p) => {
+      // In place: keep the waiting cues, collect the due ones, then play them.
+      const pending = this.pending;
+      const due = this.due;
+      let kept = 0;
+      for (let i = 0; i < pending.length; i++) {
+        const p = pending[i]!;
         p.frames -= 1;
-        if (p.frames > 0) return true;
-        due.push(p);
-        return false;
-      });
-      for (const p of due) playCue(p.cue, p.x ?? this.bossX());
+        if (p.frames > 0) pending[kept++] = p;
+        else due.push(p);
+      }
+      pending.length = kept;
+      for (let i = 0; i < due.length; i++) {
+        const p = due[i]!;
+        if (p.x === null) playCue(p.cue, x, y);
+        else playCue(p.cue, p.x, p.y);
+      }
+      due.length = 0;
     }
-    const x = this.bossX();
-    for (const s of [...this.sustains.values()]) {
+    for (const s of this.sustains.values()) {
       if (!s.running) continue;
       const c = s.cue;
       if (c.frames !== undefined && s.age >= c.frames) {
@@ -503,10 +542,15 @@ export class BossAudio extends Node {
         continue;
       }
       if (c.every) {
-        if (s.age % c.every === 0) playCue(c, x);
+        if (s.age % c.every === 0) playCue(c, x, y);
       } else {
         // Called every tick: the loop starts once its file is ready, then follows the boss.
-        Audio.loop(this.loopKey(s.attack), c.id, { rate: c.rate, gainDb: c.gainDb, x }).setX(x);
+        const o = this.loopOpts;
+        o.rate = c.rate;
+        o.gainDb = c.gainDb;
+        o.x = x;
+        o.y = y;
+        Audio.loop(s.key, c.id, o).setPos(x, y);
       }
       s.age += 1;
     }
@@ -514,6 +558,6 @@ export class BossAudio extends Node {
 
   override exitTree(): void {
     this.stopSustains();
-    this.pending = [];
+    this.pending.length = 0;
   }
 }

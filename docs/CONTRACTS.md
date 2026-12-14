@@ -121,7 +121,7 @@ area (mask bit 5) and call the player API below.
 | `Tuning` | `physics: PhysicsConstants`; read it every tick. |
 | `Settings` | Player options: `extraMoves`, `itemBoxes`, `screenShake`, `speedEffects`, `muted` (`SettingsData`), and volume steps `volMaster`, `volMusic`, `volSfx` (0–10, `VolumeSettings`); `Settings.volumes()` gives 0–1 levels for `Audio.setVolumes`. |
 | `Controls` | Controller settings (`src/core/controls.ts`, saved as `hpos10i/controls.json`): `bindKey` / `bindButton` (the action's first key or button; taken from another action, or swapped when it was that action's only one), `stepDeadzone`, `resetDefaults`, `load` (gives back exactly what was saved, Esc on pause included; a save that puts one key or button on two actions loads the defaults for its keys or its buttons). Remappable: move, jump, pause, focus. The `ui_*` actions, Esc, F keys, Tab, N and the pad's B and Home are fixed. It rewrites `KEY_BINDINGS` / `PAD_BUTTONS` through `applyBindings()`, before any action exists: nothing past the input layer changes. No vibration (the game never vibrates the pad). |
-| `Audio` | `play(id, opts)`, `loop(key, id)`, `playSfx(name)`, `playMusic(name)`, `stopMusic()`, `setVolumes`, `ambience`, `director` (see Audio). |
+| `Audio` | `play(id, { x, y })`, `loop(key, id, opts)` → handle with `setPos(x, y)`, `playSfx(name)`, `playMusic(name)`, `stopMusic()`, `setVolumes`, `setMuted`, `ambience`, `director`; `unlock()` creates the context on the first gesture (see Audio). |
 | `Dev` | `args` (URL options), `play(timeline)`, `sendAction(action, pressed)`. |
 | `Difficulty` | See "Difficulty". |
 
@@ -352,16 +352,22 @@ Zone ids: `test_zone`, `z1_retro_rush_hills`, `z2_wizard_academy`,
 
 ## Audio (`src/core/audio.ts`)
 
-Design: `docs/audio/SOUND_ARCHITECTURE.md`. Web Audio, unlocked by the first key press, click or
-tap. Every call is safe before unlock, in node tests and with an unknown id (a silent no-op).
+Design: `docs/audio/SOUND_ARCHITECTURE.md` (spec status: `docs/audio/SPEC_GAPS.md`). Web Audio.
+The `AudioContext` is created inside the first key press, click, tap or gamepad press
+(`Audio.unlock()`, in a try/catch: a context that fails leaves the game silent). Every call is safe
+before that, in node tests and with an unknown or pending id (a silent no-op).
 
 - **Sound bank:** `audio/sound_manifest.json` (`{ version: 1, sounds: Entry[] }`, typed in
   `src/core/audio_manifest.ts`): `id`, `bus` (`sfx`, `ui`, `music`, `ambience`), `group`, `files`
   (every variant `<id>_01`, `<id>_02`… in both formats), `variants`, `loop`, `priority`,
   `maxInstances`, `gainDb`, `pitchJitter`, `scope`, `status`, `legacy`, and for music `bpm`,
-  `beatsPerBar`, `bars`; optional `loopSeconds`, `duck: { db, ms }`, `fallback`. Ids start with
+  `beatsPerBar`, `bars`; optional `loopSeconds`, `duck` (`"impact"`, `"voice"` or
+  `{ db, holdMs? }`; the old `{ db, ms }` is still read), `minGapMs`, `fallback`, `pending` (not
+  generated yet: plays its legacy file, its `standIn` or nothing) and `standIn`. Ids start with
   `sfx_`, `ui_`, `stg_` (stingers), `mus_` or `amb_`. The build strips `source` and `triggers`.
-  For this overhaul the manifest is edited by the WP1 (engine) owner; other agents request ids.
+  The manifest belongs to the audio lead: other agents request ids. After regenerating, run
+  `node audio/tools/patch_manifest.mjs audio/sound_manifest.json`. The duck table in
+  SOUND_ARCHITECTURE §2.10 must match the manifest (`tests/core/audio_duck_table.test.ts`).
 - **Files:** `audio/sfx/`, `audio/music/`, `audio/ambience/`; every file is Ogg (Vorbis for the kept
   files, Opus for the new ones) plus an AAC `.m4a` twin. Ogg is used only where `canPlayType`
   accepts both Vorbis and Opus; a file that fails to decode is retried in the other format.
@@ -373,24 +379,44 @@ tap. Every call is safe before unlock, in node tests and with an unknown id (a s
   `act_clear`, `game_over`) map to the entry whose `legacy` names them; the old file is the
   fallback when the new one is missing or fails. `Audio.history` records the called name and the
   entry's legacy name.
-- **API:** `Audio.play(id, { x?, pan?, rate?, gainDb? })`; `Audio.playSfx(name)` (= play);
-  `Audio.playMusic(name)`, `stopMusic()`, `currentMusicName()`; `Audio.loop(key, id, opts)` →
-  `LoopHandle { setRate, setGain, setX, setLowpass, stop, active }` (same key = the live handle; a
-  no-op handle until the sound is loaded, so owners call it every tick and stop it in `exitTree`),
-  `Audio.stopLoop(key)`; `Audio.setVolumes({ master, music, sfx })` (linear 0–1, gain v²);
-  `setMuted`/`isMuted`; `Audio.ambience.{setBed, emitter, sweeteners, clear}`;
-  `Audio.director.{setStage, bossApproach, bossIntro, bossPhase(n, desperate), bossFinalBlow,
-  bossExploded, playerDied, goal, setLowHealth, fadeAll, duck}` and `state`/`log`.
-  `setView`, `tick`, `loadScopesFor`, `unloadStageScopes` belong to `main.ts` and `SceneRouter`.
-- **Buses:** sfx, music, master, ambience, ui, loops, music duck (in that `createGain` order), a
-  master limiter (−6 dB, 8:1); optional nodes only where the context has them.
+- **API:**
+  - `Audio.play(id, { x?, y?, pan?, rate?, gainDb? })`: `x` pans by screen position; `x` with `y`
+    also sets the distance rolloff and low-pass from the camera centre (enemy and world sounds).
+    `soundAt(at, extra?)` (`src/levels/common/sound_at.ts`) builds `{ x, y }` for event sounds;
+    per-tick callers keep their own options object. `Audio.playSfx(name)` = play.
+  - `Audio.loop(key, id, { gainDb?, rate?, x?, y?, fadeIn?, lowpassHz? })` → `LoopHandle
+    { setRate, setGain, setPos(x, y?), setX, setLowpass, stop, active }`. The same key returns the
+    live handle; it is a no-op handle until the sound is loaded, so owners call it every tick and
+    stop it in `exitTree`. The engine places a loop only at start and on `setPos`, so a moving
+    source calls `setPos` every tick. `Audio.stopLoop(key, fade?)`.
+  - `Audio.playMusic(name)`, `stopMusic()`, `currentMusicName()`; `Audio.setVolumes({ master,
+    music, sfx })` (linear 0–1, gain v²), `getVolumes()`; `setMuted`/`isMuted`;
+    `Audio.ambience.{setBed, emitter, sweeteners, clear}`.
+  - `Audio.director.{setStage, bossApproach, bossIntro, bossPhase(n, desperate), bossFinalBlow,
+    tapeStop, bossExploded, playerDied, goal, setLowHealth, fadeAll, duck(db, ms, sting?)}`,
+    `softTension` (set from the comfort motion setting by `main.ts`), `state`, `log`,
+    `transitions`. `director.onTransition` belongs to the engine (the audio log and the final-blow
+    dip): do not replace it.
+  - `attach`, `unlock`, `setView`, `tick` belong to `main.ts`; `loadScopesFor` and
+    `unloadStageScopes` to `SceneRouter`.
+  - `Audio.debugState()` and, under the test hooks, `window.hpos.audio`. `?audiolog=1` keeps
+    `window.__audioLog` (`{ t, from, to, reason }`: director and context state changes).
+- **Boss sound signals** (`src/bosses/boss_base.ts`, heard by `BossAudio`):
+  `soundCue(key, x, y)` from `Boss.sound(key, at?)`, and `strikeSpawned(id, x, frames, y)`. Both
+  are sound only; nothing in a fight depends on them.
+- **Buses:** sfx, music, master, ambience, ui, loops, music duck, npc (non-player effects) in that
+  `createGain` order, a master limiter (−6 dB, 8:1, knee 0, 3 ms, 250 ms); optional nodes only
+  where the context has them.
 - **Scopes:** `boot` (the two menu sounds, before the gesture), `gesture` (at unlock; tracks load on
-  request), `zone:<id>`, `level:<zone>`, `level:<zone>/<act>`, `level:*`, `boss:*`, `boss:<id>`
-  (loaded by `SceneRouter.loadStage`, unloaded when another stage or the title/ending loads).
-- **Music:** the director (`src/core/music_director.ts`) crossfades zone and menu tracks (1.5 s),
-  gives each boss its own p1/p2 pair (`mus_boss_<id>_p1|_p2`, shared `mus_boss`/`mus_boss_p2`
-  as the fallback; `AUDIO_CONFIG.perBossThemes`), swaps p1 → p2 on a bar, and applies the
-  death, low-health, goal, final-blow, pause and duck modifiers.
+  request), `music`, `zone:<id>`, `level:<zone>`, `level:<zone>/<act>`, `level:*`, `boss:*`,
+  `boss:<id>` (loaded by `SceneRouter.loadStage`, unloaded when another stage or the title/ending
+  loads; arenas load `level:*` too).
+- **Music:** the director (`src/core/music_director.ts`) changes zone and menu tracks on the next
+  bar (a 1.5 s crossfade without tempo data), gives each boss its own p1/p2 pair
+  (`mus_boss_<id>_p1|_p2`, shared `mus_boss`/`mus_boss_p2` as the fallback;
+  `AUDIO_CONFIG.perBossThemes`), swaps p1 → p2 on a bar with a 0.4 s crossfade, and applies the
+  death, low-health, goal, final-blow, pause and duck modifiers. Mix constants live in
+  `src/core/audio_config.ts`.
 
 ## UI (`src/ui`)
 

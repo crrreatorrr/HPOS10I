@@ -256,10 +256,10 @@ export abstract class Boss extends Node2D {
   readonly weakPointOpened = new Signal();
   /** The attack's script (or special) is over (BossAudio stops its sustained sounds). */
   readonly attackEnded = new Signal<[string]>();
-  /** An impact in a script, by key, at world x (BossAudio plays the boss table's cue). */
-  readonly soundCue = new Signal<[string, number]>();
-  /** A special's strike spawned: special id, world x, frames of its route. */
-  readonly strikeSpawned = new Signal<[string, number, number]>();
+  /** An impact in a script, by key, at world x and y (BossAudio plays the boss table's cue). */
+  readonly soundCue = new Signal<[string, number, number]>();
+  /** A special's strike spawned: special id, world x, frames of its route, world y. */
+  readonly strikeSpawned = new Signal<[string, number, number, number]>();
 
   readonly tuning: BossTuning;
   arena: ArenaInfo;
@@ -512,8 +512,8 @@ export abstract class Boss extends Node2D {
   }
 
   /** Names an impact for BossAudio (sound only; nothing in the fight depends on it). */
-  sound(key: string, at: { x: number } = this.globalPosition): void {
-    this.soundCue.emit(key, at.x);
+  sound(key: string, at: { readonly x: number; readonly y: number } = this.globalPosition): void {
+    this.soundCue.emit(key, at.x, at.y);
   }
 
   /** Runs `script` beside the main script (it ends on its own). */
@@ -605,7 +605,7 @@ export abstract class Boss extends Node2D {
         };
         hazard.look = (g, h) => drawSpecialHazard(g, special.id, strike.size, h.age);
         active.push(this.spawnHazard(hazard, strike.route[0]!));
-        this.strikeSpawned.emit(special.id, strike.route[0]!.x, strike.frames);
+        this.strikeSpawned.emit(special.id, strike.route[0]!.x, strike.frames, strike.route[0]!.y);
       }
       frame += 1;
       yield;

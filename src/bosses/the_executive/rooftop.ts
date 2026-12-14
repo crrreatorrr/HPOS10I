@@ -53,6 +53,11 @@ export class RoofPlatform extends Node2D {
     return (this.isInsideTree() ? this.globalPosition.x : this.position.x) + this.size.x / 2;
   }
 
+  /** Sound only: the platform's world centre y. */
+  private centerY(): number {
+    return (this.isInsideTree() ? this.globalPosition.y : this.position.y) + this.size.y / 2;
+  }
+
   isSolid(): boolean {
     return this.state === 'solid' || this.state === 'shaking';
   }
@@ -61,7 +66,7 @@ export class RoofPlatform extends Node2D {
   knock(): void {
     if (!this.isSolid()) return;
     this.removeBody();
-    playCue(ROOFTOP_SOUNDS.fall, this.centerX());
+    playCue(ROOFTOP_SOUNDS.fall, this.centerX(), this.centerY());
     this.state = 'falling';
     this.timer = RoofPlatform.FALL_FRAMES;
     this.drop = 0;
@@ -71,7 +76,7 @@ export class RoofPlatform extends Node2D {
   /** Starts the one-second crumble (it shakes, then falls). */
   crumble(): void {
     if (this.state !== 'solid') return;
-    playCue(ROOFTOP_SOUNDS.shake, this.centerX());
+    playCue(ROOFTOP_SOUNDS.shake, this.centerX(), this.centerY());
     this.state = 'shaking';
     this.timer = RoofPlatform.CRUMBLE_FRAMES;
   }
@@ -86,7 +91,7 @@ export class RoofPlatform extends Node2D {
     this.state = 'solid';
     this.drop = 0;
     this.flicker = 24;
-    playCue(ROOFTOP_SOUNDS.restore, this.centerX());
+    playCue(ROOFTOP_SOUNDS.restore, this.centerX(), this.centerY());
     this.addBody();
   }
 

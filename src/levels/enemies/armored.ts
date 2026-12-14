@@ -9,6 +9,7 @@
 // levels/enemies/armored.gd (+ armored.tscn: tier 3, speed 0.5, 26x16 hurtbox).
 
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { PillSprite } from './pill_sprite';
 import type { Player } from '../../player/player';
 import type { Color } from '../../runtime/color';
@@ -31,7 +32,7 @@ export class Armored extends Walker {
   override touch(player: Player): void {
     // The shield refuses an attack: a clang (audio only; the touch rules are the base class's).
     if (this.alive && player.state !== 'dead' && player.isAttacking() && !player.moves.invincible() && this.isHarmful(player)) {
-      Audio.play('sfx_enemy_clang', { x: this.globalPosition.x });
+      Audio.play('sfx_enemy_clang', soundAt(this.globalPosition));
     }
     super.touch(player);
   }

@@ -11,6 +11,7 @@
 
 import { drawPropSprite, PropSprite } from '../prop_sprite';
 import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import { GameState } from '../../../core/game_state';
 import type { Player } from '../../../player/player';
 import type { Gfx } from '../../../runtime/gfx';
@@ -88,7 +89,7 @@ export class Bumper extends PlayerArea implements Configurable {
       this.scored += 1;
       GameState.addScore(Bumper.SCORE);
     }
-    Audio.play('sfx_bumper', { x: this.globalPosition.x });
+    Audio.play('sfx_bumper', soundAt(this.globalPosition));
   }
 
   /** 0..1 squash amount of the animation (1 right after a hit). */

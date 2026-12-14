@@ -12,6 +12,7 @@ import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
 import { StaticBody2D } from '../../runtime/physics';
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { Rect2, Vec2 } from '../../runtime/vec2';
 import { PlayerArea } from '../common/player_area';
 import type { Configurable, Props } from '../common/props';
@@ -76,7 +77,7 @@ export class Spikes extends StaticBody2D implements Configurable {
       const before = player.state;
       player.hurt(this.globalPosition);
       // The stab layers on the hurt sound only when the hit landed.
-      if (player.state !== before) Audio.play('sfx_spike_stab', { x: this.globalPosition.x });
+      if (player.state !== before) Audio.play('sfx_spike_stab', soundAt(this.globalPosition));
     }
   }
 

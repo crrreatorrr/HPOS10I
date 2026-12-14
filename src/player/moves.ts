@@ -77,15 +77,15 @@ export class Moves {
     switch (kind) {
       case 'shield':
         this.shield = true;
-        Audio.playSfx('shield');
+        Audio.play('sfx_shield_on');
         break;
       case 'speed_shoes':
         this.speedShoesFrames = POWER_UP_FRAMES;
-        Audio.playSfx('power_up');
+        Audio.play('sfx_power_up');
         break;
       case 'invincibility':
         this.invincibilityFrames = POWER_UP_FRAMES;
-        Audio.playSfx('power_up');
+        Audio.play('sfx_power_up');
         break;
     }
   }
@@ -139,7 +139,7 @@ export class Moves {
         if (!p.grounded) this.dropCharge = -1;
       } else if (this.dropCharge < DROPDASH_CHARGE_FRAMES) {
         this.dropCharge++;
-        if (this.dropCharge === DROPDASH_CHARGE_FRAMES) Audio.playSfx('spindash_charge');
+        if (this.dropCharge === DROPDASH_CHARGE_FRAMES) Audio.play('sfx_player_spindash_charge');
       }
     }
   }
@@ -201,7 +201,7 @@ export class Moves {
       this.shieldBouncing = true;
       p.velocity = new Vec2(0, SHIELD_BOUNCE_DOWN);
       p._airLocked = true;
-      Audio.playSfx('spring');
+      Audio.play('sfx_spring');
       return;
     }
     if (p.state === 'jump' || p.state === 'spring') this.dropCharge = 0;
@@ -229,7 +229,7 @@ export class Moves {
     out = Math.max(-DROPDASH_MAX, Math.min(DROPDASH_MAX, out));
     this.pendingRoll = true;
     this.buffer = 0;
-    Audio.playSfx('spindash_release');
+    Audio.play('sfx_player_spindash_release');
     return out * 60;
   }
 
@@ -269,7 +269,7 @@ export class Moves {
     this.peelCharge = 0;
     this.player.lookingUp = false;
     this.player.changeState('peelout');
-    Audio.playSfx('spindash_charge');
+    Audio.play('sfx_player_spindash_charge');
   }
 
   /** One grounded tick of the charge run. True when it consumed the tick. */
@@ -281,7 +281,7 @@ export class Moves {
     }
     if (this.peelCharge >= PEELOUT_CHARGE_FRAMES) {
       p._setGround(PEELOUT_SPEED * p.facing, 'run');
-      Audio.playSfx('spindash_release');
+      Audio.play('sfx_player_spindash_release');
     } else {
       p._setGround(0, 'idle');
     }

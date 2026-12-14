@@ -3,6 +3,7 @@
 // hurt and ticket scatter can be tested again and again.
 
 import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import { Layers } from '../../../core/layers';
 import { Player } from '../../../player/player';
 import { Color } from '../../../runtime/color';
@@ -38,7 +39,7 @@ export class DummyEnemy extends Area2D {
     if (!player || player.state === 'dead') return;
     if (player.isAttacking()) {
       player.bounceOff(this.globalPosition.y - SIZE.y / 2);
-      Audio.playSfx('enemy_pop');
+      Audio.play('sfx_enemy_pop', soundAt(this.globalPosition));
       this.flash = 12;
     } else {
       player.hurt(this.globalPosition);

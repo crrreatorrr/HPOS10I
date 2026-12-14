@@ -6,7 +6,7 @@
 // and tells the music director about death, the goal and low health. Audio is
 // never authoritative: this node only listens and reads public state.
 
-import { Audio, type LoopHandle, type MusicState } from '../../core/audio';
+import { Audio, type LoopHandle, type LoopOptions } from '../../core/audio';
 import { GameState } from '../../core/game_state';
 import { SceneRouter } from '../../core/scene_router';
 import { ZoneRegistry } from '../../core/zone_registry';
@@ -52,9 +52,11 @@ export const NEON_GAIN_DB = -8;
 export const POISON_RATE = 1.15;
 /** The bed under the broom chase. */
 export const BROOM_DUCK_DB = -6;
-/** Arena beds: under the music, and lower again once the fight starts. */
+/**
+ * Arena beds sit under the music. The bed stays here through the fight: the music director's
+ * fight-state ambience dip is the only one (a second dip here took it to about −20 dB).
+ */
 export const ARENA_BED_DB = -8;
-export const ARENA_FIGHT_BED_DB = -14;
 
 const Z1 = 'z1_retro_rush_hills';
 const Z2 = 'z2_wizard_academy';
@@ -89,9 +91,6 @@ export function ambiencePlan(zoneId: string, stage: number, acts: number): Ambie
   if (acts > 0 && stage > acts) return ARENA_AMBIENCE[zoneId] ?? SILENT;
   return ACT_AMBIENCE[`${zoneId}/${Math.max(1, stage)}`] ?? SILENT;
 }
-
-/** Director states in which an arena fight is on (the bed sits lower). */
-const FIGHT_STATES: readonly MusicState[] = ['boss_intro', 'boss_p1', 'boss_p2', 'boss_p3'];
 
 /**
  * Low health (§2.8): on when the tickets reach 0 by a loss (a hit that was not
@@ -132,10 +131,14 @@ export class LevelAudio extends Node {
   readonly arena: boolean;
   readonly lowHealth = new LowHealth((on) => Audio.director.setLowHealth(on));
   private readonly prefix = `lvl${nextId++}`;
+  // Loop keys and start options, built once: physicsProcess asks for the loops every tick.
+  private readonly distantKey = `${this.prefix}:distant`;
+  private readonly broomKey = `${this.prefix}:broom`;
+  private readonly distantOpts: LoopOptions | null;
+  private readonly broomOpts: LoopOptions = { fadeIn: 0.5 };
   private readonly emitters: LoopHandle[] = [];
   private readonly broomSections: AutoscrollSection[] = [];
   private broomOn = false;
-  private fighting = false;
   private shieldedHit = false;
 
   constructor(private readonly root: LevelRoot) {
@@ -146,6 +149,8 @@ export class LevelAudio extends Node {
     const acts = zone ? zone.acts.length : 0;
     this.arena = acts > 0 && stage > acts;
     this.plan = ambiencePlan(zoneId, stage, acts);
+    const d = this.plan.distant;
+    this.distantOpts = d ? { gainDb: d.gainDb, lowpassHz: d.lowpassHz, fadeIn: 1 } : null;
   }
 
   override ready(): void {
@@ -167,22 +172,24 @@ export class LevelAudio extends Node {
   override exitTree(): void {
     for (const h of this.emitters) h.stop();
     this.emitters.length = 0;
-    Audio.stopLoop(`${this.prefix}:distant`);
-    Audio.stopLoop(`${this.prefix}:broom`, 0.4);
+    Audio.stopLoop(this.distantKey);
+    Audio.stopLoop(this.broomKey, 0.4);
   }
 
   override physicsProcess(): void {
     // Loops are asked every tick: each starts once its file is ready.
     const d = this.plan.distant;
-    if (d) Audio.loop(`${this.prefix}:distant`, d.id, { gainDb: d.gainDb, lowpassHz: d.lowpassHz, fadeIn: 1 });
-    const broom = this.broomSections.some((s) => s.active);
-    if (broom) Audio.loop(`${this.prefix}:broom`, AMBIENCE_IDS.broom, { fadeIn: 0.5 });
-    else if (this.broomOn) Audio.stopLoop(`${this.prefix}:broom`, 0.8);
-    this.broomOn = broom;
-    if (this.arena && !this.fighting && FIGHT_STATES.includes(Audio.director.state)) {
-      this.fighting = true;
-      this.applyBed(0);
+    if (d && this.distantOpts) Audio.loop(this.distantKey, d.id, this.distantOpts);
+    let broom = false;
+    for (let i = 0; i < this.broomSections.length; i++) {
+      if (this.broomSections[i]!.active) {
+        broom = true;
+        break;
+      }
     }
+    if (broom) Audio.loop(this.broomKey, AMBIENCE_IDS.broom, this.broomOpts);
+    else if (this.broomOn) Audio.stopLoop(this.broomKey, 0.8);
+    this.broomOn = broom;
   }
 
   private watchPlayer(player: Player): void {
@@ -199,8 +206,7 @@ export class LevelAudio extends Node {
   /** Sets the bed at the plan's gain plus `offsetDb` (the same id only retargets). */
   private applyBed(offsetDb: number): void {
     const p = this.plan;
-    const base = this.arena && this.fighting ? ARENA_FIGHT_BED_DB : p.gainDb;
-    Audio.ambience.setBed(p.bed, { gainDb: base + offsetDb, lowpassHz: p.lowpassHz });
+    Audio.ambience.setBed(p.bed, { gainDb: p.gainDb + offsetDb, lowpassHz: p.lowpassHz });
   }
 
   private addEmitters(): void {

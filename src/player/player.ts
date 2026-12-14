@@ -283,9 +283,9 @@ export class Player extends Node2D {
     this._airLocked = true;
     this._invincibleFrames = p.invincibility_frames;
     this.changeState('hurt');
-    Audio.playSfx('hurt');
+    Audio.play('sfx_player_hurt');
     if (shielded) this.shieldLost.emit();
-    else Audio.playSfx('ticket_loss');
+    else Audio.play('sfx_ticket_scatter');
     this.hurtTaken.emit();
   }
 
@@ -304,7 +304,7 @@ export class Player extends Node2D {
     this.zIndex = 100;
     this.hitbox.monitorable = false;
     this.changeState('dead');
-    Audio.playSfx('death');
+    Audio.play('sfx_player_death');
   }
 
   /** Rebound after destroying an enemy or hitting a boss. reverseX also reverses horizontal speed. */
@@ -525,7 +525,7 @@ export class Player extends Node2D {
     // 5. Start a roll, or crouch / look up.
     if (!this._ball && downHeld && dir === 0 && Math.abs(this._gsp) >= speed(p.roll_min_speed)) {
       this.setBall(true);
-      Audio.playSfx('roll');
+      Audio.play('sfx_player_roll');
     }
     this.crouching = !this._ball && downHeld && dir === 0 && this._gsp === 0;
     this.lookingUp = !this._ball && upHeld && !downHeld && dir === 0 && this._gsp === 0;
@@ -550,7 +550,7 @@ export class Player extends Node2D {
       this._gsp = speed(p.spindash_base_speed + Math.floor(this.spindashCharge) / 2) * this.facing;
       this.spindashCharge = 0;
       this.changeState('roll');
-      Audio.playSfx('spindash_release');
+      Audio.play('sfx_player_spindash_release');
       return;
     }
     // Classic per-frame decay first, then a press adds charge.
@@ -624,7 +624,7 @@ export class Player extends Node2D {
     this.crouching = false;
     this.changeState('jump');
     this.moves.onJump();
-    Audio.playSfx('jump');
+    Audio.play('sfx_player_jump');
   }
 
   /**
@@ -641,7 +641,7 @@ export class Player extends Node2D {
     this._jumpCutFloor = rise;
     this.changeState('jump');
     this.moves.onJump();
-    Audio.playSfx('jump');
+    Audio.play('sfx_player_jump');
   }
 
   /** Ground and air top speed (Nobu's 1.05 unranked; speed shoes double it). */

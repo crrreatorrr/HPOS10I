@@ -21,6 +21,7 @@
 // quietly by gravityStep(), with no score.
 
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { Difficulty } from '../../core/difficulty';
 import { GameState } from '../../core/game_state';
 import { Layers } from '../../core/layers';
@@ -94,7 +95,7 @@ export class Enemy extends PlayerArea implements Configurable {
       if (this.isOpenTo(player)) this.onHit(player);
       else {
         this.bounce(player);
-        Audio.play('sfx_enemy_clang', { x: this.globalPosition.x });
+        Audio.play('sfx_enemy_clang', soundAt(this.globalPosition));
       }
     } else {
       player.hurt(this.globalPosition);
@@ -126,7 +127,7 @@ export class Enemy extends PlayerArea implements Configurable {
     if (by?.grounded) GameState.resetChain();
     GameState.addScore(by ? GameState.chainScore() : Enemy.SCORE);
     // Pops rise 4% per air-chain step (chain is 1 for the first pop).
-    Audio.play('sfx_enemy_pop', { x: this.globalPosition.x, rate: by ? Enemy.popRate(GameState.chain) : 1 });
+    Audio.play('sfx_enemy_pop', soundAt(this.globalPosition, { rate: by ? Enemy.popRate(GameState.chain) : 1 }));
     if (by) this.bounce(by);
     this.pop();
     this.monitoring = false;

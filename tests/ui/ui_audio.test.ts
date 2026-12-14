@@ -1,4 +1,4 @@
-// WP4 audio hooks in the UI (docs/audio/SOUND_ARCHITECTURE.md §2.10, §3 WP4): menu sounds,
+// WP4 audio hooks in the UI (docs/audio/SOUND_ARCHITECTURE.md §2.10): menu sounds,
 // the volume rows, pause/resume, the tally, story blips and the HUD's hurry ticks. Calls are
 // read from a spy on Audio.play, so they do not depend on how the engine records history.
 

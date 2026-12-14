@@ -1,7 +1,7 @@
 // The engine's Web Audio graph on an extended fake context (docs/audio/SOUND_ARCHITECTURE.md §2.1,
 // §2.7, §4): bus order, the limiter, volumes and mute, loops and the pause fade, history aliases.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BUS_DB, LIMITER, dbToGain } from '../../src/core/audio_config';
+import { BUS_DB, DUCK, LIMITER, dbToGain } from '../../src/core/audio_config';
 
 class FakeParam {
   value: number;
@@ -120,6 +120,7 @@ async function freshAudio() {
   vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }));
   const { Audio } = await import('../../src/core/audio');
   Audio.attach({ AudioContext: FakeContext, addEventListener: () => {} } as unknown as Window);
+  Audio.unlock(); // the first gesture creates the context
   const ctx = FakeContext.last;
   // Let the boot and gesture loads settle.
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
@@ -145,13 +146,26 @@ describe('audio graph', () => {
     expect((duck.outs[0] as FakeNode).outs).toEqual([music]);
   });
 
-  it('master goes through the limiter (−6 dB, 8:1) to the destination', async () => {
+  it('master goes through the limiter (−6 dB, knee 0, 8:1, 3 ms, 250 ms) to the destination', async () => {
     const { ctx, master } = await freshAudio();
     const comp = ctx.compressors[0]!;
     expect(master.outs).toEqual([comp]);
     expect(comp.outs).toEqual([ctx.destination]);
-    expect(comp.threshold.value).toBe(LIMITER.threshold);
-    expect(comp.ratio.value).toBe(LIMITER.ratio);
+    expect(LIMITER).toEqual({ threshold: -6, knee: 0, ratio: 8, attack: 0.003, release: 0.25 });
+    expect(comp.threshold.value).toBe(-6);
+    expect(comp.knee.value).toBe(0);
+    expect(comp.ratio.value).toBe(8);
+    expect(comp.attack.value).toBe(0.003);
+    expect(comp.release.value).toBe(0.25);
+  });
+
+  it('nothing but the limiter connects to the destination', async () => {
+    const { Audio, ctx } = await freshAudio();
+    Audio.play('sfx_spring', { x: 0 });
+    Audio.loop('wind', 'sfx_player_wind_loop');
+    const all = [...ctx.gains, ...ctx.filters, ...ctx.panners, ...ctx.sources, ...ctx.compressors] as FakeNode[];
+    const direct = all.filter((n) => n.outs.includes(ctx.destination));
+    expect(direct).toEqual([ctx.compressors[0]]);
   });
 
   it('volumes scale the buses by v², mute is a direct 0 and unmute restores the volume', async () => {
@@ -171,13 +185,18 @@ describe('audio graph', () => {
     expect(heard(ui.gain)).toBe(0);
   });
 
-  it('pause ducks the music 10 dB and fades the loop sub-bus, and both come back', async () => {
-    const { Audio, music, loops } = await freshAudio();
+  it('pause ducks the music 8 dB under a 900 Hz lowpass and fades the loop sub-bus, and all come back', async () => {
+    const { Audio, ctx, music, loops, ambience } = await freshAudio();
+    const filter = ctx.filters[0]!;
     Audio.tick(true, false);
-    expect(heard(music.gain)).toBeCloseTo(dbToGain(BUS_DB.music - 10));
+    expect(DUCK.pause.musicDb).toBe(-8);
+    expect(heard(music.gain)).toBeCloseTo(dbToGain(BUS_DB.music - 8));
+    expect(heard(ambience.gain)).toBeCloseTo(dbToGain(BUS_DB.ambience - 10));
+    expect(heard(filter.frequency)).toBe(900);
     expect(heard(loops.gain)).toBe(0);
     Audio.tick(false, false);
     expect(heard(music.gain)).toBeCloseTo(dbToGain(BUS_DB.music));
+    expect(heard(filter.frequency)).toBe(20000);
     expect(heard(loops.gain)).toBe(1);
   });
 
@@ -207,6 +226,7 @@ describe('audio graph', () => {
     Audio.playSfx('menu_move'); // the same sound, same frame
     expect(Audio.history).toEqual(['ui_menu_move', 'menu_move', 'menu_move']);
     expect(ctx.sources.length).toBe(before + 1);
+    ctx.currentTime += 0.05; // past the 25 ms repeat gap
     Audio.tick(false, false);
     Audio.playSfx('menu_move');
     expect(ctx.sources.length).toBe(before + 2);

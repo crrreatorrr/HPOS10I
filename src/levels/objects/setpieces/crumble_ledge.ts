@@ -8,6 +8,7 @@
 // a rider is carried down with it. The origin is the top-left corner at its post.
 
 import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import type { Gfx } from '../../../runtime/gfx';
 import { Signal } from '../../../runtime/signal';
 import { tree, VIEW_H } from '../../../runtime/tree';
@@ -70,7 +71,7 @@ export class CrumbleLedge extends SetPiecePlatform implements Configurable {
           this.phase = CrumblePhase.SHAKING;
           this.timer = this.shakeFrames;
           this.shakeStarted.emit();
-          if (this.isVisibleInTree()) Audio.play('sfx_crumble_shake', { x: this.globalPosition.x });
+          if (this.isVisibleInTree()) Audio.play('sfx_crumble_shake', soundAt(this.globalPosition));
         }
         this.moveTo(this.home);
         break;
@@ -82,7 +83,7 @@ export class CrumbleLedge extends SetPiecePlatform implements Configurable {
           this.fallSpeed = 0;
           this.fallen = 0;
           this.fell.emit();
-          Audio.play('sfx_crumble_fall', { x: this.globalPosition.x });
+          Audio.play('sfx_crumble_fall', soundAt(this.globalPosition));
           const s = this.styleNow();
           LevelFx.debris(this.parent, this.worldRect(), s.edge, s.shade, 4);
         }
@@ -106,7 +107,7 @@ export class CrumbleLedge extends SetPiecePlatform implements Configurable {
             this.visible = true;
             this.phase = CrumblePhase.IDLE;
             this.returned.emit();
-            Audio.play('sfx_platform_appear', { x: this.globalPosition.x });
+            Audio.play('sfx_platform_appear', soundAt(this.globalPosition));
           }
         } else {
           this.moveTo(this.position);
