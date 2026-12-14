@@ -63,13 +63,12 @@ Also run:
 
 ## Still pending (later PRs)
 
-- **Waiting on generation:** 116 sounds are marked `pending: true` in the manifest, because of the ElevenLabs daily limit. Until they arrive, each one plays its old file, a stand-in, or nothing:
+- **Waiting on generation:** 47 sounds are marked `pending: true` in the manifest: most of them because of the ElevenLabs daily limit (world objects, player footsteps and landings, 8 UI sounds, the 8 zone ambience beds, 2 enemy sounds), plus 3 that need a new take (the candle loop clicked at its seam; the broccoli boss's can throw and clank came back near silent). Until they arrive, each one plays its old file, a stand-in, or nothing:
   - hazard and enemy sounds;
   - per-boss attack sounds;
   - stingers;
   - zone ambience;
   - some UI sounds.
-- **The Executive's phase-2 track:** currently an 8-bar loop; a full-length take is queued.
 - **Not built yet:** ambience sweeteners, the next-stage music prefetch, and a fade when leaving to the hub.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

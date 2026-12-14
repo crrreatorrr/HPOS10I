@@ -35,7 +35,8 @@ for (const s of M.sounds) {
   if (s.id in GAIN) s.gainDb = GAIN[s.id];
   if (STAND_IN[s.id] && !s.legacy) { s.standIn = STAND_IN[s.id]; n.standIn++; }
   const isTrack = s.bpm && s.bars;
-  if (s.loop && !isTrack && !(s.loopSeconds > 0)) {
+  // A loop's length comes from its file once it exists (the prompt length is only a placeholder).
+  if (s.loop && !isTrack && (have || !(s.loopSeconds > 0))) {
     const ogg = s.files.find((f) => f.endsWith('.ogg'));
     let sec = have && ogg ? dur(ogg) : pdur[s.id];
     if (sec > 0) { s.loopSeconds = Math.round(sec * 1000) / 1000; n.loop++; }

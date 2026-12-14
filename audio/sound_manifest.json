@@ -1397,10 +1397,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "WOiztyAyZmKKZQDcdNdD",
+          "msDU2oX7b94csKzDgViB"
+        ],
+        "credits": 2,
+        "node_id": [
+          "hxTPHIuUc7UHzRWnvhKX",
+          "IvK0mwZjfFuDfFnMlMx1"
+        ]
+      }
     },
     {
       "id": "sfx_vent_warn",
@@ -1432,10 +1438,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "h4OVSS8ntwbZbUp5lFMq",
+        "credits": 1,
+        "node_id": "NWolkXXaZP9TOv1XJ4U7"
       },
-      "pending": true,
       "standIn": "enemy_telegraph"
     },
     {
@@ -1467,10 +1473,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "8qseHbL1M7FvQRlPrzPq",
+        "credits": 1,
+        "node_id": "C03aFKAXUc12LgzVIa3v"
+      }
     },
     {
       "id": "sfx_vent_flame_loop",
@@ -1502,11 +1508,11 @@
           "loop": true
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "dwIhnkaa9XqMzu7ImwZ0",
+        "credits": 1.6665,
+        "node_id": "er4zElG74KUxjlQ6RQLt"
       },
-      "pending": true,
-      "loopSeconds": 1
+      "loopSeconds": 0.957
     },
     {
       "id": "sfx_burrower_warn",
@@ -1537,10 +1543,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "ug8NnY5W1swnAjfosZIk",
+        "credits": 1,
+        "node_id": "yNt5fpe9eSDWN1FGDo8J"
       },
-      "pending": true,
       "standIn": "enemy_telegraph"
     },
     {
@@ -1572,10 +1578,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "MZherAhR4sDtXDkGC25i",
+        "credits": 1,
+        "node_id": "i5jIS7887nyGhzpbwlYM"
+      }
     },
     {
       "id": "sfx_ram_warn",
@@ -1608,10 +1614,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "mKdL1bowTKFRglioWD53",
+        "credits": 1,
+        "node_id": "3HbvYrrmvfaMaHmMYDn9"
       },
-      "pending": true,
       "standIn": "enemy_telegraph"
     },
     {
@@ -1647,10 +1653,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": [
+          "kWL8JZd3VUJngiUXiltd",
+          "WnxW9oGzx9R7gZWYssw8"
+        ],
+        "credits": 2,
+        "node_id": [
+          "ad4jq1xIwmqAlI1UoxK6",
+          "pOAG19EWQCHi56gf3rla"
+        ]
       },
-      "pending": true,
       "duck": {
         "db": -4,
         "holdMs": 250
@@ -1685,10 +1697,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "t7dcUW820wuzyG3pPlC1",
+        "credits": 1,
+        "node_id": "6gAw4xAZrHkPYGIqFEUq"
       },
-      "pending": true,
       "standIn": "enemy_telegraph"
     },
     {
@@ -1720,10 +1732,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "CTSA81PeICfXVjnqRidx",
+        "credits": 1,
+        "node_id": "1OM0DBCMK07TS3ZNxW2W"
+      }
     },
     {
       "id": "sfx_candle_loop",
@@ -1756,7 +1768,11 @@
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
         "generation_id": null,
-        "credits": null
+        "credits": null,
+        "rejected_generation_id": [
+          "DZpyZQObYUGSEvu1BKXl"
+        ],
+        "credits_all_takes": 1.6665
       },
       "pending": true,
       "loopSeconds": 1
@@ -1793,10 +1809,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "bEjzIFbIeTF5dPlgH8kv",
+          "Tsu6ZVU4bwHx2pmXJg3I"
+        ],
+        "credits": 2,
+        "node_id": [
+          "Zn0uTeecwhtkxuauekEZ",
+          "BOgFAkzXLBMcvVNpEyQz"
+        ]
+      }
     },
     {
       "id": "sfx_shelf_rattle",
@@ -1829,10 +1851,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "WVUfhvkUxcbHJDuvmygZ",
+        "credits": 1,
+        "node_id": "5ofq0CVyRyJU3gYhSR8Z"
       },
-      "pending": true,
       "standIn": "enemy_telegraph"
     },
     {
@@ -1864,10 +1886,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "DxdSujZ2f0taoDG2j9Xq",
+        "credits": 1,
+        "node_id": "Gy28pOITS5HkFgqecfaE"
+      }
     },
     {
       "id": "sfx_stair_glow",
@@ -1898,10 +1920,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "WjSKx8PR3D7U3GMCTJCV",
+        "credits": 1,
+        "node_id": "bf6v3Eww7oCKKluDLb87"
       },
-      "pending": true,
       "standIn": "enemy_telegraph"
     },
     {
@@ -1933,10 +1955,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "Rvs9eJqrz4CiCWi0hgdG",
+        "credits": 1,
+        "node_id": "sGMHRBQhnV86mLEo45Tx"
+      }
     },
     {
       "id": "sfx_beam_warn",
@@ -1968,10 +1990,10 @@
           "prompt_influence": 0.7
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "iJs0mnei873DEgvCnJXC",
+        "credits": 1,
+        "node_id": "QcjsbmpHUuIdSyqzIC5j"
       },
-      "pending": true,
       "standIn": "enemy_telegraph"
     },
     {
@@ -2003,10 +2025,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "bkcHwDVHyJigEal9g0Y4",
+        "credits": 1,
+        "node_id": "0yR1RlyG2HtXdQ7ZGPWW"
+      }
     },
     {
       "id": "sfx_beam_hum_loop",
@@ -2038,11 +2060,11 @@
           "loop": true
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "eBScB0T91T7HAn6PXmRd",
+        "credits": 1.6665,
+        "node_id": "JRvPPD0buZJULJTFcXEC"
       },
-      "pending": true,
-      "loopSeconds": 1
+      "loopSeconds": 0.957
     },
     {
       "id": "sfx_enemy_pop",
@@ -2076,10 +2098,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "2ukst1dk1ij9PoFYzMUZ",
+          "Aupd8J29u4lwWcEK8okN"
+        ],
+        "credits": 2,
+        "node_id": [
+          "khBa5UW5DdJmmTvaRMs2",
+          "6G1XJU0Y5mnn94c6hD9P"
+        ]
+      }
     },
     {
       "id": "sfx_enemy_telegraph",
@@ -2110,10 +2138,10 @@
           "prompt_influence": 0.7
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "vw5brTWoiKVmrirEWpm4",
+        "credits": 1,
+        "node_id": "1jKptGFISRaXUTzKjPkY"
+      }
     },
     {
       "id": "sfx_enemy_hop",
@@ -2145,10 +2173,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "YxbOflrjkqQqrPSjtUwG",
+        "credits": 1,
+        "node_id": "fF3YVLzevIMdEHfI67CH"
+      }
     },
     {
       "id": "sfx_enemy_rush",
@@ -2179,10 +2207,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "rYMttGCzXR9bYb112nxT",
+        "credits": 1,
+        "node_id": "W77GCbRVV8JE0Zp98nJY"
+      }
     },
     {
       "id": "sfx_enemy_propeller_loop",
@@ -2214,11 +2242,11 @@
           "loop": true
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "ddPxWK9HLCeZ1fBjGtZS",
+        "credits": 1.6665,
+        "node_id": "m8D8jUkSCm7sqlg8K4bW"
       },
-      "pending": true,
-      "loopSeconds": 1
+      "loopSeconds": 0.957
     },
     {
       "id": "sfx_enemy_shoot",
@@ -2250,10 +2278,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "rXnn6PDBagymyygXQZwa",
+        "credits": 1,
+        "node_id": "rCcnGEh7Q0KLwGIUazAT"
+      }
     },
     {
       "id": "sfx_projectile_pop",
@@ -2286,10 +2314,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "QTvYIf5uOpQ6ngeLT8MD",
+          "9kDvyceQLZ2MXimZ3XEU"
+        ],
+        "credits": 2,
+        "node_id": [
+          "ZaRwR608rZjlN9iySxX3",
+          "ftBGCwWLM5P2W6msq2el"
+        ]
+      }
     },
     {
       "id": "sfx_enemy_spikes",
@@ -2320,10 +2354,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "JyxezekOWN20a8NRG4Ka",
+        "credits": 1,
+        "node_id": "17EqL5g23aDS8aXqxfSE"
+      }
     },
     {
       "id": "sfx_enemy_clang",
@@ -2357,10 +2391,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "yeAsP8qkfYRZn86vf8y4",
+          "wx9DIE6ATFqxSKWe2YRw"
+        ],
+        "credits": 2,
+        "node_id": [
+          "YfTSNN06i0WTcICi3uUn",
+          "UAcMPRg17hGld1HGs5cH"
+        ]
+      }
     },
     {
       "id": "sfx_enemy_dive",
@@ -2393,10 +2433,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "B8Tv3IJBd5t3JwwsuXZR",
+        "credits": 1,
+        "node_id": "dq2aX7KGCsnYlt98es7o"
+      }
     },
     {
       "id": "sfx_enemy_chain_snap",
@@ -2427,10 +2467,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "QcgEFdM4S0Ql7FCqtMxy",
+        "credits": 1,
+        "node_id": "XT6BA0T1Q8RE8S4f0Trb"
+      }
     },
     {
       "id": "sfx_enemy_crash",
@@ -2463,10 +2503,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "TM41Nl7Z6bCJuIigyFqS",
+          "7gDWVP4k8zgAhYIOgNES"
+        ],
+        "credits": 2,
+        "node_id": [
+          "gCXDbi1EErUi9rqlaTFy",
+          "OW8rcO7zofnHxsHLKypF"
+        ]
+      }
     },
     {
       "id": "sfx_enemy_zap",
@@ -2497,10 +2543,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "qkPm2Wt2iUFVwAA5yLvt",
+        "credits": 1,
+        "node_id": "SE2aWBhQuwNGg2p65Trt"
+      }
     },
     {
       "id": "sfx_enemy_lock_on",
@@ -2882,10 +2928,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "EsQ3qVNbmU56qmgak4ZL",
+          "VutJ1304f0UlXlPv1XnF"
+        ],
+        "credits": 2,
+        "node_id": [
+          "YfqXaX4RlbPdijBURSA8",
+          "rXLBPIYNpUWKcj0MeDwO"
+        ]
+      }
     },
     {
       "id": "sfx_boss_explode",
@@ -2918,10 +2970,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": [
+          "kxSKeFrVVH47W4xlKEtg",
+          "TCvvDmlmrloUpIx5poYa"
+        ],
+        "credits": 2,
+        "node_id": [
+          "Q1XKkvmjZmfyW1YXBW4P",
+          "mgw94yiOIHQK5XV4r2ZX"
+        ]
       },
-      "pending": true,
       "duck": {
         "db": -3,
         "holdMs": 250
@@ -2956,10 +3014,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "rh9HZSUZlFXTfVJGNWGX",
+        "credits": 1.3332,
+        "node_id": "EUSFqldviuIeb7YN0dbB"
       },
-      "pending": true,
       "standIn": "boss_explode",
       "duck": {
         "db": -6,
@@ -2996,10 +3054,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "aXY34LGMJVWhGG46j3pY",
+        "credits": 1,
+        "node_id": "fWA44UgSgfMMNhnj2KFp"
+      }
     },
     {
       "id": "sfx_boss_deflect",
@@ -3030,10 +3088,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "55xv8fuQaznnbpMdnuy7",
+        "credits": 1,
+        "node_id": "lnQ2UXh9ExE44zB9I4U3"
+      }
     },
     {
       "id": "sfx_boss_weak_open",
@@ -3064,10 +3122,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "CL6GaOCrnbJOCk2OQwnO",
+        "credits": 1,
+        "node_id": "KpfgYWOmfcnWFGrmwE4R"
+      }
     },
     {
       "id": "sfx_boss_final_blow",
@@ -3098,10 +3156,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "5yMnfU1YFB7o59GdaFQ8",
+        "credits": 1,
+        "node_id": "5NTp0VObSI157r8aMrMT"
       },
-      "pending": true,
       "duck": {
         "db": -6,
         "holdMs": 400
@@ -3136,10 +3194,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "D85dYVn1op3MnjrvHfYe",
+        "credits": 1,
+        "node_id": "VADp1fydTBFNSBrPVes5"
+      }
     },
     {
       "id": "sfx_rug_flutter",
@@ -3171,10 +3229,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "g63HUpZS5BIRacKpJ1ls",
+        "credits": 1,
+        "node_id": "KetSokFmGPEX42qqdCHu"
+      }
     },
     {
       "id": "sfx_rug_whoosh",
@@ -3208,10 +3266,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "BRbT1hus5jki0QsJE2RG",
+        "credits": 1,
+        "node_id": "DtFonNNSTAzQFnM8gcxt"
+      }
     },
     {
       "id": "sfx_rug_slam",
@@ -3246,10 +3304,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": [
+          "IKQq66NWbUzFRMJyx9Fy",
+          "EmSRlOZrP25WSwJ3CL1T"
+        ],
+        "credits": 2,
+        "node_id": [
+          "0fClqVE77indD61GK8vN",
+          "rzo2I6R6QHbDuixvAFng"
+        ]
       },
-      "pending": true,
       "duck": {
         "db": -4,
         "holdMs": 250
@@ -3284,10 +3348,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "l1EqzAsWw1HINUnlnZK5",
+        "credits": 1,
+        "node_id": "H4SkbqlUBF0HmooZqQlw"
+      }
     },
     {
       "id": "sfx_rug_unravel",
@@ -3318,10 +3382,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "bFaIUMC55TQtdCG6Sx07",
+        "credits": 1,
+        "node_id": "8kgh21dQVkbY8S0ttPuF"
+      }
     },
     {
       "id": "sfx_demon_splat",
@@ -3356,10 +3420,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "TxuEiCkg2kM80uuPyGmU",
+          "N3NbbPPoDcziyZeCnrwZ"
+        ],
+        "credits": 2,
+        "node_id": [
+          "nHHU0ZkPyB26LX3ez4w1",
+          "mdWisf9o2l9TTjaV3Ffg"
+        ]
+      }
     },
     {
       "id": "sfx_demon_pages",
@@ -3392,10 +3462,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "LbqkWlz1P0A32xmQnZ2R",
+        "credits": 1,
+        "node_id": "9520JzR23H6sPr8Wgt1q"
+      }
     },
     {
       "id": "sfx_demon_book_slam",
@@ -3428,10 +3498,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "mvRFwEQ26zDSLZtWdhSV",
+        "credits": 1,
+        "node_id": "0I1ACZHFr8slmKxpR6kq"
       },
-      "pending": true,
       "duck": {
         "db": -4,
         "holdMs": 250
@@ -3467,10 +3537,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "Mw2JDSJUbP76CO13BOKd",
+        "credits": 1,
+        "node_id": "EqeHhurpqU0GfvDyq1uS"
+      }
     },
     {
       "id": "sfx_demon_dissipate",
@@ -3501,10 +3571,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "2nBkNFRDymg8Fhvq10Qa",
+        "credits": 1,
+        "node_id": "BSFgOmirhWi8Yto0vty1"
+      }
     },
     {
       "id": "sfx_broc_rev",
@@ -3538,10 +3608,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "jajNOuOl6I4kS5HaGMOd",
+        "credits": 1,
+        "node_id": "HDaL9akvWPIjrMWzh6Eu"
+      }
     },
     {
       "id": "sfx_broc_zip",
@@ -3574,10 +3644,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "MZRIYUUNuTM0Cf0yY4AJ",
+        "credits": 1,
+        "node_id": "4wVa4NEQgi6iW2uLMi2v"
+      }
     },
     {
       "id": "sfx_broc_can_throw",
@@ -3610,7 +3680,11 @@
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
         "generation_id": null,
-        "credits": null
+        "credits": null,
+        "rejected_generation_id": [
+          "s5xpbVscbN63UkQQtx1a"
+        ],
+        "credits_all_takes": 1
       },
       "pending": true
     },
@@ -3647,7 +3721,12 @@
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
         "generation_id": null,
-        "credits": null
+        "credits": null,
+        "rejected_generation_id": [
+          "cFjmfOyBJZLRjXXJThAm",
+          "fy8x2cByJDkUzZTxNBO2"
+        ],
+        "credits_all_takes": 2
       },
       "pending": true
     },
@@ -3683,11 +3762,11 @@
           "loop": true
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "TvACzVBJIKWh8YHFBohO",
+        "credits": 1.6665,
+        "node_id": "E2UehoQerecNsn7gbn3P"
       },
-      "pending": true,
-      "loopSeconds": 1
+      "loopSeconds": 0.957
     },
     {
       "id": "sfx_broc_comb",
@@ -3718,10 +3797,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "UGlYjAORe1WdLhmy8PCQ",
+        "credits": 1,
+        "node_id": "VFDYRYeSVKTC3qxARMXD"
+      }
     },
     {
       "id": "sfx_broc_wipeout",
@@ -3752,10 +3831,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "QSyop9Pv7rha6gPWRPPs",
+        "credits": 1,
+        "node_id": "0hYQsYP2JF2kHUdaxaKe"
+      }
     },
     {
       "id": "sfx_exec_throw",
@@ -3787,10 +3866,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "nfsZM6qPGYMZI2KJbIqj",
+        "credits": 1,
+        "node_id": "p81cMS2Uk9dC3Lw4kREm"
+      }
     },
     {
       "id": "sfx_exec_case_land",
@@ -3824,10 +3903,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": [
+          "LwTUHCO8eZJfbDxxln8j",
+          "JWZ5CT1dp3vDcnj7VOo7"
+        ],
+        "credits": 2,
+        "node_id": [
+          "dyI8I7KvxwmMboexHPqm",
+          "V2SNXmNWa8Rbn3o6Q7Eu"
+        ]
       },
-      "pending": true,
       "duck": {
         "db": -4,
         "holdMs": 250
@@ -3865,10 +3950,16 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": [
+          "3bohzLOl02wq9Our1LeU",
+          "u4wDsBxlhLQ2ZhShahb5"
+        ],
+        "credits": 2,
+        "node_id": [
+          "vvonpoagOcD3o1iVj8zY",
+          "jW0zY0GGNxVtugEs1lb2"
+        ]
+      }
     },
     {
       "id": "sfx_exec_bell",
@@ -3899,10 +3990,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "XWtMUip5x4tAkiPOET0e",
+        "credits": 1,
+        "node_id": "NEGjQgW4LvduhuJhnJ0z"
+      }
     },
     {
       "id": "sfx_exec_roof_split",
@@ -3934,10 +4025,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "smNZsq8yulR3ZCkTqa8n",
+        "credits": 1.3332,
+        "node_id": "aKCb7lNdSJ7Lyl6KxMc3"
       },
-      "pending": true,
       "duck": {
         "db": -6,
         "holdMs": 400
@@ -3972,10 +4063,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "B902Y8gqFbvC1NrRPz60",
+        "credits": 1,
+        "node_id": "ZmDnBxl8pbD2bM8xuAdJ"
+      }
     },
     {
       "id": "sfx_exec_tape_stop",
@@ -4006,10 +4097,10 @@
           "prompt_influence": 0.6
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "GWuSocNYvOMLHHkJxRq1",
+        "credits": 1,
+        "node_id": "F3nX5JU2AOwms71W5j3i"
+      }
     },
     {
       "id": "stg_level_start",
@@ -4040,10 +4131,10 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "RqbuOnAAVnR4OmFMz02H",
+        "credits": 3.333,
+        "node_id": "heK21s1PABVjJaKbEVPK"
+      }
     },
     {
       "id": "stg_boss_intro",
@@ -4074,10 +4165,10 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "nic354OQ0fJZW0ntzoic",
+        "credits": 3.333,
+        "node_id": "QGyCP9kD3bsEY3hbvh8r"
+      }
     },
     {
       "id": "stg_boss_phase_riser",
@@ -4108,10 +4199,10 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "0nUGBcgqbmg49dGM3S7t",
+        "credits": 3.333,
+        "node_id": "jYNve3nE9cZdErcGV2oh"
+      }
     },
     {
       "id": "stg_boss_phase_hit",
@@ -4175,10 +4266,10 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "KIlpz0TX60qZAIyKxzUM",
+        "credits": 3.333,
+        "node_id": "Oa2VPceyw3WfMvPs5e4E"
+      }
     },
     {
       "id": "stg_checkpoint",
@@ -4209,10 +4300,10 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "npPcdSArB37M4bIXDu2d",
+        "credits": 3.333,
+        "node_id": "IOklbN1R1wDjSMOPEYD9"
       },
-      "pending": true,
       "duck": {
         "db": -4
       }
@@ -4246,10 +4337,10 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "xNKaqPSuj3ILIQrPNMxH",
+        "credits": 3.333,
+        "node_id": "OC1YoC78GPTcdQeJquta"
       },
-      "pending": true,
       "duck": {
         "db": -8
       }
@@ -4283,10 +4374,10 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
+        "generation_id": "3Lk5zaZDZ1hMdfYIZlkF",
+        "credits": 3.333,
+        "node_id": "5Kej0lDGe1XtsfjyjKf7"
       },
-      "pending": true,
       "duck": {
         "db": -6
       }
@@ -4320,10 +4411,10 @@
           "prompt_influence": 0.5
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": null,
-        "credits": null
-      },
-      "pending": true
+        "generation_id": "S1H9eWw3KIXrVTySMVwA",
+        "credits": 3.333,
+        "node_id": "6JLvn0lc8OuMCwEAR2y3"
+      }
     },
     {
       "id": "ui_settings_toggle",
@@ -5546,30 +5637,32 @@
       "fallback": "mus_boss_p2",
       "bpm": 176,
       "beatsPerBar": 4,
-      "bars": 8,
-      "lengthSec": 10.916,
+      "bars": 31,
+      "lengthSec": 42.279,
       "source": {
         "generator": "elevenlabs",
         "model": "eleven_music_v2_5",
-        "prompt": "Phase two of the same boss theme as the reference: same 16-bit chiptune and dark synthwave palette, C minor, 176 BPM, 4/4. More frantic: driving sixteenth-note bass, alarm-like neon arpeggios, gated snare rolls, the hook played an octave higher, relentless maximum intensity from the first bar to the last. Instrumental, seamless loop, no intro fade, no ending, full length.",
+        "prompt": "Final boss music, desperate last phase: 16-bit console chiptune fused with dark synthwave. Gritty pulse-wave lead pushed higher, driving sixteenth-note sawtooth-like bass, gated noise snare rolls, alarm-like cold neon arpeggios. C minor, 176 BPM, 4/4. Frantic, relentless, a climactic final-battle feel at maximum intensity from the first bar to the last. Instrumental, seamless loop, no intro fade, no ending.",
         "settings": {
           "model_id": "eleven_music_v2_5",
           "node_type": "music",
           "duration_seconds": 43.64,
           "instrumental": true,
           "lyrics_type": "instrumental",
-          "generations_count": 2,
+          "generations_count": 1,
           "flow_id": "jDtiy9IbA9490jfoQRnt",
-          "processing": "raw conformed to exactly 9 bars (first 9 bars of a 16 s take) (pad/trim at the end), then process-audio.mjs --kind music --loop --bpm 176 (1-bar seam crossfade -> 8 bars), loudnorm -16 LUFS / -1.5 dBTP, Opus 96k + AAC 128k"
+          "processing": "raw (43.68 s) conformed to exactly 32 bars at 176 BPM (pad/trim at the end), then process-audio.mjs --kind music --loop --bpm 176 (1-bar seam crossfade -> 31 bars, 42.279 s), loudnorm -16 LUFS / -1.5 dBTP, Opus 96k + AAC 128k"
         },
         "flow_id": "jDtiy9IbA9490jfoQRnt",
-        "generation_id": "ig6ctD5MMK0DEOnOB4c6",
+        "node_id": "YhaKhtPkFyVpo2NkJCoE",
+        "generation_id": "lkQR7JLlg9WtxdKo56Gj",
         "credits": 327,
-        "credits_all_takes": 1308,
+        "credits_all_takes": 1635,
         "rejected_generation_id": [
           "ZZwxf6JYaLMd9F7gBeWf",
           "T74uVYs5cZ3NWpadktZx",
-          "1TERHos3RulXEF192LWQ"
+          "1TERHos3RulXEF192LWQ",
+          "ig6ctD5MMK0DEOnOB4c6"
         ]
       }
     }
