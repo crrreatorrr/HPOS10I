@@ -85,7 +85,7 @@ Status values:
 | # | Requirement | Status | Where | What is missing |
 |---|---|---|---|---|
 | 7.1 | `sound_manifest.json` with the spec fields | built | 156 entries; `audio_manifest.ts` | Nothing. Extra fields: `legacy`, `standIn`, `pending`, `fallback`, `placeholder`, `bpm`, `bars`, `beatsPerBar`, `loopSeconds`, `lengthSec`, `duck`. |
-| 7.2 | `status`: `existing`, `new`, `synth` | partial | manifest | 116 `new` entries are `pending: true`. No entry uses `synth`. |
+| 7.2 | `status`: `existing`, `new`, `synth` | partial | manifest | 47 `new` entries are `pending: true`. No entry uses `synth`. |
 | 7.3 | `source` record per generated sound | built | manifest `source` | 29 entries carry a generation id; the 2 shared-pack entries carry `pack`. |
 
 ### §8 Tests
@@ -134,11 +134,12 @@ Status values:
 
 ## 2. Generation backlog
 
-- **116 of 156 manifest entries are pending.** Generated: 29 new entries (SFX, UI and the 9 new
-  music tracks). Existing: 11 (the 9 kept tracks, plus `sfx_heartbeat_loop` and
+- **47 of 156 manifest entries are pending.** Generated: 98 new entries (every boss sound and
+  theme, stingers, most hazards and enemies, UI, and the 9 new music tracks). Existing: 11 (the 9 kept tracks, plus `sfx_heartbeat_loop` and
   `stg_boss_phase_hit` from the shared pack).
-- **Generation is blocked:** the account's daily generation limit is used up and rotation is
-  blocked, so no new files were made in this pass. When it resumes, regenerate, then run
+- **Generation is paused:** the second generation batch (2026-12-14) made The Executive's
+  full-length phase-2 track and 82 SFX, then stopped at the account's daily generation limit.
+  When it resumes, regenerate, then run
   `node audio/tools/patch_manifest.mjs audio/sound_manifest.json`, `npx vitest run
   tests/core/audio_manifest.test.ts tests/core/audio_duck_table.test.ts` and the budget check.
 - Pending entries that play a legacy file meanwhile: `sfx_booster`, `sfx_wall_break`,

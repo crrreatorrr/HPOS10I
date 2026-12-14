@@ -90,7 +90,7 @@ sfx, music, ambience, ui → master (#3) → limiter → destination
 - **`source`:** prompt, model, generation id and credits, or `pack` for the shared pack. The build
   strips `source` and `triggers`.
 
-**Counts** (2026-12-14): 156 entries; 29 new and generated, 116 new and pending, 11 existing (the
+**Counts** (2026-12-14): 156 entries; 98 new and generated, 47 new and pending, 11 existing (the
 9 kept placeholder tracks, plus `sfx_heartbeat_loop` and `stg_boss_phase_hit` from the shared pack
 `audio-overhaul/shared-pack`).
 
@@ -376,5 +376,5 @@ Each is deliberate. The reason is why this game keeps it.
 `tools/qa/web_check.mjs` checks the built `build/web`: total 40 MB (was 25) and gzip 25 MB (was
 12), overridable with `TOTAL_BUDGET_MB` and `GZIP_BUDGET_MB`. Audio is off the critical path: only
 the boot scope loads before the first gesture, and stage scopes load with their stage. When the
-116 pending sounds are generated (SFX about 1–3 s mono, ambience beds about 10 s stereo, Opus and
+47 pending sounds are generated (SFX about 1–3 s mono, ambience beds about 10 s stereo, Opus and
 AAC each), recheck the totals with `npm run build && node tools/qa/web_check.mjs build/web`.
