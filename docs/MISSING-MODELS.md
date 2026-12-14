@@ -5,6 +5,7 @@
 - **What "model" means here:** HPOS10I is a 2D Canvas game, so a "model" is the sprite art for a
   character, boss, enemy, NPC, prop, pickup, hazard or projectile, or its animation frames. 3D
   models do not exist in this repo.
+- **Art prompts:** image-generation prompts for every item are in [2D-ART-PROMPTS.md](2D-ART-PROMPTS.md).
 
 ## How this was searched
 
