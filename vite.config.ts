@@ -41,8 +41,37 @@ function packLevels(): Plugin {
   };
 }
 
+/**
+ * audio/sound_manifest.json ships without its authoring record: `source` (prompts, generation ids)
+ * and `triggers` are dropped, the runtime fields stay (src/core/audio_manifest.ts). Vitest reads
+ * the full file (vitest.config.ts has no plugins), which the coverage test needs.
+ */
+function slimSoundManifest(): Plugin {
+  const manifest = /\/audio\/sound_manifest\.json$/;
+  return {
+    name: 'hpos-slim-sound-manifest',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!manifest.test(id.split('?')[0]!)) return null;
+      let data: { sounds?: Record<string, unknown>[] };
+      try {
+        data = JSON.parse(code);
+      } catch {
+        return null;
+      }
+      if (Array.isArray(data.sounds)) {
+        data.sounds = data.sounds.map((s) => {
+          const { source: _source, triggers: _triggers, ...rest } = s;
+          return rest;
+        });
+      }
+      return { code: JSON.stringify(data), map: null };
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
-  plugins: [packLevels()],
+  plugins: [packLevels(), slimSoundManifest()],
   base: basePath(),
   resolve: {
     alias: {

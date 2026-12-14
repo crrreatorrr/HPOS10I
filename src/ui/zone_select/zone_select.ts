@@ -56,7 +56,8 @@ export class ZoneSelect extends Node {
     );
     const item = (label: string, rect: Rect2, onSelect: () => void): MenuItem => ({ label, rect, onSelect });
     const buttons = [
-      { ...item('START ACT', LEVER, () => this.start()), onStep: (d: number) => this.turn(d) },
+      // START plays its own sound: select when it goes, ui_error on a locked ticket.
+      { ...item('START ACT', LEVER, () => this.start()), sound: null, onStep: (d: number) => this.turn(d) },
       item('SETTINGS', SET_SWITCH, () => this.showSettings()), item('HUB', HUB_SWITCH, () => this.toHub()),
       item('PREVIOUS TICKET', PREVIOUS, () => this.turn(-1)), item('NEXT TICKET', FORWARD, () => this.turn(1)),
     ];
@@ -80,7 +81,7 @@ export class ZoneSelect extends Node {
     rows.push(this.skin);
     rows.push(item('CONTROLS', new Rect2(), () => this.showControls()));
     if (!title) rows.push(item('MAIN MENU', new Rect2(), () => this.back()));
-    rows.push(item('BACK', new Rect2(), () => this.closeSettings()));
+    rows.push({ ...item('BACK', new Rect2(), () => this.closeSettings()), sound: null });
     this.options = new MenuList(rows, { onCancel: () => this.closeSettings(), repeatHorizontal: false });
   }
 
@@ -130,7 +131,12 @@ export class ZoneSelect extends Node {
 
   start(): void {
     const ticket = this.selected();
-    if (this.busy || !this.unlocked(ticket)) return;
+    if (this.busy) return;
+    if (!this.unlocked(ticket)) {
+      Audio.play('ui_error');
+      return;
+    }
+    Audio.play('ui_menu_select');
     this.busy = true;
     SceneRouter.startZone(ticket.zone.id, ticket.act);
   }
@@ -161,6 +167,7 @@ export class ZoneSelect extends Node {
   }
 
   private closeSettings(): void {
+    Audio.play('ui_menu_back');
     this.sheet.reset();
     this.page = 'course';
     this.menu.grace = 0;

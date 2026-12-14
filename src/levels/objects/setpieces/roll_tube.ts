@@ -25,7 +25,7 @@ import { glowLine, resolveArtZone, styleFor, type SetPieceStyle } from './style'
 
 /** Curls `player` into a rolling ball on the ground (no-op when he already is). */
 export function forceRoll(player: Player): void {
-  if (!player.isBall) Audio.playSfx('roll');
+  if (!player.isBall) Audio.play('sfx_player_roll');
   player.forceRoll();
 }
 

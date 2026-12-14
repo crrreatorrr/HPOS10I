@@ -248,6 +248,7 @@ export class BroccoliHead extends Boss {
     this.canZones = this.canTargets.map((t) => this.canZone(this.handPos(), t));
     for (const t of this.canTargets) {
       cans.push(this.can(this.handPos(), t));
+      this.sound('can_throw');
       yield* waitFrames(this.gapFrames(10));
     }
     while (cans.some((c) => !c.isDone()) || this.liveHazards().some((h) => h.name === 'MiniCan')) yield;
@@ -268,6 +269,7 @@ export class BroccoliHead extends Boss {
       if (c.position.y >= floor && c.vel.y > 0) {
         c.position = c.position.withY(floor);
         c.count += 1;
+        this.sound(c.count >= 2 ? 'can_split' : 'can_bounce', c.position);
         if (c.count >= 2) {
           for (const dir of [-1, 1]) this.miniCan(c.position, dir);
           Effects.dust(this.parent, new Vec2(c.position.x, this.arena.floorY), 0, 3);
@@ -292,6 +294,7 @@ export class BroccoliHead extends Boss {
       c.position = c.position.add(c.vel);
       c.rotation += c.vel.x * 0.2;
       if (c.position.y >= floor) {
+        if (c.vel.y > 0.5) this.sound('can_bounce', c.position);
         c.position = c.position.withY(floor);
         c.vel = c.vel.withY(0);
       }

@@ -8,6 +8,8 @@
 // extend this class and draw their own look. Port of
 // levels/enemies/armored.gd (+ armored.tscn: tier 3, speed 0.5, 26x16 hurtbox).
 
+import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { PillSprite } from './pill_sprite';
 import type { Player } from '../../player/player';
 import type { Color } from '../../runtime/color';
@@ -25,6 +27,14 @@ export class Armored extends Walker {
     super(name, hurtbox, hurtboxAt);
     this.tier = 3;
     this.speed = 0.5;
+  }
+
+  override touch(player: Player): void {
+    // The shield refuses an attack: a clang (audio only; the touch rules are the base class's).
+    if (this.alive && player.state !== 'dead' && player.isAttacking() && !player.moves.invincible() && this.isHarmful(player)) {
+      Audio.play('sfx_enemy_clang', soundAt(this.globalPosition));
+    }
+    super.touch(player);
   }
 
   /** True when this touch meets the shield and doesn't break it. */

@@ -2,13 +2,14 @@
 // sparkle, rock debris and the pill-robot pop (two capsule halves and a puff).
 // They never collide with anything and are spawned deferred.
 
-import { Audio } from '../../core/audio';
+import { Audio, type Vec2Like } from '../../core/audio';
 import { Effects } from '../../player/effects';
 import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
 import { clamp, Rng } from '../../runtime/math';
 import { Node, Node2D } from '../../runtime/node';
 import { Rect2, Vec2 } from '../../runtime/vec2';
+import { soundAt } from './sound_at';
 
 class Debris extends Node2D {
   static readonly FRAMES = 48;
@@ -101,9 +102,13 @@ class PillPop extends Node2D {
 }
 
 export const LevelFx = {
-  /** The telegraph sound for enemies and hazards. */
-  playTelegraph(): void {
-    Audio.playSfx('enemy_telegraph');
+  /**
+   * A telegraph sound: `id` is the hazard's or enemy's own warning (docs/audio/SOUND_MAP.md),
+   * the generic enemy telegraph by default. `at` (world) pans it by screen x, fades it off screen
+   * and (with its y) sets the distance rolloff.
+   */
+  playTelegraph(at: Vec2Like | null = null, id = 'sfx_enemy_telegraph'): void {
+    Audio.play(id, at ? soundAt(at) : undefined);
   },
 
   ticketSparkle(parent: Node | null, at: Vec2): void {

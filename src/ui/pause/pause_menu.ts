@@ -100,7 +100,8 @@ export class PauseMenu extends UiLayer {
     this.visible = false;
     this.addToGroup('pause_menu');
     const items: MenuItem[] = [
-      { label: 'RESUME', rect: new Rect2(), onSelect: () => this.requestResume() },
+      // RESUME plays the resume sound itself (requestResume).
+      { label: 'RESUME', rect: new Rect2(), sound: null, onSelect: () => this.requestResume() },
       { label: 'RESTART', rect: new Rect2(), onSelect: () => this.onRestart() },
       { label: 'RESTART ACT', rect: new Rect2(), onSelect: () => this.onRestartAct() },
       { label: 'OPTIONS', rect: new Rect2(), onSelect: () => this.showOptions() },
@@ -119,13 +120,13 @@ export class PauseMenu extends UiLayer {
     rows.push({ label: 'MOVE GUIDE', rect: new Rect2(), onSelect: () => this.showGuide() });
     rows.push({ label: 'EXIT TO HUB', rect: new Rect2(), onSelect: () => this.showConfirm('options', 'hub') });
     rows.push({ label: MAIN_MENU_LABEL, rect: new Rect2(), onSelect: () => this.showConfirm('options', 'title') });
-    rows.push({ label: 'BACK', rect: new Rect2(), onSelect: () => this.showMain() });
+    rows.push({ label: 'BACK', rect: new Rect2(), sound: null, onSelect: () => this.showMain() });
     this.options = new MenuList(rows, { onCancel: () => this.showMain(), repeatHorizontal: false });
     this.guide = new MenuList([], { onCancel: () => this.closeGuide() });
     this.confirm = new MenuList(
       [
         { label: 'EXIT TO HUB', rect: new Rect2(), onSelect: () => this.confirmLeave() },
-        { label: 'KEEP PLAYING', rect: new Rect2(), onSelect: () => this.cancelExit() },
+        { label: 'KEEP PLAYING', rect: new Rect2(), sound: null, onSelect: () => this.cancelExit() },
       ],
       { onCancel: () => this.cancelExit(), repeatHorizontal: false },
     );
@@ -229,7 +230,7 @@ export class PauseMenu extends UiLayer {
     this.layout();
     this.main.reset(0);
     this.visible = true;
-    Audio.playSfx('pause');
+    Audio.play('ui_pause');
     this.opened.emit();
   }
 
@@ -239,6 +240,8 @@ export class PauseMenu extends UiLayer {
     this.resumePending = true;
     this.quietFrames = 0;
     PauseMenu.releaseGameInputs();
+    // ui_resume is deferred for budget: the back sound a little higher stands in.
+    Audio.play('ui_menu_back', { rate: 1.1 });
   }
 
   /** Releases everything held (keys, pads, touch), so nothing stays down across the menu. */
@@ -389,13 +392,13 @@ export class PauseMenu extends UiLayer {
       this.layout();
       const label = this.confirmKind === 'title' ? MAIN_MENU_LABEL : 'EXIT TO HUB';
       this.options.reset(this.options.items.findIndex((i) => i.label === label));
-      Audio.playSfx('menu_select');
+      Audio.play('ui_menu_back');
       return;
     }
     this.page = 'main';
     this.layout();
     this.main.reset(this.confirmKind === 'title' ? MAIN_MENU_INDEX : EXIT_HUB_INDEX);
-    Audio.playSfx('menu_select');
+    Audio.play('ui_menu_back');
   }
 
   private showOptions(): void {
@@ -407,7 +410,7 @@ export class PauseMenu extends UiLayer {
   private showGuide(): void {
     const bindRows = this.controlsRows().slice(1);
     const row = (label: string, help: () => string): MenuItem => ({
-      label, data: help, rect: new Rect2(), onSelect: () => this.closeGuide(),
+      label, data: help, rect: new Rect2(), sound: null, onSelect: () => this.closeGuide(),
     });
     this.guide.items = bindRows.map((binding) =>
       row(binding[0]!, () => binding[this.activeColumn()]!),
@@ -423,13 +426,14 @@ export class PauseMenu extends UiLayer {
     this.page = 'options';
     this.options.reset(this.options.items.findIndex(it => it.label === 'MOVE GUIDE'));
     this.layout();
+    Audio.play('ui_menu_back');
   }
 
   private showMain(): void {
     this.page = 'main';
     this.layout();
     this.main.reset(3);
-    Audio.playSfx('menu_select');
+    Audio.play('ui_menu_back');
   }
 
   private cycleSkin(step: number): boolean {

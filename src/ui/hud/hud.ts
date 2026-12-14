@@ -12,7 +12,13 @@
 // lives box moves under the counters so the on-screen pad does not cover it.
 // Under the counters it draws the speed lines (speed_lines.ts), and near the
 // bottom of the screen the teaching prompt a PromptZone asked for (Prompts).
+//
+// Sound: `ui_hurry` once as the act clock enters its last minute (9:00) and
+// every second from 9:50 (hurryTick), and a quieter, higher one each second a
+// power-up's last 3 seconds count down; `ui_blip_narrator` when a teaching
+// prompt appears.
 
+import { Audio } from '../../core/audio';
 import { GameState, TIME_LIMIT } from '../../core/game_state';
 import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
@@ -48,6 +54,23 @@ export const TIME_WARN_SECONDS = 60;
 export const TIME_OVER_Y = 96;
 /** Timers flash in their last seconds. */
 const POWER_UP_WARN_SECONDS = 3;
+/** The hurry sound ticks every second over the act clock's last this many seconds. */
+export const HURRY_COUNTDOWN_SECONDS = 10;
+
+/**
+ * True when the act clock's whole second went from `prev` to `now` into a hurry
+ * tick: entering the last minute (9:00), or any second from 9:50 to 9:59.
+ */
+export function hurryTick(prev: number, now: number): boolean {
+  if (now <= prev || now >= TIME_LIMIT) return false;
+  const lastMinute = TIME_LIMIT - TIME_WARN_SECONDS;
+  return (prev < lastMinute && now >= lastMinute) || now >= TIME_LIMIT - HURRY_COUNTDOWN_SECONDS;
+}
+
+/** True when a power-up's whole seconds left went to a new value in its last seconds (1–3). */
+export function powerUpLowTick(prev: number | undefined, now: number): boolean {
+  return now > 0 && now <= POWER_UP_WARN_SECONDS && now !== prev;
+}
 
 export interface PowerUpView {
   kind: 'shield' | 'speed_shoes' | 'invincibility';
@@ -67,6 +90,10 @@ export class Hud extends UiLayer {
   private warningLit = false;
   private timeWarnLit = false;
   private clock = 0;
+  /** The act clock's whole second at the last hurry check. */
+  private hurrySecond = 0;
+  /** Power-up seconds left at the last check, per kind. */
+  private readonly powerUpSeconds = new Map<PowerUpView['kind'], number>();
   readonly speedLines = new SpeedLines();
 
   constructor() {
@@ -79,6 +106,8 @@ export class Hud extends UiLayer {
     GameState.ticketsChanged.connect(this.onTickets, { owner: this });
     GameState.scoreChanged.connect(this.onScore, { owner: this });
     GameState.livesChanged.connect(this.onLives, { owner: this });
+    Prompts.shown.connect(this.onPrompt, { owner: this });
+    this.hurrySecond = Math.floor(GameState.levelTime);
     this.onTickets(GameState.tickets);
     this.onScore(GameState.score);
     this.onLives(GameState.lives);
@@ -90,6 +119,7 @@ export class Hud extends UiLayer {
     GameState.ticketsChanged.disconnect(this.onTickets);
     GameState.scoreChanged.disconnect(this.onScore);
     GameState.livesChanged.disconnect(this.onLives);
+    Prompts.shown.disconnect(this.onPrompt);
   }
 
   override process(delta: number): void {
@@ -99,7 +129,28 @@ export class Hud extends UiLayer {
     this.updateTime();
     this.flashClock = (this.flashClock + delta) % FLASH_PERIOD;
     this.updateWarning();
+    this.updateHurrySounds();
   }
+
+  /** The last-minute ticks of the act clock and the power-up countdown ticks. */
+  private updateHurrySounds(): void {
+    const second = Math.floor(GameState.levelTime);
+    if (second !== this.hurrySecond) {
+      if (GameState.timerRunning && !GameState.timeOver && this.hasTimeLimit() && hurryTick(this.hurrySecond, second)) Audio.play('ui_hurry');
+      this.hurrySecond = second;
+    }
+    const seen = new Set<PowerUpView['kind']>();
+    for (const p of this.powerUps()) {
+      seen.add(p.kind);
+      if (powerUpLowTick(this.powerUpSeconds.get(p.kind), p.seconds)) Audio.play('ui_hurry', { rate: 1.3, gainDb: -6 });
+      this.powerUpSeconds.set(p.kind, p.seconds);
+    }
+    for (const kind of [...this.powerUpSeconds.keys()]) if (!seen.has(kind)) this.powerUpSeconds.delete(kind);
+  }
+
+  private readonly onPrompt = (): void => {
+    Audio.play('ui_blip_narrator');
+  };
 
   /** "m:ss". Minutes keep counting past 9 (10:00, 11:30, ...). */
   static formatTime(seconds: number): string {

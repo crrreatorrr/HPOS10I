@@ -8,6 +8,8 @@
 import { PillSprite } from './pill_sprite';
 import type { Player } from '../../player/player';
 import type { Gfx } from '../../runtime/gfx';
+import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { Vec2 } from '../../runtime/vec2';
 import type { Props } from '../common/props';
 import { idiv, PillArt } from './pill_art';
@@ -67,6 +69,7 @@ export class SpikePill extends Walker {
         if (this.timer >= this.intervalFrames(this.safeFrames)) {
           this.phase = SpikePhase.SPIKED;
           this.timer = 0;
+          if (this.onScreen(32)) Audio.play('sfx_enemy_spikes', soundAt(this.globalPosition));
         }
         break;
       case SpikePhase.SPIKED:

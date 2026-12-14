@@ -77,7 +77,7 @@ export class Checkpoint extends PlayerArea {
     const current = GameState.checkpointPosition;
     if (current && current.x > this.globalPosition.x + 1.0) return; // an earlier post: keep the later respawn point
     GameState.setCheckpoint(this.globalPosition);
-    Audio.playSfx('checkpoint');
+    Audio.play('stg_checkpoint');
   }
 
   cullRect(): Rect2 {

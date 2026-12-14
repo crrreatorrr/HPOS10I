@@ -38,6 +38,7 @@ async function freshAudio() {
   vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
   const { Audio } = await import('../../src/core/audio');
   Audio.attach({ AudioContext: FakeContext, addEventListener: () => {} } as unknown as Window);
+  Audio.unlock(); // the first gesture creates the context
   const [sfx, music] = FakeContext.gains;
   return { Audio, sfx: sfx!.gain, music: music!.gain };
 }

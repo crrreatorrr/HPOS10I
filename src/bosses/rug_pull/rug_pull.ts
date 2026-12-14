@@ -134,6 +134,7 @@ export class RugPull extends Boss {
     }
     Effects.dust(this.parent, new Vec2(this.position.x - HALF, this.arena.floorY), -1, 3);
     Effects.dust(this.parent, new Vec2(this.position.x + HALF, this.arena.floorY), 1, 3);
+    this.sound('slam');
     GameCamera.current()?.shake(2, 0.2);
     yield* waitFrames(this.gapFrames(20));
     yield* this.glide(new Vec2(this.position.x, this.arena.floorY + HOME_Y), this.gapFrames(36));
@@ -150,6 +151,7 @@ export class RugPull extends Boss {
       yield* waitFrames(6);
       this.shaking = 0;
       waves.push(this.dustWave(dir));
+      this.sound('dust_wave');
       // Close together: one jump clears both.
       yield* waitFrames(this.gapFrames(16));
     }
@@ -182,6 +184,7 @@ export class RugPull extends Boss {
     this.pose = 'flat';
     yield* this.glide(this.homeAt(this.home, FLAT_Y), 40);
     Effects.dust(this.parent, new Vec2(this.position.x, this.arena.floorY), 0, 4);
+    this.sound('flop');
   }
 
   protected *closePose(): BossScript {

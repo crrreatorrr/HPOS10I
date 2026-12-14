@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Audio } from '../../src/core/audio';
 import { Emeralds } from '../../src/core/emeralds';
 import { GameState } from '../../src/core/game_state';
 import { SceneRouter } from '../../src/core/scene_router';
@@ -259,5 +260,23 @@ describe('story cards', () => {
     SceneRouter.startZone('test_zone', 1);
     tree.advance(2);
     expect(sceneId()).toBe('level:test_zone');
+  });
+});
+
+describe('story card audio', () => {
+  it('a card before a boss stage sets the boss stage context, so the approach uses that boss theme', () => {
+    const setStage = vi.spyOn(Audio.director, 'setStage');
+    const music = vi.spyOn(Audio, 'playMusic');
+    try {
+      SceneRouter.startZone(Z1, 3);
+      flush();
+      expect(sceneId()).toBe(STORY_SCENE);
+      expect(setStage).toHaveBeenCalledWith(expect.objectContaining({ zoneId: Z1, stage: 3, bossId: 'rug_pull' }));
+      // The stage context is set before the boss music request, never after it.
+      expect(setStage.mock.invocationCallOrder[0]!).toBeLessThan(music.mock.invocationCallOrder[0]!);
+    } finally {
+      setStage.mockRestore();
+      music.mockRestore();
+    }
   });
 });

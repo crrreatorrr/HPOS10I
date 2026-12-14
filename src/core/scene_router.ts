@@ -205,9 +205,24 @@ class SceneRouterImpl {
       return;
     }
     this.stageStarted.emit(this.zoneId, this.stage);
-    const zone = this.currentZone();
-    if (zone) Audio.playMusic(this.stage > zone.acts.length ? 'boss' : zone.music);
+    this.stageAudio();
     this.changeTo(id);
+  }
+
+  /**
+   * Audio for the stage startZone prepared: the stage context (boss themes, modifiers reset),
+   * its sound scopes (loaded before the scene, so they overlap the level chunk) and its music.
+   * The story card before a stage calls it too, so a boss card already plays the boss approach.
+   */
+  stageAudio(): void {
+    const zone = this.currentZone();
+    if (!zone) return;
+    const id = ZoneRegistry.stagePath(this.zoneId, this.stage);
+    const isBoss = this.stage > zone.acts.length;
+    const bossId = isBoss && zone.boss.startsWith('boss:') ? zone.boss.slice(5) : null;
+    Audio.director.setStage({ sceneId: id, zoneId: this.zoneId, stage: this.stage, bossId });
+    Audio.loadScopesFor(this.zoneId, this.stage, { sceneId: id, bossId });
+    Audio.playMusic(isBoss ? 'boss' : zone.music);
   }
 
   private titleOrMain(): string {
@@ -239,6 +254,8 @@ class SceneRouterImpl {
       tree.changeScene(() => node);
       tree.callDeferred(() => {
         this.currentId = id;
+        // Back to the title or the ending: no stage sounds are needed until the next stage.
+        if (id === TITLE_SCENE || id === ENDING_SCENE) Audio.unloadStageScopes();
         this.sceneChanged.emit(id);
       });
     };

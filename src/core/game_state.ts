@@ -104,7 +104,7 @@ class GameStateStore {
   addLife(): void {
     this.lives += 1;
     this.livesChanged.emit(this.lives);
-    Audio.playSfx('one_up');
+    Audio.play('stg_one_up');
   }
 
   loseLife(): void {

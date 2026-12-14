@@ -7,7 +7,7 @@ import { SceneRouter } from '../core/scene_router';
 import { RELEASED, ZoneRegistry } from '../core/zone_registry';
 import { STORY_SCENE, Scenes } from '../core/scenes';
 import { tree } from '../runtime/tree';
-import { StoryOverlay } from '../ui/story/story_overlay';
+import { DEFEAT_BLIP_DB, StoryOverlay } from '../ui/story/story_overlay';
 import { StoryScreen } from '../ui/story/story_screen';
 import { currentCue, setCue } from './cue';
 import { Emeralds } from '../core/emeralds';
@@ -60,11 +60,11 @@ export function onBossIntro(sceneId: string): void {
   if (lines.length > 0) overlay?.show(lines, 2.1);
 }
 
-/** The last hit, before the explosions finish. One line, then it goes. */
+/** The last hit, before the explosions finish. One line, then it goes (its blip 6 dB down). */
 export function onBossDefeat(sceneId: string): void {
   if (!active) return;
   const line = bossDefeat(bossId(sceneId));
-  if (line) overlay?.show([line], 2.2);
+  if (line) overlay?.show([line], 2.2, DEFEAT_BLIP_DB);
 }
 
 /** First break of a story wall. Later breaks, and every other wall, say nothing. */

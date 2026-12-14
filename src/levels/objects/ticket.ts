@@ -7,6 +7,7 @@
 // player list is only read while someone is touching it.
 
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { GameState } from '../../core/game_state';
 import type { Gfx } from '../../runtime/gfx';
 import { circleShape } from '../../runtime/physics';
@@ -55,7 +56,7 @@ export class LevelTicket extends PlayerArea {
     if (this.collected) return;
     this.collected = true;
     GameState.addTickets(1);
-    Audio.playSfx('ticket');
+    Audio.play('sfx_ticket_pickup', soundAt(this.globalPosition));
     LevelFx.ticketSparkle(this.parent, this.globalPosition);
     this.monitoring = false;
     this.hide();

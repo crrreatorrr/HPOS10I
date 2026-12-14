@@ -17,6 +17,8 @@ import { drawPillSprite, PillSprite } from './pill_sprite';
 import type { Player } from '../../player/player';
 import type { Gfx } from '../../runtime/gfx';
 import { rectShape } from '../../runtime/physics';
+import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { Vec2 } from '../../runtime/vec2';
 import { LevelFx } from '../common/level_fx';
 import type { Props } from '../common/props';
@@ -110,7 +112,10 @@ export class Diver extends Enemy {
       }
       case DiverMode.TELEGRAPH:
         this.timer -= 1;
-        if (this.timer <= 0) this.setMode(DiverMode.SWOOP, 0);
+        if (this.timer <= 0) {
+          this.setMode(DiverMode.SWOOP, 0);
+          Audio.play('sfx_enemy_dive', soundAt(this.globalPosition));
+        }
         break;
       case DiverMode.SWOOP:
         if (this.stepTowards(this.target, this.moveSpeed(this.swoopSpeed))) this.setMode(DiverMode.RETURN, 0);

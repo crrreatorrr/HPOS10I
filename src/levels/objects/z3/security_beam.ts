@@ -14,6 +14,8 @@ import { Node2D } from '../../../runtime/node';
 import { Signal } from '../../../runtime/signal';
 import { Rect2, Vec2 } from '../../../runtime/vec2';
 import { LevelDifficulty } from '../../common/level_difficulty';
+import { Audio, type LoopHandle } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import { LevelFx } from '../../common/level_fx';
 import { PlayerArea } from '../../common/player_area';
 import type { Configurable, Props } from '../../common/props';
@@ -37,6 +39,8 @@ const OUTLINE = new Color(0.08, 0.08, 0.12);
 
 type RectShape = { kind: 'rect'; size: Vec2; offset: Vec2; disabled?: boolean };
 
+let nextBeamId = 0;
+
 export class SecurityBeam extends Node2D implements Configurable {
   readonly telegraphed = new Signal();
 
@@ -54,6 +58,8 @@ export class SecurityBeam extends Node2D implements Configurable {
   private readonly beam: PlayerArea;
   private readonly beamShape: RectShape = { kind: 'rect', size: Vec2.ZERO, offset: Vec2.ZERO };
   private d = NaN;
+  private hum: LoopHandle | null = null;
+  private readonly humId = nextBeamId++;
 
   constructor(name = 'SecurityBeam') {
     super(name);
@@ -84,6 +90,17 @@ export class SecurityBeam extends Node2D implements Configurable {
     this.timer = -this.firstDelay;
   }
 
+  override exitTree(): void {
+    super.exitTree();
+    this.stopHum();
+  }
+
+  /** The positional hum while ON (audio only). */
+  private stopHum(): void {
+    this.hum?.stop(0.12);
+    this.hum = null;
+  }
+
   override physicsProcess(): void {
     this.timer += 1;
     switch (this.phase) {
@@ -92,13 +109,15 @@ export class SecurityBeam extends Node2D implements Configurable {
           this.phase = BeamPhase.WARNING;
           this.timer = 0;
           this.telegraphed.emit();
-          LevelFx.playTelegraph();
+          LevelFx.playTelegraph(this.globalPosition, 'sfx_beam_warn');
         }
         break;
       case BeamPhase.WARNING:
         if (this.timer >= this.warning()) {
           this.phase = BeamPhase.ON;
           this.timer = 0;
+          Audio.play('sfx_beam_on', soundAt(this.globalPosition));
+          this.hum = Audio.ambience.emitter(`beam${this.humId}`, 'sfx_beam_hum_loop', this.globalPosition.add(this.beamShape.offset));
         }
         break;
       case BeamPhase.ON:
@@ -108,6 +127,7 @@ export class SecurityBeam extends Node2D implements Configurable {
         if (this.timer >= this.onFrames) {
           this.phase = BeamPhase.OFF;
           this.timer = 0;
+          this.stopHum();
         }
         break;
     }

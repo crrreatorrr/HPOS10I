@@ -1,10 +1,13 @@
 // The act-clear tally (LevelRoot adds it after the goal, LevelHooks.tally).
 // Shows the zone and act, the time and ticket bonuses, counts them into the
-// score with `tally_tick`, then emits `finished` once. Pauses with the game.
+// score with `ui_tally_tick` (legacy `tally_tick`), lands the total with
+// `ui_tally_total` (and `ui_tally_bonus` as the rank shows), a NEW BEST! or
+// NEW! rank with the `stg_new_record` stinger, then emits `finished` once.
+// Pauses with the game.
 //
 // The emerald moment: when GameState.emeraldJustWon, the big spinning
 // emerald arrives in the middle with its name (Emeralds.NAME) and "N / 8"
-// (sfx `emerald_get`). If this act's emerald was won before, a quiet small
+// (stinger `stg_emerald_get`, legacy `emerald_get`). If this act's emerald was won before, a quiet small
 // icon and "N / 8" instead. Nothing for the test zone or boss arenas. When
 // this clear banked tickets with the hub (HubClient.lastBanked changed since
 // the act started), a line says what became of them, and changes when the
@@ -142,6 +145,8 @@ export class ScoreTally extends UiLayer {
   private tickClock = 0;
   private emeraldShown = false;
   private sparkled = false;
+  /** The count landed (total sound played once). */
+  private totalled = false;
   private done = false;
   /** A press acted: the next one counts only after jump and every finger are up again. */
   private awaitQuiet = false;
@@ -355,6 +360,16 @@ export class ScoreTally extends UiLayer {
     this.timeBonus = 0;
     this.ticketBonus = 0;
     this.setState('hold');
+    this.landTotal();
+  }
+
+  /** The count is done (counted out or skipped): the total, the rank, a new record. Once. */
+  private landTotal(): void {
+    if (this.totalled) return;
+    this.totalled = true;
+    if (this.rank) Audio.play('ui_tally_bonus');
+    Audio.play('ui_tally_total');
+    if (this.isNewBest() || this.isNewRank()) Audio.play('stg_new_record');
   }
 
   private setState(state: State): void {
@@ -366,6 +381,7 @@ export class ScoreTally extends UiLayer {
   private count(delta: number): void {
     if (this.timeBonus <= 0 && this.ticketBonus <= 0) {
       this.setState('hold');
+      this.landTotal();
       return;
     }
     this.countBudget += COUNT_RATE * delta;
@@ -380,7 +396,7 @@ export class ScoreTally extends UiLayer {
     this.tickClock += delta;
     if (this.tickClock >= TICK_INTERVAL) {
       this.tickClock = 0;
-      Audio.playSfx('tally_tick');
+      Audio.play('ui_tally_tick');
     }
   }
 
@@ -392,7 +408,7 @@ export class ScoreTally extends UiLayer {
     if (!this.emeraldShown) {
       this.emeraldShown = true;
       this.emerald.visible = true;
-      Audio.playSfx('emerald_get');
+      Audio.play('stg_emerald_get');
     }
     const k = clamp(t / ARRIVAL_SECONDS, 0, 1);
     this.emerald.spinSpeed = lerp(ARRIVAL_SPIN, 1, k * k * (3 - 2 * k));
@@ -416,7 +432,7 @@ export class ScoreTally extends UiLayer {
     if (!this.emeraldShown) {
       this.emeraldShown = true;
       this.emerald.visible = true;
-      Audio.playSfx('emerald_get');
+      Audio.play('stg_emerald_get');
     }
     this.settleEmerald();
   }

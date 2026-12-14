@@ -6,12 +6,12 @@
 // The fight is a loop of cycles. Each cycle chains the attacks the subclass
 // plans (Difficulty.boss(zone).attacks_per_cycle of its own, plus extras such
 // as a chandelier), then opens the weak point for the tuning's window:
-//   - every attack is telegraphed first (visual + 'boss_telegraph'), for
+//   - every attack is telegraphed first (visual + its sound), for
 //     Difficulty.telegraph(base x scale) and never under 0.35 s; an aimed
 //     attack locks its target (the player's position) when the telegraph
 //     STARTS, so moving away at once always avoids it;
 //   - a touch on the open weak point while player.isAttacking() is a hit:
-//     player.bounceOff(y, true), 'boss_hit', a flash and 1.5 s in which the
+//     player.bounceOff(y, true), a hit sound, a flash and 1.5 s in which the
 //     boss can't be hit and its body and weak point don't hurt;
 //   - touching the closed weak point or the body hurts Sproto (he keeps his
 //     own invincibility frames: player.hurt() ignores him while invincible);
@@ -23,8 +23,10 @@
 //     a hit, the boss is drained: touching it then does nothing (it never
 //     lands on Sproto unannounced), and if it settled onto him its body
 //     spares him until he steps out.
-// On the 8th hit: `defeated`, then explosions ('boss_explode') with camera
-// shake, then `exploded` (the arena opens its exit and ends the level).
+// On the 8th hit: `defeated`, then explosions with camera shake, then
+// `exploded` (the arena opens its exit and ends the level).
+// Sound: BossAudio (boss_audio.ts) plays everything from these signals; the
+// scripts only name impacts with `sound(key)` (docs/audio/SOUND_ARCHITECTURE.md §2.9).
 //
 // Scripts are generators that yield once per physics tick (BossScript). The
 // main script runs the fight; attacks that overlap the next one run beside it.
@@ -32,7 +34,6 @@
 // boss's D, times the escalation. Hazards (BossHazard) are children of the
 // boss in world space and are cleared on defeat.
 
-import { Audio } from '../core/audio';
 import { Difficulty, type BossTuning } from '../core/difficulty';
 import { FPS } from '../core/physics_constants';
 import { Layers } from '../core/layers';
@@ -47,9 +48,9 @@ import { rectShape } from '../runtime/physics';
 import { Signal } from '../runtime/signal';
 import { tree } from '../runtime/tree';
 import { Rect2, Vec2 } from '../runtime/vec2';
-import { LevelFx } from '../levels/common/level_fx';
 import { PlayerArea } from '../levels/common/player_area';
 import type { CurveTerrain } from '../terrain/curve_terrain';
+import { FINAL_SILENCE_FRAMES } from './boss_audio';
 import { BossFx } from './boss_fx';
 import { BOSS_RELEASE_FRAMES, BossPose, drawBossAttack, drawBossFrame, usesSustainedStrike, type BossSpriteId, type BossPoseId } from './boss_sprites';
 import { drawSpecialHazard, drawSpecialWarning, prepareSpecial, strikePosition, type SpecialAttack } from './boss_specials';
@@ -253,6 +254,12 @@ export abstract class Boss extends Node2D {
   /** The speed multiplier after an escalation. */
   readonly escalated = new Signal<[number]>();
   readonly weakPointOpened = new Signal();
+  /** The attack's script (or special) is over (BossAudio stops its sustained sounds). */
+  readonly attackEnded = new Signal<[string]>();
+  /** An impact in a script, by key, at world x and y (BossAudio plays the boss table's cue). */
+  readonly soundCue = new Signal<[string, number, number]>();
+  /** A special's strike spawned: special id, world x, frames of its route, world y. */
+  readonly strikeSpawned = new Signal<[string, number, number, number]>();
 
   readonly tuning: BossTuning;
   arena: ArenaInfo;
@@ -504,16 +511,20 @@ export abstract class Boss extends Node2D {
     }
   }
 
+  /** Names an impact for BossAudio (sound only; nothing in the fight depends on it). */
+  sound(key: string, at: { readonly x: number; readonly y: number } = this.globalPosition): void {
+    this.soundCue.emit(key, at.x, at.y);
+  }
+
   /** Runs `script` beside the main script (it ends on its own). */
   protected runBeside(script: BossScript): void {
     this.side.push(script);
   }
 
-  /** Telegraph markers that are not boss attacks (sub-waves, the chandelier): same signals and sound. */
+  /** Telegraph markers that are not boss attacks (sub-waves, the roof split): same signals (BossAudio plays them). */
   protected *subTelegraph(id: string, frames: number, step: ((frame: number) => void) | null = null): BossScript {
     const n = Math.max(Boss.MIN_TELEGRAPH_FRAMES, Math.round(frames));
     this.telegraphStarted.emit(id, n);
-    LevelFx.playTelegraph();
     for (let i = 0; i < n; i++) {
       step?.(i);
       yield;
@@ -572,6 +583,7 @@ export abstract class Boss extends Node2D {
       for (const p of this.weakPoint.playersInside()) this.spared.add(p);
       this.specialAttack = null;
     } else yield* this.attack(plan, target);
+    this.attackEnded.emit(plan.id);
     if (this.visualAttack === plan) {
       this.visualAttack = null;
       this.recoveryUntil = this.frame + 24;
@@ -593,6 +605,7 @@ export abstract class Boss extends Node2D {
         };
         hazard.look = (g, h) => drawSpecialHazard(g, special.id, strike.size, h.age);
         active.push(this.spawnHazard(hazard, strike.route[0]!));
+        this.strikeSpawned.emit(special.id, strike.route[0]!.x, strike.frames, strike.route[0]!.y);
       }
       frame += 1;
       yield;
@@ -669,7 +682,10 @@ export abstract class Boss extends Node2D {
         this.landHit(player);
         return;
       }
-      if (!this.weakOpen && !this.isTouchSafe() && !this.spared.has(player)) player.hurt(this.weakPoint.globalPosition);
+      if (!this.weakOpen && !this.isTouchSafe() && !this.spared.has(player)) {
+        if (player.isAttacking()) this.sound('deflect', this.weakPoint.globalPosition);
+        player.hurt(this.weakPoint.globalPosition);
+      }
     }
     // A boss lying with its weak point open at floor level: an attack (a roll along
     // the floor) meets the body's edge first, and that is a hit too.
@@ -683,7 +699,10 @@ export abstract class Boss extends Node2D {
     }
     if (this.isTouchSafe()) return;
     for (const player of bodyInside) {
-      if (player.state !== 'dead' && !this.spared.has(player)) player.hurt(this.bodyCenter());
+      if (player.state !== 'dead' && !this.spared.has(player)) {
+        if (player.isAttacking()) this.sound('deflect', this.bodyCenter());
+        player.hurt(this.bodyCenter());
+      }
     }
   }
 
@@ -704,7 +723,6 @@ export abstract class Boss extends Node2D {
     this.lockedTarget = null;
     const weak = this.weakRect();
     player.bounceOff(weak ? weak.center.y : this.globalPosition.y, true);
-    Audio.playSfx('boss_hit');
     GameCamera.current()?.shake(3, 0.25);
     if (Settings.screenShakeEnabled) tree.hitStop(4);
     let escalated = false;
@@ -763,7 +781,6 @@ export abstract class Boss extends Node2D {
     this.specialAttack = special;
     if (special) this.facing = this.position.x < this.centerX() ? 1 : -1;
     this.telegraphStarted.emit(plan.id, frames);
-    Audio.playSfx('boss_telegraph');
     this.beginTelegraph(plan, target);
     for (let i = 0; i < frames; i++) {
       if (this.telegraphNow) this.telegraphNow.left = frames - i;
@@ -802,7 +819,8 @@ export abstract class Boss extends Node2D {
       if (i % 8 === 0) {
         const off = new Vec2(this.rng.randfRange(-28, 28), this.rng.randfRange(-56, 0));
         this.explode(this.globalPosition.add(off), 0.8);
-        Audio.playSfx('boss_explode');
+        // The first explosions are silent: the final blow's near-silence (BossAudio, the director).
+        if (i > FINAL_SILENCE_FRAMES) this.sound('explode', this.globalPosition.add(off));
         GameCamera.current()?.shake(2.5, 0.2);
       }
       this.defeatStep(i);
@@ -812,7 +830,7 @@ export abstract class Boss extends Node2D {
       const a = (Math.PI * 2 * k) / 6;
       this.explode(this.globalPosition.add(new Vec2(Math.cos(a) * 18, -28 + Math.sin(a) * 18)), 1.6);
     }
-    Audio.playSfx('boss_explode');
+    this.sound('explode_big');
     GameCamera.current()?.shake(6, 0.6);
     this.visible = false;
     yield* waitFrames(40);

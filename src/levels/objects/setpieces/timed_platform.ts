@@ -10,6 +10,7 @@
 // terrain). The origin is the top-left corner at the start of the trip.
 
 import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import type { Gfx } from '../../../runtime/gfx';
 import { Signal } from '../../../runtime/signal';
 import { Vec2 } from '../../../runtime/vec2';
@@ -85,25 +86,41 @@ export class TimedPlatform extends SetPiecePlatform implements Configurable {
           this.countdownStarted.emit();
         }
         break;
-      case TimedPhase.COUNTING:
+      case TimedPhase.COUNTING: {
+        const lit = this.lightsLit();
         this.timer -= 1;
-        if (this.timer === this.warn && this.isVisibleInTree()) Audio.playSfx('enemy_telegraph');
+        this.countdownSound(lit);
         if (this.timer <= 0) {
           this.setSolid(false);
           this.phase = TimedPhase.OFF;
           this.timer = this.offFrames;
           this.switchedOff.emit();
+          Audio.play('sfx_platform_vanish', soundAt(this.globalPosition));
         }
         break;
+      }
       case TimedPhase.OFF:
         if (this.timer > 0) this.timer -= 1;
         if (this.timer <= 0 && this.setSolid(true)) {
           this.phase = TimedPhase.READY;
           this.switchedOn.emit();
+          Audio.play('sfx_platform_appear', soundAt(this.globalPosition));
         }
         break;
     }
     this.moveTo(this.home.add(this.offsetAt(this.frame)));
+  }
+
+  /** Countdown lights still on (as drawn). */
+  private lightsLit(): number {
+    return Math.ceil(this.remaining() * Math.max(2, Math.floor(this.size.x / 16)));
+  }
+
+  /** Audio only: a tick per light going out, and the warning (rate 1.3, twice). */
+  private countdownSound(litBefore: number): void {
+    if (!this.isVisibleInTree()) return;
+    if (this.timer === this.warn || (this.timer > 0 && this.timer === Math.floor(this.warn / 2))) Audio.play('sfx_platform_tick', soundAt(this.globalPosition, { rate: 1.3 }));
+    else if (this.timer > this.warn && this.lightsLit() < litBefore) Audio.play('sfx_platform_tick', soundAt(this.globalPosition, { gainDb: -6 }));
   }
 
   /** 0..1 of the countdown left (1 while ready). */

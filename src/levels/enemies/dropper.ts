@@ -12,6 +12,7 @@
 
 import { drawPillSprite, PillSprite } from './pill_sprite';
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import type { Player } from '../../player/player';
 import type { Gfx } from '../../runtime/gfx';
 import { rectShape } from '../../runtime/physics';
@@ -83,6 +84,7 @@ export class Dropper extends Enemy {
         if (this.timer <= 0) {
           this.mode = DropperMode.FALLING;
           this.fallSpeed = 0;
+          Audio.play('sfx_enemy_chain_snap', soundAt(this.globalPosition));
         }
         break;
       case DropperMode.FALLING: {
@@ -121,7 +123,7 @@ export class Dropper extends Enemy {
   private breakOnLanding(): void {
     if (!this.alive) return;
     this.alive = false;
-    Audio.playSfx('enemy_pop');
+    Audio.play('sfx_enemy_crash', soundAt(this.globalPosition));
     this.pop();
     this.monitoring = false;
     this.monitorable = false;

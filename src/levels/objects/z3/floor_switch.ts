@@ -8,6 +8,7 @@
 
 import { drawPropSprite, PropSprite } from '../prop_sprite';
 import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import { Color } from '../../../runtime/color';
 import type { Gfx } from '../../../runtime/gfx';
 import type { Node } from '../../../runtime/node';
@@ -96,7 +97,7 @@ export class FloorSwitch extends PlayerArea implements Configurable {
   press(): void {
     if (this.isPressed) return;
     this.isPressed = true;
-    Audio.playSfx('menu_select');
+    Audio.play('sfx_floor_switch', soundAt(this.globalPosition));
     for (const path of this.doors) {
       const door = this.getNodeOrNull(path);
       if (isOpenable(door)) door.open();

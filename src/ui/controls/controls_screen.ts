@@ -183,7 +183,7 @@ export class ControlsScreen extends UiLayer {
       },
     });
     this.grid.push([dz, dz + 1]);
-    const bottom: MenuItem[] = [{ label: 'BACK', rect: new Rect2(), onSelect: () => this.back() }];
+    const bottom: MenuItem[] = [{ label: 'BACK', rect: new Rect2(), sound: null, onSelect: () => this.back() }];
     if (this.host.mainMenu) bottom.push({ label: MAIN_MENU_LABEL, rect: new Rect2(), onSelect: () => this.leave(this.host.mainMenu) });
     if (this.host.hub) bottom.push({ label: HUB_LABEL, rect: new Rect2(), onSelect: () => this.leave(this.host.hub) });
     const fs = fullScreenItem();
@@ -237,7 +237,7 @@ export class ControlsScreen extends UiLayer {
 
   private back(): void {
     this.close();
-    Audio.playSfx('menu_select');
+    Audio.play('ui_menu_back');
     this.host.back?.();
   }
 
@@ -271,6 +271,7 @@ export class ControlsScreen extends UiLayer {
     const cancel = (input.kind === 'key' && input.code === 'Escape') || (input.kind === 'pad' && input.button === 1);
     if (cancel) {
       this.message = 'NOTHING CHANGED';
+      Audio.play('ui_menu_back');
       this.stopBinding();
       return;
     }
@@ -285,7 +286,8 @@ export class ControlsScreen extends UiLayer {
         ? Controls.bindKey(cell.action, input.code, (c) => InputHints.keyLabel(c))
         : Controls.bindButton(cell.action, input.button, padLabel);
     this.message = result.message;
-    Audio.playSfx(result.ok ? 'menu_select' : 'menu_move');
+    if (result.ok) Audio.play('ui_menu_select');
+    else Audio.play('ui_error');
     this.stopBinding();
   };
 
@@ -301,6 +303,7 @@ export class ControlsScreen extends UiLayer {
       this.bindClock += delta;
       if (this.bindClock >= BIND_TIMEOUT) {
         this.message = 'NOTHING CHANGED';
+        Audio.play('ui_menu_back');
         this.stopBinding();
       }
       return;
@@ -313,6 +316,7 @@ export class ControlsScreen extends UiLayer {
     if (this.binding) {
       if (ev.kind === 'pointer' && ev.pressed && !ev.echo) {
         this.message = 'NOTHING CHANGED';
+        Audio.play('ui_menu_back');
         this.stopBinding();
       }
       return;

@@ -21,6 +21,7 @@
 // quietly by gravityStep(), with no score.
 
 import { Audio } from '../../core/audio';
+import { soundAt } from '../common/sound_at';
 import { Difficulty } from '../../core/difficulty';
 import { GameState } from '../../core/game_state';
 import { Layers } from '../../core/layers';
@@ -54,6 +55,8 @@ export class Enemy extends PlayerArea implements Configurable {
   /** Roster tier, 1-4 (docs/LEVELS.md). The level lint reads it. */
   tier = 1;
   alive = true;
+  /** The id playTelegraph() sounds (docs/audio/SOUND_MAP.md); the generic warning by default. */
+  telegraphSound = 'sfx_enemy_telegraph';
   /** Vertical speed while airborne, px/frame (gravityStep()). */
   fallSpeed = 0;
   grounded = false;
@@ -90,7 +93,10 @@ export class Enemy extends PlayerArea implements Configurable {
     // Invincibility (the power-up) destroys on touch, spikes and all (docs/DESIGN.md).
     if (player.isAttacking() && (player.moves.invincible() || !this.isHarmful(player))) {
       if (this.isOpenTo(player)) this.onHit(player);
-      else this.bounce(player);
+      else {
+        this.bounce(player);
+        Audio.play('sfx_enemy_clang', soundAt(this.globalPosition));
+      }
     } else {
       player.hurt(this.globalPosition);
     }
@@ -120,7 +126,8 @@ export class Enemy extends PlayerArea implements Configurable {
     // ground again; a pop from the ground (a roll) starts from 100 every time.
     if (by?.grounded) GameState.resetChain();
     GameState.addScore(by ? GameState.chainScore() : Enemy.SCORE);
-    Audio.playSfx('enemy_pop');
+    // Pops rise 4% per air-chain step (chain is 1 for the first pop).
+    Audio.play('sfx_enemy_pop', soundAt(this.globalPosition, { rate: by ? Enemy.popRate(GameState.chain) : 1 }));
     if (by) this.bounce(by);
     this.pop();
     this.monitoring = false;
@@ -163,7 +170,12 @@ export class Enemy extends PlayerArea implements Configurable {
 
   playTelegraph(): void {
     this.telegraphed.emit();
-    LevelFx.playTelegraph();
+    LevelFx.playTelegraph(this.globalPosition, this.telegraphSound);
+  }
+
+  /** The pop's rate for air-chain step `chain` (1 = first): +4% a step, capped at +40%. */
+  static popRate(chain: number): number {
+    return 1 + 0.04 * Math.min(Math.max(chain - 1, 0), 10);
   }
 
   /** True when `at` (default: this enemy) is inside the view grown by `margin`. No camera: always. */

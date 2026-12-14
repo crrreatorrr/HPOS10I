@@ -16,6 +16,8 @@ import { Node2D } from '../../../runtime/node';
 import { Signal } from '../../../runtime/signal';
 import { Rect2, Vec2 } from '../../../runtime/vec2';
 import { LevelDifficulty } from '../../common/level_difficulty';
+import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import { LevelFx } from '../../common/level_fx';
 import { PlayerArea } from '../../common/player_area';
 import type { Configurable, Props } from '../../common/props';
@@ -97,13 +99,14 @@ export class Candle extends Node2D implements Configurable {
           this.phase = CandlePhase.WARNING;
           this.timer = 0;
           this.telegraphed.emit();
-          LevelFx.playTelegraph();
+          LevelFx.playTelegraph(this.globalPosition, 'sfx_candle_sputter');
         }
         break;
       case CandlePhase.WARNING:
         if (this.timer >= this.warning()) {
           this.phase = CandlePhase.FLARE;
           this.timer = 0;
+          Audio.play('sfx_candle_flare', soundAt(this.globalPosition));
         }
         break;
       case CandlePhase.FLARE:

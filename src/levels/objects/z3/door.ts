@@ -6,6 +6,8 @@ import { drawPropSprite, PropSprite } from '../prop_sprite';
 // the door's bottom-left corner on the floor. Node names should contain
 // "door" (QA's lint counts doors and switches for R4).
 
+import { Audio } from '../../../core/audio';
+import { soundAt } from '../../common/sound_at';
 import { Color } from '../../../runtime/color';
 import type { Gfx } from '../../../runtime/gfx';
 import { Signal } from '../../../runtime/signal';
@@ -67,7 +69,9 @@ export class Door extends MovingBody implements Configurable {
 
   /** Starts sliding up (idempotent). */
   open(): void {
-    if (!this.isOpen) this.opening = true;
+    if (this.isOpen || this.opening) return;
+    this.opening = true;
+    Audio.play('sfx_door_open', soundAt(this.globalPosition));
   }
 
   isOpening(): boolean {
