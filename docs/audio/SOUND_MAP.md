@@ -14,7 +14,7 @@ Rows are generated from one data source, so the map, the manifest and the prompt
   `gesture` (first key press: core player, pickups, UI, common stingers; ≥ 28 files), `level:*` (any stage, including
   arenas), `level:<zone>` (that zone's acts and its arena), `boss:*` (any arena), `boss:<id>` (that arena).
 - **Status**: `existing` (kept legacy file used as is), `new (generated)` (batch 1 and `mus_boss_p2`),
-  `new (to generate)` (prompt in `prompts.json`, or per-boss music generated separately), `synth` (code only; none
+  `new (generated)` (prompt in `prompts.json`, or per-boss music generated separately), `synth` (code only; none
   are needed: runtime effects such as the low-health filter and speed-shoes music rate are director effects, not ids).
 - **Legacy**: the old `playSfx`/`playMusic` name that resolves to this id. Old files stay as fallbacks, and
   `Audio.history` keeps recording the called name.
@@ -79,7 +79,7 @@ Item box contents: `shield` → `sfx_shield_on`, `speed_shoes` → `sfx_power_up
 | Door slides up (open(); opened :62) | `world.door.open` | `src/levels/objects/z3/door.ts:69-70` | `sfx_door_open` | sfx | world | 1 |  | 50 | `level:*` | new (generated) |  |
 | Goal sign passed (trigger() :86-93) | `world.goal.pass` | `src/levels/objects/goal_sign.ts:90` | `sfx_goal_sign` | sfx | world | 1 |  | 50 | `gesture` | new (generated) | `goal_sign` |
 | Sign lands on its face (spinFrames === SPIN_FRAMES) | `world.goal.settle` | `src/levels/objects/goal_sign.ts:67` | `sfx_goal_sign_stop` | sfx | world | 1 |  | 50 | `gesture` | new (generated) |  |
-| Item box bursts (any content; content sound follows from Moves.give / addLife) | `world.item_box.burst` | `src/levels/objects/item_box.ts:182` | `sfx_item_box_break` | sfx | world | 2 |  | 50 | `gesture` | new (to generate) | `item_box` |
+| Item box bursts (any content; content sound follows from Moves.give / addLife) | `world.item_box.burst` | `src/levels/objects/item_box.ts:182` | `sfx_item_box_break` | sfx | world | 2 |  | 50 | `gesture` | new (generated) | `item_box` |
 | Legacy layer under the box burst: drop the call or play at -8 dB | `world.item_box.burst_layer` | `src/levels/objects/item_box.ts:183` | `sfx_wall_break` | sfx | world | 2 |  | 50 | `gesture` | new (generated) | `break_wall` |
 | Forced roll by a roll tube | `world.roll_tube.enter` | `src/levels/objects/setpieces/roll_tube.ts:28` | `sfx_player_roll` | sfx | player | 1 |  | 80 | `gesture` | new (generated) | `roll` |
 | Inside a roll tube (same loop, +2 dB) | `world.roll_tube.loop` | `src/levels/objects/setpieces/roll_tube.ts:87` | `sfx_player_roll_loop` | sfx | player | 1 | yes | 80 | `gesture` | new (generated) |  |
@@ -269,24 +269,24 @@ Story lines draw whole (no typewriter), so blips are one per line or beat, keyed
 
 | Event | Trigger | Hook (file:line) | Sound id | Bus | Group | Var | Loop | Pri | Scope | Status | Legacy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| START on a locked ticket; refused rebind controls_screen.ts:288; blocked toggle settings.ts:39; greyed RESTART pause_menu.ts:290-300 | `ui.error` | `src/ui/zone_select/zone_select.ts:131-136` | `ui_error` | ui | ui | 1 |  | 40 | `gesture` | new (to generate) |  |
-| Choices appear | `ui.game_over.choices` | `src/ui/game_over/game_over.ts:119-121` | `ui_blip_narrator` | ui | ui | 1 |  | 40 | `gesture` | new (to generate) |  |
-| exitToHub(): play, then fade music out over the flush | `ui.hub.exit` | `src/hub/hub_client.ts:392-416` | `ui_hub_exit` | ui | ui | 1 |  | 40 | `gesture` | new (to generate) |  |
-| Last minute before 10:00: once at 9:00, then every second from 9:50 | `ui.hud.hurry` | `src/ui/hud/hud.ts:159` | `ui_hurry` | ui | ui | 1 |  | 40 | `gesture` | new (to generate) |  |
-| Power-up at 3 s or less, once per second (rate 1.3, -6 dB) | `ui.hud.powerup_low` | `src/ui/hud/hud.ts:224` | `ui_hurry` | ui | ui | 1 |  | 40 | `gesture` | new (to generate) |  |
-| Teaching prompt shown (Prompts.shown) | `ui.hud.prompt` | `src/core/prompts.ts:28` | `ui_blip_narrator` | ui | ui | 1 |  | 40 | `gesture` | new (to generate) |  |
+| START on a locked ticket; refused rebind controls_screen.ts:288; blocked toggle settings.ts:39; greyed RESTART pause_menu.ts:290-300 | `ui.error` | `src/ui/zone_select/zone_select.ts:131-136` | `ui_error` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
+| Choices appear | `ui.game_over.choices` | `src/ui/game_over/game_over.ts:119-121` | `ui_blip_narrator` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
+| exitToHub(): play, then fade music out over the flush | `ui.hub.exit` | `src/hub/hub_client.ts:392-416` | `ui_hub_exit` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
+| Last minute before 10:00: once at 9:00, then every second from 9:50 | `ui.hud.hurry` | `src/ui/hud/hud.ts:159` | `ui_hurry` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
+| Power-up at 3 s or less, once per second (rate 1.3, -6 dB) | `ui.hud.powerup_low` | `src/ui/hud/hud.ts:224` | `ui_hurry` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
+| Teaching prompt shown (Prompts.shown) | `ui.hud.prompt` | `src/core/prompts.ts:28` | `ui_blip_narrator` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
 | onCancel; pause_menu.ts:392,398,432 and controls_screen.ts:240 stand-ins; bind cancel :272-275,:302-305 | `ui.menu.back` | `src/ui/common/menu.ts:192-196` | `ui_menu_back` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
 | Focus change / left-right step (also ticket lever, deadzone, bind listening) | `ui.menu.move` | `src/ui/common/menu.ts:144,161` | `ui_menu_move` | ui | ui | 1 |  | 40 | `boot` | new (generated) | `menu_move` |
 | Item chosen; game_over.ts:135-159; controls bind ok :288 | `ui.menu.select` | `src/ui/common/menu.ts:152` | `ui_menu_select` | ui | ui | 1 |  | 40 | `boot` | new (generated) | `menu_select` |
 | Resume (PauseMenu.closed; rate 1.1) | `ui.pause.close` | `src/ui/pause/pause_menu.ts:254` | `ui_menu_back` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
 | Pause opened (music ducks -14 dB) | `ui.pause.open` | `src/ui/pause/pause_menu.ts:232` | `ui_pause` | ui | ui | 1 |  | 40 | `gesture` | new (generated) | `pause` |
-| Option row changed (SOUND, comfort, etc.) | `ui.settings.toggle` | `src/ui/ticket_press/settings.ts:38-51` | `ui_settings_toggle` | ui | ui | 1 |  | 40 | `gesture` | new (to generate) |  |
+| Option row changed (SOUND, comfort, etc.) | `ui.settings.toggle` | `src/ui/ticket_press/settings.ts:38-51` | `ui_settings_toggle` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
 | Boss intro lines (present.ts:57-61); skip on the defeat line (present.ts:64-68) or play at -6 dB | `ui.story.line.boss` | `src/ui/story/story_overlay.ts:27-31` | `ui_blip_boss` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
 | Story beat or overlay line (story_overlay.ts:27-31) spoken by SPROTO; NOBU at rate 0.85 | `ui.story.line.hero` | `src/ui/story/story_screen.ts:46,71-73` | `ui_blip_hero` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
-| Unnamed voice, zone title cards, secret-wall lines (present.ts:71-77) | `ui.story.line.narrator` | `src/ui/story/story_screen.ts:71-73` | `ui_blip_narrator` | ui | ui | 1 |  | 40 | `gesture` | new (to generate) |  |
+| Unnamed voice, zone title cards, secret-wall lines (present.ts:71-77) | `ui.story.line.narrator` | `src/ui/story/story_screen.ts:71-73` | `ui_blip_narrator` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
 | Emerald arrives in the tally (or shown on skip) | `ui.tally.emerald` | `src/ui/tally/score_tally.ts:395,419` | `stg_emerald_get` | music | stinger | 1 |  | 85 | `gesture` | new (generated) | `emerald_get` |
 | NEW BEST! / new rank flash (isNewBest, isNewRank) | `ui.tally.new_best` | `src/ui/tally/score_tally.ts:232,237` | `stg_new_record` | music | stinger | 1 |  | 85 | `gesture` | new (generated) |  |
-| Rank letter / bonus line revealed at count end (before ui_tally_total) | `ui.tally.rank` | `src/ui/tally/score_tally.ts:367-368` | `ui_tally_bonus` | ui | ui | 1 |  | 40 | `gesture` | new (to generate) |  |
+| Rank letter / bonus line revealed at count end (before ui_tally_total) | `ui.tally.rank` | `src/ui/tally/score_tally.ts:367-368` | `ui_tally_bonus` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
 | Bonus counting, at most every 1/15 s | `ui.tally.tick` | `src/ui/tally/score_tally.ts:383` | `ui_tally_tick` | ui | ui | 1 |  | 40 | `gesture` | new (generated) | `tally_tick` |
 | Count finished (count → hold); also skip-to-total :347-358 | `ui.tally.total` | `src/ui/tally/score_tally.ts:367-368` | `ui_tally_total` | ui | ui | 1 |  | 40 | `gesture` | new (generated) |  |
 
@@ -296,17 +296,17 @@ Beds are shared per zone (acts differ by filter/gain); arena stages have no bed 
 
 | Event | Trigger | Hook (file:line) | Sound id | Bus | Group | Var | Loop | Pri | Scope | Status | Legacy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Start at :134 (started :144), fade out at :150 (finished :156); ducks the bed | `ambience.broom_chase` | `src/levels/objects/z2/autoscroll_section.ts:134-150` | `amb_z2_broom_chase` | ambience | ambience | 1 | yes | 20 | `level:z2_wizard_academy` | new (to generate) |  |
+| Start at :134 (started :144), fade out at :150 (finished :156); ducks the bed | `ambience.broom_chase` | `src/levels/objects/z2/autoscroll_section.ts:134-150` | `amb_z2_broom_chase` | ambience | ambience | 1 | yes | 20 | `level:z2_wizard_academy` | new (generated) |  |
 | Positional crackle per candle (nearest 2), panned by x | `ambience.candle.near` | `src/levels/objects/z2/candle.ts` | `sfx_candle_loop` | ambience | world | 1 | yes | 50 | `level:z2_wizard_academy` | new (generated) |  |
 | Positional belt loop, panned by x, gain by distance | `ambience.conveyor.near` | `src/levels/objects/z3/conveyor.ts` | `sfx_conveyor_loop` | ambience | world | 1 | yes | 50 | `level:z3_capital_mansion` | new (generated) |  |
-| Bed for Zone 1 act 1 and act 2 (act 2: -3 dB, fewer gulls via low-pass 6 kHz); test zone too | `ambience.level.z1` | `src/levels/common/level_root.ts:198` | `amb_z1_hills` | ambience | ambience | 1 | yes | 20 | `level:z1_retro_rush_hills` | new (to generate) |  |
-| Act 2 gorge: distant non-positional layer at -8 dB | `ambience.level.z1.act2` | `src/levels/common/level_root.ts:198` | `amb_z1_waterfall` | ambience | ambience | 1 | yes | 20 | `level:z1_retro_rush_hills` | new (to generate) |  |
-| Bed for Zone 2 act 1 and act 2 (act 2 rooftops: high-pass + -2 dB) | `ambience.level.z2` | `src/levels/common/level_root.ts:198` | `amb_z2_academy` | ambience | ambience | 1 | yes | 20 | `level:z2_wizard_academy` | new (to generate) |  |
-| Bed for Zone 3 act 1 | `ambience.level.z3.act1` | `src/levels/common/level_root.ts:198` | `amb_z3_mansion` | ambience | ambience | 1 | yes | 20 | `level:z3_capital_mansion` | new (to generate) |  |
-| Bed for Zone 3 act 2 (vault) | `ambience.level.z3.act2` | `src/levels/common/level_root.ts:198` | `amb_z3_bunker` | ambience | ambience | 1 | yes | 20 | `level:z3_capital_mansion` | new (to generate) |  |
-| Bed for Zone 4 act 1 and act 2 (act 2: +2 dB wind via high-shelf) | `ambience.level.z4` | `src/levels/common/level_root.ts:198` | `amb_z4_neon` | ambience | ambience | 1 | yes | 20 | `level:z4_neon_rush_remix` | new (to generate) |  |
-| Positional near each waterfall (act 1) | `ambience.waterfall.near` | `src/levels/objects/z1/waterfall.ts` | `amb_z1_waterfall` | ambience | ambience | 1 | yes | 20 | `level:z1_retro_rush_hills` | new (to generate) |  |
-| Positional per lava/poison well (poison flag: rate 0.85 + low-pass); also near lava vents at rest | `ambience.well.near` | `src/levels/objects/hazards/fluid_well.ts:25` | `amb_fluid_well` | ambience | ambience | 1 | yes | 20 | `level:*` | new (to generate) |  |
+| Bed for Zone 1 act 1 and act 2 (act 2: -3 dB, fewer gulls via low-pass 6 kHz); test zone too | `ambience.level.z1` | `src/levels/common/level_root.ts:198` | `amb_z1_hills` | ambience | ambience | 1 | yes | 20 | `level:z1_retro_rush_hills` | new (generated) |  |
+| Act 2 gorge: distant non-positional layer at -8 dB | `ambience.level.z1.act2` | `src/levels/common/level_root.ts:198` | `amb_z1_waterfall` | ambience | ambience | 1 | yes | 20 | `level:z1_retro_rush_hills` | new (generated) |  |
+| Bed for Zone 2 act 1 and act 2 (act 2 rooftops: high-pass + -2 dB) | `ambience.level.z2` | `src/levels/common/level_root.ts:198` | `amb_z2_academy` | ambience | ambience | 1 | yes | 20 | `level:z2_wizard_academy` | new (generated) |  |
+| Bed for Zone 3 act 1 | `ambience.level.z3.act1` | `src/levels/common/level_root.ts:198` | `amb_z3_mansion` | ambience | ambience | 1 | yes | 20 | `level:z3_capital_mansion` | new (generated) |  |
+| Bed for Zone 3 act 2 (vault) | `ambience.level.z3.act2` | `src/levels/common/level_root.ts:198` | `amb_z3_bunker` | ambience | ambience | 1 | yes | 20 | `level:z3_capital_mansion` | new (generated) |  |
+| Bed for Zone 4 act 1 and act 2 (act 2: +2 dB wind via high-shelf) | `ambience.level.z4` | `src/levels/common/level_root.ts:198` | `amb_z4_neon` | ambience | ambience | 1 | yes | 20 | `level:z4_neon_rush_remix` | new (generated) |  |
+| Positional near each waterfall (act 1) | `ambience.waterfall.near` | `src/levels/objects/z1/waterfall.ts` | `amb_z1_waterfall` | ambience | ambience | 1 | yes | 20 | `level:z1_retro_rush_hills` | new (generated) |  |
+| Positional per lava/poison well (poison flag: rate 0.85 + low-pass); also near lava vents at rest | `ambience.well.near` | `src/levels/objects/hazards/fluid_well.ts:25` | `amb_fluid_well` | ambience | ambience | 1 | yes | 20 | `level:*` | new (generated) |  |
 
 ## Music
 
@@ -366,7 +366,7 @@ The 28 contract SFX names and 9 music names keep working; each resolves through 
 | `pause` | `ui_pause` | new (generated) | batch 1 |
 | `tally_tick` | `ui_tally_tick` | new (generated) | batch 1 |
 | `emerald_get` | `stg_emerald_get` | new (generated) | stingers |
-| `item_box` | `sfx_item_box_break` | new (to generate) | world |
+| `item_box` | `sfx_item_box_break` | new (generated) | world |
 | `shield` | `sfx_shield_on` | new (generated) | world |
 | `power_up` | `sfx_power_up` | new (generated) | world |
 | `title` (music) | `mus_title` | existing (placeholder) | 120 BPM, 8 bars |

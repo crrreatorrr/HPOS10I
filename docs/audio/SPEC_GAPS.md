@@ -75,7 +75,7 @@ Status values:
 | # | Requirement | Status | Where | What is missing |
 |---|---|---|---|---|
 | 6.1 | Music Opus and AAC, −16 LUFS | partial | `audio/music/`; manifest `gainDb` | The 9 kept tracks are Vorbis, trimmed in the manifest (SOUND_ARCHITECTURE §2.2), not re-encoded. |
-| 6.2 | Ambience loops at −24 LUFS | blocked-on-generation | 8 `amb_*` entries, all pending | No ambience file exists. |
+| 6.2 | Ambience loops at −24 LUFS | built | 8 `amb_*` entries | Nothing. The beds measure −24.1 to −23.5 LUFS, 15.0–15.5 s, stereo. |
 | 6.3 | SFX peak-normalised, short leading silence, loop seams | partial | new stems in `audio/sfx/` | No repo test checks loudness, peak, seam or leading silence. |
 | 6.4 | File names `<category>_<event>[_<variant>]` | partial | `audio/sfx/` | The 37 kept files use old names; the boss music stems have no `mus_` prefix. |
 | 6.5 | Folder | built | `audio/{sfx,music,ambience}` | Nothing. |
@@ -85,7 +85,7 @@ Status values:
 | # | Requirement | Status | Where | What is missing |
 |---|---|---|---|---|
 | 7.1 | `sound_manifest.json` with the spec fields | built | 156 entries; `audio_manifest.ts` | Nothing. Extra fields: `legacy`, `standIn`, `pending`, `fallback`, `placeholder`, `bpm`, `bars`, `beatsPerBar`, `loopSeconds`, `lengthSec`, `duck`. |
-| 7.2 | `status`: `existing`, `new`, `synth` | partial | manifest | 15 `new` entries are `pending: true`. No entry uses `synth`. |
+| 7.2 | `status`: `existing`, `new`, `synth` | partial | manifest | No entry is `pending` any more. No entry uses `synth`. |
 | 7.3 | `source` record per generated sound | built | manifest `source` | 29 entries carry a generation id; the 2 shared-pack entries carry `pack`. |
 
 ### §8 Tests
@@ -134,22 +134,18 @@ Status values:
 
 ## 2. Generation backlog
 
-- **15 of 156 manifest entries are pending.** Generated: 130 new entries (every boss sound and
-  theme, every stinger, hazard, enemy, world object and player sound, most UI sounds, and the 9 new
-  music tracks). Existing: 11 (the 9 kept tracks, plus `sfx_heartbeat_loop` and
-  `stg_boss_phase_hit` from the shared pack).
-- **Still to generate:** the 8 `amb_*` beds; 6 UI sounds (`ui_settings_toggle`, `ui_error`,
-  `ui_blip_narrator`, `ui_tally_bonus`, `ui_hurry`, `ui_hub_exit`); and the first take of
-  `sfx_item_box_break` (its second take exists).
-- **Generation is paused:** the third generation batch (2026-12-14) made 42 SFX and UI takes,
-  including reworded prompts for `sfx_candle_loop`, `sfx_broc_can_throw` and
-  `sfx_broc_can_clank` (the old prompts are kept as `rejected_prompt`), then stopped at the
-  account's daily generation limit. `ui_settings_toggle` and `sfx_item_box_break_01` came back
-  near silent and were not kept. When generation resumes, generate the rest, then run
+- **Nothing is pending.** All 156 manifest entries have files: 145 new and generated (every boss
+  sound and theme, every stinger, hazard, enemy, world object, player and UI sound, the 8
+  ambience beds and the 9 new music tracks) and 11 existing (the 9 kept tracks, plus
+  `sfx_heartbeat_loop` and `stg_boss_phase_hit` from the shared pack).
+- **Generation finished** with the fourth batch (2026-12-14): the 8 ambience beds, 6 UI sounds and
+  the first take of `sfx_item_box_break`. `ui_settings_toggle` and `sfx_item_box_break_01` use
+  reworded prompts (`rejected_prompt` and `take_prompts` in the manifest record the earlier ones).
+- **Worth a listen:** `ui_tally_bonus` came back quiet from the model (peak −32.5 dBFS) and was
+  normalized up by about 28 dB.
+- To replace a sound later: generate it, then run
   `node audio/tools/patch_manifest.mjs audio/sound_manifest.json`, `npx vitest run
   tests/core/audio_manifest.test.ts tests/core/audio_duck_table.test.ts` and the budget check.
-- Pending entries that play a legacy file meanwhile: `sfx_item_box_break`.
-- All other pending entries are silent: every `amb_*` bed and the 6 UI sounds.
 - Manifest ids that no code plays: `sfx_invincibility_on`, `sfx_enemy_propeller_loop`,
   `sfx_player_bump`, `sfx_step_grass`, `sfx_step_stone`, `sfx_step_marble`, `sfx_step_metal`,
   `stg_level_start`, `ui_hub_exit`.

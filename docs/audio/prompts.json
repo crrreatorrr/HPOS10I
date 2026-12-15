@@ -39,7 +39,13 @@
   },
   "takes": 2,
   "kind": "sfx",
-  "est_credits": 2
+  "est_credits": 2,
+  "take_prompts": {
+   "sfx_item_box_break_01": {
+    "prompt": "Loud small plastic box smashed open, sharp bright crack and glassy shatter with a quick sparkly electronic chime, close-mic, clearly audible, cartoon game sound effect",
+    "prompt_influence": 0.7
+   }
+  }
  },
  {
   "id": "sfx_shield_on",
@@ -1429,14 +1435,15 @@
   "group": "ui",
   "node_type": "sfx",
   "model_id": "eleven_text_to_sound_v3",
-  "prompt": "Option switch toggled, crisp small click with a tiny square-wave blip, very short, retro arcade style, punchy, slightly crunchy",
+  "prompt": "Loud crisp plastic toggle switch flicked, sharp close-mic click followed by a bright short square-wave beep, clearly audible, game menu sound effect",
   "model_parameters": {
    "duration_seconds": 0.5,
-   "prompt_influence": 0.6
+   "prompt_influence": 0.7
   },
   "takes": 1,
   "kind": "ui",
-  "est_credits": 1
+  "est_credits": 1,
+  "rejected_prompt": "Option switch toggled, crisp small click with a tiny square-wave blip, very short, retro arcade style, punchy, slightly crunchy"
  },
  {
   "id": "ui_error",
