@@ -113,9 +113,9 @@ area (mask bit 5) and call the player API below.
 
 | Name | What other code may use |
 |---|---|
-| `GameState` | **Signals:** `ticketsChanged`, `scoreChanged`, `livesChanged`, `checkpointReached`, `levelCompleted`, `levelStarted(zone, act)` (fresh attempts only), `emeraldWon(zone, act)`. **Fields:** `tickets`, `score`, `lives`, `levelTime` (the HUD's act clock: seconds, physics-ticked, rewound to the checkpoint's time by a death or RESTART), `attemptTime` (the honest clock since `startLevel`, never rewound; best times and ranks use it), `cleanRun` (false after a death or a checkpoint restart), `chain` (enemies popped since Sproto last touched the ground), `timerRunning`, `checkpointPosition`, `zoneId`, `act`, `emeralds`, `emeraldJustWon`. **Methods:** `addTickets`, `loseTickets`, `addScore`, `chainScore` (100, 200, 400, 800, then 1000 per enemy of an air chain), `resetChain`, `addLife`, `payBox` / `isBoxPaid` (an item box pays its score and life once per act and run), `setCheckpoint`, `completeLevel`, `hasEmerald`, `emeraldCount`. `startLevel`, `restartFromCheckpoint`, `resetGame` and `loseLife` belong to SceneRouter. |
+| `GameState` | **Signals:** `ticketsChanged`, `scoreChanged`, `livesChanged`, `checkpointReached`, `levelCompleted`, `levelStarted(zone, act)` (fresh attempts only), `emeraldWon(zone, act)`. **Fields:** `tickets`, `score`, `lives`, `levelTime` (the HUD's act clock: seconds, physics-ticked, rewound to the checkpoint's time by a death or RESTART), `attemptTime` (the honest clock since `startLevel`, never rewound; best times and ranks use it), `cleanRun` (false after a death or a checkpoint restart), `chain` (enemies popped since Sproto last touched the ground), `timerRunning`, `checkpointPosition`, `zoneId`, `act`, `emeralds`, `emeraldJustWon`. **Methods:** `addTickets`, `loseTickets`, `addScore`, `chainScore` (100, 200, 400, 800, then 1000 per enemy of an air chain), `resetChain`, `addLife`, `payBox` / `isBoxPaid` (an item box pays its score and life once per act and run; neither restart takes them back), `setCheckpoint` (also notes the score, for RESTART), `completeLevel`, `hasEmerald`, `emeraldCount`. `startLevel`, `restartFromCheckpoint`, `resetGame` and `loseLife` belong to SceneRouter. |
 | `Emeralds` | One per act of every zone (8). `Emeralds.NAME` is the display name: a director-approved exception to the originality guardrails, allowlisted for one line of `src/core/emeralds.ts` only, so always show it through `Emeralds.NAME` and never write the word elsewhere. `icon(small)`, `total()`, `allKeys()`, `key()`, `isEmeraldAct()`. |
-| `SceneRouter` | `goTitle()`, `goZoneSelect()`, `startZone(id, stage)` (from the title it begins a new run: fresh lives and score), `nextStage()`, `respawn()` (takes a life, except in free scenes), `restart()` (from the checkpoint), `restartAct()` (the whole stage as a fresh attempt, lives and score kept; neither restart pays the 100-ticket life again), `retryStage()` / `canRetryStage()` (after a game over: a fresh game at the same stage), `openScene(id)`, `inGameplay()`, `currentZone()`; `zoneId`, `stage` (1-based; the boss is acts + 1), `freeScene`, `currentId`; `stageStarted`, `sceneChanged`. Only the first scene change per frame takes effect. While the next act or arena loads, the one being left stands still. |
+| `SceneRouter` | `goTitle()`, `goZoneSelect()`, `startZone(id, stage)` (from the title it begins a new run: fresh lives and score), `nextStage()`, `respawn()` (takes a life, except in free scenes), `restart()` (from the checkpoint, with the score it was reached with), `restartAct()` (the whole stage as a fresh attempt, lives kept, the score of the act start; neither restart pays the same enemy or the 100-ticket life twice, while a death keeps the score and costs a life), `retryStage()` / `canRetryStage()` (after a game over: a fresh game at the same stage), `openScene(id)`, `inGameplay()`, `currentZone()`; `zoneId`, `stage` (1-based; the boss is acts + 1), `freeScene`, `currentId`; `stageStarted`, `sceneChanged`. Only the first scene change per frame takes effect. While the next act or arena loads, the one being left stands still. |
 | `Scenes` | The scene registry: `register(id, factory)` (factories may be async), `exists`, `ids`. Menu ids: `main` (dev menu), `title`, `zone_select`, `game_over`, `ending`. Stages: `level:<zone>/<act>`, `level:test_zone`, `boss:<id>`, playgrounds `playground:<name>`. |
 | `ZoneRegistry` | `allZones(includeTest)`, `getZone(id)`, `stagePath(id, stage)` (a scene id), `nextZoneId(id)`, `isReleased(id)`. Zone: `id`, `name`, `acts`, `boss`, `accessory`, `music`. |
 | `Tuning` | `physics: PhysicsConstants`; read it every tick. |
@@ -457,7 +457,8 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
 - When browser storage is full the earn is still sent: its key (the attempt's
   run id) stays in memory for this page, so nothing can send that clear under
   another key, and the SDK's outbox keeps the queued write. The tally says so
-  when it is not credited (HPOS-ON-004).
+  when it is not credited (HPOS-ON-004). With IndexedDB blocked or full the SDK
+  keeps that outbox in memory and sends all the same (SDK 0.16.0).
 - An earn, event or board post answered with a closed session
   (`session_closed`, `not_game_session`, `unauthorized`, a 401) sets
   `HubClient.visitEnded` (the chrome shows VISIT ENDED); the earn stays saved
@@ -480,7 +481,8 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
   one refused write can't keep every later launch offline.
 - `npm run e2e:hub` checks the web build against a running hub server (the hub
   repo's `server/docker-compose.yml`): ticket redeem, earn once per attempt,
-  reloads, the Relic, the board, outbox recovery and Exit to Hub.
+  reloads, the Relic, the board, outbox recovery, Exit to Hub and a browser
+  that blocks IndexedDB.
 - A boss arena (stage acts + 1) banks its tickets the first time it is beaten
   on this save. A boss already in the owner's `cleared` list is a replay and
   banks nothing, however it was started.

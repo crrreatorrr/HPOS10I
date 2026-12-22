@@ -616,12 +616,15 @@ describe('PauseMenu', () => {
     expect(tree.paused).toBe(false);
   });
 
-  it('RESTART ACT starts the stage again as a fresh attempt: clock at 0:00, lives and score kept', () => {
+  it('RESTART ACT starts the stage again as a fresh attempt: clock at 0:00, lives kept, the score of the act start', () => {
     const pm = addOverlay(new PauseMenu());
-    SceneRouter.startZone('z1_retro_rush_hills', 2);
+    SceneRouter.startZone('z1_retro_rush_hills', 1);
+    frames(2);
+    GameState.addScore(400);
+    SceneRouter.nextStage();
     frames(2);
     GameState.lives = 2;
-    GameState.addScore(400);
+    GameState.addScore(100);
     GameState.tick(30);
     GameState.restartFromCheckpoint();
     expect(GameState.cleanRun).toBe(false);

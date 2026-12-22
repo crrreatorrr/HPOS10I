@@ -23,9 +23,9 @@
 //   - storm: a briefcase whose paper storm also pushes Sproto sideways;
 //   - crash (three waves, longer marks) and double (longer marks); no case
 //     lands on a ledge.
-// Desperation (hits 7-8): market crash (a four-lane gap) and briefcase storms at once, the
-// phone check shrinks to 0.9 s, and platforms crumble a second after you
-// land on them. For the phone check he lands on the middle platform (all
+// Desperation (hits 7-8): market crash (a four-lane gap, and never both
+// ledges in one wave) and briefcase storms at once, the phone check shrinks
+// to 0.9 s, and platforms crumble a second after you land on them. For the phone check he lands on the middle platform (all
 // platforms come back first).
 // Final hit: slow motion, his tie flies off, Sproto poses.
 // Ticket refill: after hit 4 only (the arena).
@@ -60,6 +60,8 @@ const CRASH_WAVES = 3;
 const CRASH_GAP = 2;
 /** ...and in desperation, where a paper storm (88 px) lands in the gap at the same time. */
 const CRASH_GAP_DESPERATE = 4;
+/** The lanes over the two ledges. In desperation a wave never marks both: the platforms crumble, so one ledge stays a safe spot. */
+const LEDGE_LANES = [0, LANES - 1] as const;
 /** Base frames a crash wave stays marked before it drops (scaled by the interval and the escalation). */
 const CRASH_WAIT = 64;
 const CRASH_WAIT_SPLIT = 90;
@@ -122,6 +124,8 @@ export class TheExecutive extends Boss {
   private crashMarked: number[] = [];
   private crashFalling: number[] = [];
   private gapLane = 3;
+  /** The ledge lane left clear when the gap is off both ledges (desperation). */
+  private spareLane: number = LEDGE_LANES[0];
   private crackFlash = false;
   private slidePath: [Vec2, Vec2] | null = null;
   private sinkZone: Rect2 | null = null;
@@ -248,7 +252,11 @@ export class TheExecutive extends Boss {
   private waveLanes(gap: number): number[] {
     const out: number[] = [];
     for (let i = 0; i < LANES; i++) if (i < gap || i >= gap + this.gapWidth()) out.push(i);
-    return out;
+    if (!this.desperate || !LEDGE_LANES.every((l) => out.includes(l))) return out;
+    // The ledge nearest the gap stays clear; halfway between them, the one that was clear last.
+    const lean = gap * 2 + this.gapWidth() - LANES;
+    if (lean !== 0) this.spareLane = LEDGE_LANES[lean < 0 ? 0 : 1];
+    return out.filter((l) => l !== this.spareLane);
   }
 
   // --- Attacks ------------------------------------------------------------------

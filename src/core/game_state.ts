@@ -49,6 +49,9 @@ class GameStateStore {
   chain = 0;
   checkpointPosition: Vec2 | null = null;
   checkpointTime = 0;
+  /** The score at the act start and at the last checkpoint: RESTART ACT and RESTART go back to these. */
+  private actScore = 0;
+  private checkpointScore = 0;
   /**
    * Emeralds.key of every emerald won on this save. The hub save keeps them
    * (HubClient loads them at boot and saves each one won), so a new run
@@ -117,12 +120,14 @@ class GameStateStore {
   setCheckpoint(position: Vec2): void {
     this.checkpointPosition = position;
     this.checkpointTime = this.levelTime;
+    this.checkpointScore = this.score;
     this.checkpointReached.emit(position);
   }
 
   /** A fresh act start (not a respawn). */
   startLevel(zoneId: string, act: number): void {
-    // RESTART ACT: the 100-ticket life this act already gave does not come back.
+    // RESTART ACT: the 100-ticket life this act already gave does not come back, and the
+    // score is the act start's again (its enemies are back and pay again).
     const sameAct = zoneId !== '' && zoneId === this.zoneId && act === this.act;
     this.zoneId = zoneId;
     this.act = act;
@@ -131,6 +136,9 @@ class GameStateStore {
     this.checkpointTime = 0;
     this.attemptTime = 0;
     this.cleanRun = true;
+    if (sameAct) this.setScore(this.actScore);
+    this.actScore = this.score;
+    this.checkpointScore = this.score;
     this.resetLevelCounters(sameAct);
     this.levelStarted.emit(zoneId, act);
     this.grantGoldenLife();
@@ -140,10 +148,12 @@ class GameStateStore {
    * Respawn after a death, or the pause menu's RESTART: keeps the checkpoint.
    * The HUD clock goes back to the checkpoint's time; the attempt clock keeps
    * counting and the run is no longer clean. RESTART costs no life, so it passes
-   * `keepTicketLife`: the 100-ticket life already given does not come back.
+   * `free`: the 100-ticket life already given does not come back, and the score is
+   * the checkpoint's again, so the same enemy does not pay twice. A death keeps the score.
    */
-  restartFromCheckpoint(keepTicketLife = false): void {
-    this.resetLevelCounters(keepTicketLife);
+  restartFromCheckpoint(free = false): void {
+    if (free) this.setScore(this.checkpointScore);
+    this.resetLevelCounters(free);
     this.levelTime = this.checkpointTime;
     this.cleanRun = false;
   }
@@ -191,6 +201,8 @@ class GameStateStore {
     this.goldenLifeActs.clear();
     this.paidBoxes.clear();
     this.score = 0;
+    this.actScore = 0;
+    this.checkpointScore = 0;
     this.lives = START_LIVES;
     this.zoneId = '';
     this.act = 1;
@@ -221,15 +233,27 @@ class GameStateStore {
     return this.paidBoxes.has(this.boxKey(box));
   }
 
-  /** Marks an item box as paid; false when it already was. Once per act per run, like the golden life. */
-  payBox(box: string): boolean {
+  /**
+   * Marks an item box as paid and adds its score; false when it already was. Once per act per
+   * run, like the golden life, so a restart does not take the score back.
+   */
+  payBox(box: string, score = 0): boolean {
     if (this.isBoxPaid(box)) return false;
+    this.actScore += score;
+    this.checkpointScore += score;
+    if (score > 0) this.addScore(score);
     if (this.zoneId !== '') this.paidBoxes.add(this.boxKey(box));
     return true;
   }
 
   private boxKey(box: string): string {
     return `${this.zoneId}:${this.act}:${box}`;
+  }
+
+  private setScore(score: number): void {
+    if (score === this.score) return;
+    this.score = score;
+    this.scoreChanged.emit(this.score);
   }
 
   private resetLevelCounters(keepTicketLife = false): void {

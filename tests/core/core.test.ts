@@ -382,6 +382,53 @@ describe('lives and score pay once per run', () => {
     expect(GameState.lives).toBe(START_LIVES + 3);
   });
 
+  it("RESTART puts the score back to the checkpoint's, RESTART ACT to the act start's; a death keeps it", () => {
+    GameState.startLevel(Z1, 1);
+    GameState.addScore(500);
+    GameState.startLevel(Z1, 2);
+    const shown: number[] = [];
+    const onScore = (score: number): void => void shown.push(score);
+    GameState.scoreChanged.connect(onScore);
+    GameState.addScore(100);
+    GameState.restartFromCheckpoint(true); // RESTART before any checkpoint
+    expect(GameState.score).toBe(500);
+    GameState.addScore(200);
+    GameState.setCheckpoint(new Vec2(100, 0));
+    for (let i = 0; i < 3; i++) {
+      GameState.addScore(100); // the same enemy, back after each RESTART
+      GameState.restartFromCheckpoint(true);
+      expect(GameState.score).toBe(700);
+    }
+    expect(shown.at(-1), 'the HUD is told').toBe(700);
+    GameState.addScore(100);
+    GameState.restartFromCheckpoint(); // a death (which took a life)
+    expect(GameState.score).toBe(800);
+    GameState.startLevel(Z1, 2); // RESTART ACT
+    expect(GameState.score).toBe(500);
+    expect(shown.at(-1)).toBe(500);
+    GameState.addScore(300);
+    GameState.startLevel(Z1, 3); // the next stage
+    expect(GameState.score).toBe(800);
+    GameState.resetGame();
+    GameState.startLevel(Z1, 1);
+    GameState.restartFromCheckpoint(true);
+    expect(GameState.score, 'nothing of the last run comes back').toBe(0);
+    GameState.scoreChanged.disconnect(onScore);
+  });
+
+  it('what a box paid stays after both restarts, since it pays only once', () => {
+    GameState.startLevel(Z1, 1);
+    GameState.setCheckpoint(new Vec2(100, 0));
+    GameState.addScore(100);
+    expect(GameState.payBox('200,0', 10)).toBe(true);
+    GameState.restartFromCheckpoint(true);
+    expect(GameState.score).toBe(10);
+    expect(GameState.payBox('200,0', 10)).toBe(false);
+    expect(GameState.score).toBe(10);
+    GameState.startLevel(Z1, 1);
+    expect(GameState.score).toBe(10);
+  });
+
   it('a box pays once per act and run; a new run pays again', () => {
     GameState.startLevel(Z1, 1);
     expect(GameState.isBoxPaid('100,0')).toBe(false);

@@ -10,6 +10,8 @@
 // to act as they do without them (docs/LEVELS.md).
 
 import { beforeAll, describe, expect, it } from 'vitest';
+import { Difficulty } from '../../src/core/difficulty';
+import { rankFor } from '../../src/core/rank';
 import { SceneRouter } from '../../src/core/scene_router';
 import { Settings } from '../../src/core/settings';
 import { BoundsRect } from '../../src/levels/common/level_nodes';
@@ -31,11 +33,10 @@ registerNewContent();
 const AT_BOX = 64;
 
 /**
- * Known and held for the owner (AUT-1): with boxes on, Z3 Act 1 clears faster
- * than Z2 Act 2. Its speed shoes carry a runner who just holds right through
- * the level (60 s, half its S rank's 119 s), and moving or removing them, or a
- * par measured with boxes on, is a design choice. The entry must still happen,
- * so it is taken out once fixed.
+ * Known (AUT-1): with boxes on, Z3 Act 1's median (122.9 s) stays under Z2 Act
+ * 2's (136.9 s). Holding right no longer earns its S rank (the test below);
+ * only taking all its speed shoes away would lift the median over Z2 Act 2's
+ * (147.8 s). The entry must still happen, so it is taken out once fixed.
  */
 const KNOWN_ORDER = [/^Z3 Act 1 .* clears no slower than Z2 Act 2 /];
 
@@ -95,11 +96,26 @@ describe('item boxes never block the route', () => {
     expect(misplaced).toEqual([]);
   });
 
-  it('the median clear time with boxes on rises from act to act, but for the known case held for the owner', () => {
+  it('the median clear time with boxes on rises from act to act, but for the known case', () => {
     const problems = orderProblems(results);
     expect(problems.filter((p) => !KNOWN_ORDER.some((k) => k.test(p)))).toEqual([]);
     for (const k of KNOWN_ORDER) expect(problems.some((p) => k.test(p)), `${k} still happens (fixed? take it out)`).toBe(true);
   });
+
+  // AUT-1: the runner that never jumps unless it is stopped, from spots 35 px
+  // apart, so it meets the enemies at other moments. A death ends the run (S
+  // needs a clean one).
+  it('holding right does not earn an S rank on Zone 3 Act 1', async () => {
+    const act = botActs().find((a) => a.zone === 'z3_capital_mansion' && a.stage === 1)!;
+    const par = Difficulty.parFor(act.zone, act.stage)!;
+    const earned: string[] = [];
+    for (let offset = -60; offset <= 353; offset += 35) {
+      const r = await playAct({ data: loadLevelData(act.file), zone: act.zone, stage: act.stage, policy: 'runner', jumpEvery: 0, startOffset: offset, stopOnDeath: true, frames: Math.ceil(par * 60) });
+      const seconds = r.completedFrame / 60;
+      if (r.completed && rankFor(seconds, par, r.deaths.length === 0).rank === 'S') earned.push(`from ${offset} px: ${seconds.toFixed(1)} s`);
+    }
+    expect(earned).toEqual([]);
+  }, 600_000);
 
   it('boxes are placed on every act and broken on the way', () => {
     for (const r of results) for (const run of r.runs) expect(run.boxesPlaced, r.act.label).toBeGreaterThan(0);

@@ -1,6 +1,7 @@
 // Every act gets item boxes (a few per act), placed by the rules in content.ts.
 import { describe, expect, it } from 'vitest';
 import { buildLevel, type LevelData } from '../../src/levels/common/level_loader';
+import { SceneRouter } from '../../src/core/scene_router';
 import { LevelHooks, LevelRoot } from '../../src/levels/common/level_root';
 import { boxContentsFor, placeItemBoxes, registerNewContent } from '../../src/levels/content';
 import { ItemBox } from '../../src/levels/objects/item_box';
@@ -56,6 +57,33 @@ describe('item box contents by zone', () => {
       expect(count(zone, 'invincibility'), zone).toBe(1);
     }
   });
+});
+
+describe('Zone 3 Act 1 (AUT-1)', () => {
+  async function contentsOf(stage: number): Promise<string[]> {
+    const saved = LevelHooks.afterReady.slice();
+    LevelHooks.afterReady.length = 0;
+    const load = Object.entries(ACTS).find(([p]) => p.endsWith(`z3_capital_mansion/act${stage}.json`))![1];
+    const root = (await buildLevel(await load())) as LevelRoot;
+    root.useSceneRouter = false;
+    tree.changeSceneNow(() => root);
+    LevelHooks.afterReady.push(...saved);
+    tree.physicsStep();
+    SceneRouter.zoneId = 'z3_capital_mansion';
+    SceneRouter.stage = stage;
+    try {
+      placeItemBoxes(root);
+    } finally {
+      SceneRouter.zoneId = '';
+      SceneRouter.stage = 1;
+    }
+    return root.findChildren<ItemBox>((n) => n instanceof ItemBox).map((b) => b.content);
+  }
+
+  it('its opening boxes hold no speed shoes and no invincibility; the later ones and Act 2 are as before', async () => {
+    expect(await contentsOf(1)).toEqual(['shield', 'shield', 'life', 'shield', 'speed_shoes', 'shield', 'invincibility', 'speed_shoes', 'life', 'shield', 'speed_shoes']);
+    expect((await contentsOf(2)).slice(0, 5)).toEqual(['shield', 'speed_shoes', 'shield', 'invincibility', 'speed_shoes']);
+  }, 60_000);
 });
 
 describe('item box placement in a minified build', () => {

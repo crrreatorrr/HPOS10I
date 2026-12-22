@@ -67,6 +67,8 @@ export interface BotOptions {
   timeline?: unknown;
   /** Stop at the first death (timeline replays). */
   stopOnDeath?: boolean;
+  /** Start this many px to the right of PlayerStart (the first life only): enemies are met at another moment. */
+  startOffset?: number;
   /** Called every tick after the step (tests watching features). */
   onTick?: (frame: number, root: LevelRoot, player: Player) => void;
 }
@@ -286,7 +288,10 @@ class Bot {
     const player = root.player;
     this.player = player;
     if (!player) return;
-    if (this.maxX === -Infinity) this.startPos = player.globalPosition;
+    if (this.maxX === -Infinity) {
+      if (this.opts.startOffset) player.position = player.position.add(new Vec2(this.opts.startOffset, 0));
+      this.startPos = player.globalPosition;
+    }
     this.lifeBestX = player.globalPosition.x;
     this.sinceProgress = 0;
     this.xHistory = [];

@@ -532,14 +532,47 @@ describe('the Executive over the split roof', () => {
     const { w, boss } = await splitFight(6);
     expect(boss.desperate).toBe(true);
     const laneW = (w.arena.info.right - w.arena.info.left) / 8;
-    let marked = -1;
-    for (let i = 0; i < 60 * 40 && marked < 0; i++) {
+    let lanes: Rect2[] = [];
+    for (let i = 0; i < 60 * 40 && lanes.length === 0; i++) {
       if (GameState.tickets < 20) GameState.addTickets(20);
       if (w.player.globalPosition.y > w.arena.info.floorY + 4 || w.player.state === 'hurt') w.player.respawnAt(floorPoint(w, safeX(w)));
       step(1);
-      if (boss.currentTelegraph()?.plan.id === 'crash') marked = boss.dangerZones().filter((z) => Math.abs(z.w - laneW) < 1).length;
+      if (boss.currentTelegraph()?.plan.id === 'crash') lanes = boss.dangerZones().filter((z) => Math.abs(z.w - laneW) < 1);
     }
-    expect(marked).toBe(8 - 4);
+    const marked = lanes.map((z) => Math.round((z.x - w.arena.info.left) / laneW));
+    expect(marked.length).toBeGreaterThan(0);
+    // The other four lanes are marked, but for the one ledge that stays clear when the gap is off both.
+    const clear = [0, 1, 2, 3, 4, 5, 6, 7].filter((l) => !marked.includes(l));
+    expect([0, 1, 2, 3, 4].some((g) => [g, g + 1, g + 2, g + 3].every((l) => clear.includes(l))), `clear lanes ${clear}`).toBe(true);
+    expect(marked.length).toBeGreaterThanOrEqual(3);
+  }, 60_000);
+
+  it('in desperation no crash wave marks or hits both ledges', async () => {
+    const { w, boss } = await splitFight(6);
+    expect(boss.desperate).toBe(true);
+    const { left, right } = w.arena.info;
+    const laneW = (right - left) / 8;
+    const waves = new Set<string>();
+    let crashes = 0;
+    let wave: number[] = [];
+    boss.attackStarted.connect((id) => {
+      if (id === 'crash') crashes += 1;
+    });
+    // From the middle of the roof the gap opens off both ledges.
+    for (let i = 0; i < 60 * 120 && crashes < 6; i++) {
+      if (GameState.tickets < 20) GameState.addTickets(20);
+      w.player.respawnAt(floorPoint(w, (left + right) / 2));
+      const before = new Set(boss.liveHazards());
+      step(1);
+      const fresh = boss.liveHazards().filter((h) => h.name === 'ChartArrow' && !before.has(h));
+      if (fresh.length > 0) {
+        wave = fresh.map((h) => Math.floor((h.position.x - left) / laneW)).sort();
+        waves.add(wave.join(','));
+        expect(wave.includes(0) && wave.includes(7), `wave ${wave} drops on both ledges`).toBe(false);
+      }
+    }
+    expect(crashes).toBe(6);
+    expect(waves.size, 'the gap moves').toBeGreaterThan(1);
   }, 60_000);
 
   it('in desperation the middle platform holds through the phone check, even with Sproto already on it', async () => {

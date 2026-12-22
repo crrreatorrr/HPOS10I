@@ -98,7 +98,9 @@ the screen. A slower walk is stopped by it.
 - Never tickets. Off in Ranked, and the player can turn them off.
 - Placed by rule (`src/levels/content.ts`): about one every five screens on
   level ground, never within a bounce (384 px) of a pit. Zone 4 gets no
-  speed shoes: its speed-shoes spots stay empty.
+  speed shoes: its speed-shoes spots stay empty. So do the speed-shoes and
+  invincibility spots in the opening of Zone 3 Act 1 (the first seven), where
+  they carried a player who only held right to an S rank.
 
 ## Golden tickets (collectible)
 

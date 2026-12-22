@@ -190,8 +190,7 @@ export class ItemBox extends StaticBody2D implements Configurable {
     this.collisionLayer = 0;
     this.clearShapes();
     this.detector.monitoring = false;
-    const pays = GameState.payBox(this.payKey());
-    if (pays) GameState.addScore(SCORE);
+    const pays = GameState.payBox(this.payKey(), SCORE);
     Audio.play('sfx_item_box_break', soundAt(this.globalPosition));
     const rect = this.boxRect();
     LevelFx.debris(this.parent, rect, FRAME, OUTLINE, 6);
