@@ -69,6 +69,7 @@ export async function migrateGodotSave(): Promise<number> {
     const db = await openDb();
     if (!db) return 0;
     let copied = 0;
+    let refused = false;
     try {
       for (const [path, key] of FILES) {
         if (Storage.store.getItem(key)) continue;
@@ -77,8 +78,8 @@ export async function migrateGodotSave(): Promise<number> {
         try {
           const parsed: unknown = JSON.parse(text);
           if (parsed && typeof parsed === 'object') {
-            Storage.writeJson(key, parsed);
-            copied++;
+            if (Storage.writeJson(key, parsed)) copied++;
+            else refused = true;
           }
         } catch {
           /* not JSON: skip */
@@ -87,7 +88,8 @@ export async function migrateGodotSave(): Promise<number> {
     } finally {
       db.close();
     }
-    return copied;
+    // Browser storage full: not imported yet, so the next boot tries again.
+    return refused ? -1 : copied;
   })();
   const timeout = new Promise<number>((resolve) => setTimeout(() => resolve(-1), TIMEOUT_MS));
   const result = await Promise.race([work, timeout]);

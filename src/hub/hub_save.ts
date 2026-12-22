@@ -21,6 +21,12 @@
 // (pruneKeys): the newest RELIC_KEYS_KEPT event keys and ACKED_EARNS_KEPT
 // acked earns stay, and a pending earn is never dropped.
 //
+// score_by_run holds the act-time posts the same way (one record per run id, acked once the hub
+// answered), so a post that failed is sent on the account's next visit. The post itself has no
+// idempotency key: the board keeps each player's best time, so a post sent twice is still one
+// row. A record is sent only in a session of the kind it was played in (Ranked or not), because
+// the hub files a time under the session that posts it.
+//
 // Cloud save problems (SDK 0.13.0) are kept as cloudIssue() so the game can show them: a
 // write refused because another device saved first (`save_conflict`: this copy stays
 // unsynced and merges on the next push or visit, it is never written over the newer save),
@@ -29,7 +35,7 @@
 
 import type { ProgressCloud, ProgressOwner, ProgressStore, ProgressSync } from '@hub-sdk';
 import { Emeralds } from '../core/emeralds';
-import type { Rank } from '../core/rank';
+import { isRank, type Rank } from '../core/rank';
 import { mintUuidV7 } from '../core/uuid_v7';
 import { createHposProgress, normalizeProgress, type Progress } from './progress';
 import { SAVE_KEYS, Storage, type KeyValue } from './storage';
@@ -42,6 +48,20 @@ type Json = Record<string, unknown>;
 export const RELIC_KEYS_KEPT = 24;
 /** Acked earn records kept for the cross-tab merge; pending (unacked) earns are always kept. */
 export const ACKED_EARNS_KEPT = 24;
+
+/** Act-time posts kept, acked ones and waiting ones each (of the waiting ones, the fastest). */
+export const SCORES_KEPT = 24;
+
+/** An act time to post, and whose it is. */
+export interface ScoreRecord {
+  time: number;
+  zone: string;
+  act: number;
+  /** Hub account that played it. */
+  owner: string;
+  /** Played in a Ranked session: posted only in one, and an unranked time never is. */
+  ranked: boolean;
+}
 
 /** A cloud save problem the player should see (null: none, or not an account's progress). */
 export type CloudIssue = 'offline' | 'conflict' | 'ended' | 'failed';
@@ -93,7 +113,7 @@ function isObj(v: unknown): v is Json {
 /** Storage.store, read at each call, so the store follows Storage.use (tests). */
 const liveStorage: KeyValue = {
   getItem: (k) => Storage.store.getItem(k),
-  setItem: (k, v) => Storage.store.setItem(k, v),
+  setItem: (k, v) => Storage.setItem(k, v),
   removeItem: (k) => Storage.store.removeItem(k),
 };
 
@@ -227,6 +247,14 @@ export class HubSave {
   }
 
   /**
+   * True when what is earned now is not kept in this browser: its storage is full or blocked.
+   * Not asked of a visit still starting, whose progress waits in memory anyway.
+   */
+  savingOff(): boolean {
+    return this.store.owner().kind !== 'pending' && !(Storage.saving && this.persistent());
+  }
+
+  /**
    * The account's cloud save problem, for the player to see: null when there is none (or the
    * progress is not an account's). Cleared when a sync lands or the owner changes.
    */
@@ -329,7 +357,7 @@ export class HubSave {
       source,
       cleared: new Set(p.cleared),
       bestTimes: new Map(Object.entries(p.best_times)),
-      bestRanks: new Map(Object.entries(p.best_ranks)),
+      bestRanks: new Map(Object.entries(p.best_ranks).filter(([, r]) => isRank(r))),
       emeralds: new Set(p.emeralds.filter((k) => known.has(k))),
     };
     return this.view;
@@ -460,6 +488,54 @@ export class HubSave {
     return out;
   }
 
+  /** Saves an act time to post for this run. False when it was already answered (nothing to send). */
+  commitScore(runId: string, rec: ScoreRecord): boolean {
+    const scores = this.scoreMap();
+    const known = scores[runId];
+    if (isObj(known)) return known.acked !== true;
+    scores[runId] = { ...rec, acked: false };
+    this.keys.score_by_run = scores;
+    this.writeKeys();
+    return true;
+  }
+
+  /**
+   * The hub answered this run's post. `kept`: its time is on the board, which keeps one best time
+   * per player, so slower ones still waiting for the same account and kind of session are done too.
+   */
+  ackScore(runId: string, kept: boolean): void {
+    const scores = this.scoreMap();
+    const rec = scores[runId];
+    if (!isObj(rec)) return;
+    scores[runId] = { ...rec, acked: true };
+    if (kept) {
+      for (const [id, other] of Object.entries(scores)) {
+        if (!isObj(other) || other.acked === true || other.owner !== rec.owner || other.ranked !== rec.ranked) continue;
+        if (Number(other.time) >= Number(rec.time)) scores[id] = { ...other, acked: true };
+      }
+    }
+    this.keys.score_by_run = scores;
+    this.writeKeys();
+  }
+
+  /** The fastest act time still to be posted for `owner` in this kind of session, or null. */
+  pendingScore(owner: string, ranked: boolean): (ScoreRecord & { runId: string }) | null {
+    let best: (ScoreRecord & { runId: string }) | null = null;
+    for (const [runId, rec] of Object.entries(this.scoreMap())) {
+      if (!isObj(rec) || rec.acked === true || rec.owner !== owner || rec.ranked !== ranked) continue;
+      const time = Number(rec.time);
+      const act = Number(rec.act);
+      if (!(time > 0) || !Number.isFinite(time) || typeof rec.zone !== 'string' || !Number.isInteger(act)) continue;
+      if (!best || time < best.time) best = { runId, time, zone: rec.zone, act, owner, ranked };
+    }
+    return best;
+  }
+
+  /** The act-time posts, with what another tab saved (an ack there sticks here). */
+  private scoreMap(): Json {
+    return mergeEarnMap(Storage.readJson(SAVE_KEYS.writeKeys).score_by_run, this.keys.score_by_run);
+  }
+
   /** Raw key file (tests, migration). */
   rawKeys(): Json {
     return this.keys;
@@ -502,7 +578,7 @@ export class HubSave {
 export function mergeKeys(disk: Json, local: Json): Json {
   const merged: Json = structuredClone(disk);
   for (const [key, value] of Object.entries(local)) {
-    if (key === 'earn_by_run') merged[key] = mergeEarnMap(disk[key], value);
+    if (key === 'earn_by_run' || key === 'score_by_run') merged[key] = mergeEarnMap(disk[key], value);
     else if (key === 'relic' || key === 'earn' || key === 'event') merged[key] = mergeIdMap(disk[key], value);
     else if (key === 'exchange_pending') merged[key] = disk[key] ?? value;
     else merged[key] = value;
@@ -537,6 +613,18 @@ export function pruneKeys(keys: Json): Json {
       for (const [id, rec] of Object.entries(earns)) if (!drop.has(id)) kept[id] = rec;
       keys.earn_by_run = kept;
     }
+  }
+  const scores = keys.score_by_run;
+  if (isObj(scores)) {
+    const ids = Object.keys(scores);
+    const done = ids.filter((id) => !isObj(scores[id]) || (scores[id] as Json).acked === true);
+    const waiting = ids.filter((id) => !done.includes(id));
+    const timeOf = (id: string) => Number((scores[id] as Json).time);
+    const drop = new Set([
+      ...done.slice(0, Math.max(0, done.length - SCORES_KEPT)),
+      ...waiting.sort((a, b) => timeOf(a) - timeOf(b)).slice(SCORES_KEPT),
+    ]);
+    if (drop.size > 0) keys.score_by_run = Object.fromEntries(Object.entries(scores).filter(([id]) => !drop.has(id)));
   }
   return keys;
 }

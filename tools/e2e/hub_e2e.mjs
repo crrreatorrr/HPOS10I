@@ -177,18 +177,27 @@ const hub = await page.evaluate(() => ({ reach: window.hpos.hub.reach, inSession
 check(hub.reach === 'ready' && hub.inSession, `ticket redeemed: reach ${hub.reach}, session ${hub.inSession}, ranked ${hub.ranked}`);
 check(!(await page.evaluate(() => location.hash.includes('t='))), 'the ticket is stripped from the URL');
 
+// A forced clear takes no time, but the hub refuses an act time under 23 s (implausible_score)
+// and the game keeps no best time under 1 s: the attempt clock is set to a time a player can run.
+const CLEAR_SECONDS = 61;
 async function clearAct(tickets) {
-  await page.evaluate((n) => {
-    const h = window.hpos;
-    h.state.addTickets(n);
-    h.tree.getFirstNodeInGroup('level_root').completeLevel();
-  }, tickets);
+  await page.evaluate(
+    ([n, seconds]) => {
+      const h = window.hpos;
+      h.state.addTickets(n);
+      h.state.attemptTime = seconds;
+      h.tree.getFirstNodeInGroup('level_root').completeLevel();
+    },
+    [tickets, CLEAR_SECONDS],
+  );
 }
 await clearAct(23); // over the 20-per-act maximum: the game banks 20
 check(await until(() => balance() === 20), `server balance after a 23-ticket clear: ${balance()} (want 20, the per-act maximum)`);
 check(await until(() => page.evaluate(() => window.hpos.hub.balanceKnown && window.hpos.hub.ticketBalance === 20)), 'the game shows the server balance');
 check(await until(() => relic() === 1), `HPOS10I Core granted for the Zone 1 Act 1 clear (claims: ${relic()})`);
-check(await until(() => score() !== ''), `act time posted to the board: ${score() || 'none'}`);
+check(await until(() => score() === String(CLEAR_SECONDS)), `act time posted to the board: ${score() || 'none'} (want ${CLEAR_SECONDS})`);
+const saved = await page.evaluate(() => ({ cleared: window.hpos.hub.isCleared('z1_retro_rush_hills', 1), best: window.hpos.hub.bestTime('z1_retro_rush_hills', 1) }));
+check(saved.cleared && saved.best === CLEAR_SECONDS, `the clear and its time are saved: ${JSON.stringify(saved)}`);
 
 // 5. A retry of the same attempt and a reload never pay twice.
 await page.evaluate(() => window.hpos.state.completeLevel());
