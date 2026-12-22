@@ -49,12 +49,17 @@ type Json = Record<string, unknown>;
  * kept (a newer build may have written them) but never shown.
  */
 const STAGE_ID = /^[a-z0-9_]{1,48}:[1-9][0-9]?$/;
+/**
+ * Shortest time kept, in seconds: no act can be cleared this fast. Older builds could save a
+ * 0:00.00 (RESTART ACT at the goal), which no real run could beat; the clear and its emerald stay.
+ */
+const MIN_TIME_SEC = 1;
 /** Longest time kept, in seconds (a day). Anything longer is junk. */
 const MAX_TIME_SEC = 86_400;
 
 const isObj = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
 const isStageId = (v: unknown): v is string => typeof v === 'string' && STAGE_ID.test(v);
-const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_TIME_SEC;
+const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= MIN_TIME_SEC && v <= MAX_TIME_SEC;
 
 function sortedKeys<V>(map: Map<string, V>): Record<string, V> {
   return Object.fromEntries([...map.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));

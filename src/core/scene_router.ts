@@ -6,6 +6,7 @@
 // frame can't both fire.
 
 import { crashGuard } from '../runtime/crash_guard';
+import { ProcessMode } from '../runtime/node';
 import { Signal } from '../runtime/signal';
 import { tree } from '../runtime/tree';
 import { Audio } from './audio';
@@ -239,7 +240,11 @@ class SceneRouterImpl {
     return true;
   }
 
-  /** Switches scenes. Async factories (levels) load first; the old scene keeps running meanwhile. */
+  /**
+   * Switches scenes. Async factories (levels) load first: a menu keeps running meanwhile, an act or
+   * arena stands still (GameState already belongs to the next attempt, so a goal, a death or a
+   * checkpoint in the old one must not count).
+   */
   changeTo(id: string): void {
     if (MENU_SCENES.includes(id)) GameState.timerRunning = false;
     tree.paused = false;
@@ -260,9 +265,10 @@ class SceneRouterImpl {
       });
     };
     if (made instanceof Promise) {
-      // A level still loading (its chunk, then its art): the scene on screen keeps ticking,
-      // and none of that is act time. LevelRoot.ready() starts the clock when the level is in.
+      // A level still loading (its chunk, then its art): none of that is act time.
+      // LevelRoot.ready() starts the clock when the level is in.
       GameState.timerRunning = false;
+      if (this.inGameplay() && tree.currentScene) tree.currentScene.processMode = ProcessMode.DISABLED;
       made.then(apply, (err: unknown) => {
         if (token !== this.loadToken) return;
         console.error(`[SceneRouter] could not load "${id}"`, err);
