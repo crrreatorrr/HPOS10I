@@ -49,6 +49,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Reports only: a new advisory in a dev tool must not stop a deploy by itself.
+      - name: Audit dependencies (high and critical)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
       - name: Typecheck
         run: npm run typecheck
 
