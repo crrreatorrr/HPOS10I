@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { GameState } from '../../src/core/game_state';
+import { GameState, START_LIVES } from '../../src/core/game_state';
 import { SceneRouter } from '../../src/core/scene_router';
 import { Settings } from '../../src/core/settings';
 import { buildLevel, type LevelData } from '../../src/levels/common/level_loader';
@@ -43,6 +43,29 @@ describe('item boxes', () => {
     release('move_right');
     expect(b.isBroken()).toBe(false);
     expect(p.globalPosition.x).toBeLessThan(200 - 14);
+  });
+
+  it('after a restart, a life box opened in this run is gone and other boxes give their power-up but no score', () => {
+    GameState.resetGame();
+    GameState.startLevel('z1_retro_rush_hills', 1);
+    const p = spawnPlayer(newWorld(), new Vec2(0, 0));
+    const first = box(new Vec2(300, 0), 'life');
+    first.b.burst(p);
+    const shield = box(new Vec2(400, 0), 'shield');
+    shield.b.burst(null);
+    expect(GameState.lives).toBe(START_LIVES + 1);
+    expect(GameState.score).toBe(20);
+    GameState.restartFromCheckpoint(true);
+    const again = box(new Vec2(300, 0), 'life');
+    step(1);
+    expect(again.b.isInsideTree()).toBe(false);
+    const q = spawnPlayer(newWorld(), new Vec2(0, 0));
+    const shieldAgain = box(new Vec2(400, 0), 'shield');
+    shieldAgain.b.burst(q);
+    expect(q.moves.shield).toBe(true);
+    expect(GameState.score).toBe(20);
+    expect(GameState.lives).toBe(START_LIVES + 1);
+    GameState.resetGame();
   });
 
   it('a roll breaks it without losing speed and gives a shield (no tickets)', () => {

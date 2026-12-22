@@ -51,7 +51,10 @@ class SceneRouterImpl {
 
   /** Starts a zone at a stage (1 = act 1). Resets tickets and the checkpoint. */
   startZone(zoneId: string, stage = 1): void {
-    if (this.claim('startZone')) this.doStartZone(zoneId, stage);
+    if (!this.claim('startZone')) return;
+    // From the title a run always begins: lives and score of the last one do not carry over.
+    if (this.currentId === TITLE_SCENE || this.currentId === ZONE_SELECT_SCENE) GameState.resetGame();
+    this.doStartZone(zoneId, stage);
   }
 
   /** Act 1 -> act 2 -> boss -> next zone (or the ending). */
@@ -102,7 +105,7 @@ class SceneRouterImpl {
   /** The pause menu's Restart: from the checkpoint, no life lost. */
   restart(): void {
     if (!this.claim('restart')) return;
-    GameState.restartFromCheckpoint();
+    GameState.restartFromCheckpoint(true);
     if (this.freeScene !== '') this.changeTo(this.freeScene);
     else this.loadStage();
   }

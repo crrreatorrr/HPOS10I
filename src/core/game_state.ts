@@ -59,6 +59,8 @@ class GameStateStore {
 
   private nextTicketLife = TICKETS_PER_LIFE;
   private goldenLifeActs = new Set<string>();
+  /** Item boxes that paid their score (and life) in this run: `zone:act:box`. */
+  private paidBoxes = new Set<string>();
 
   /** Called by the game once per physics tick. */
   tick(delta: number): void {
@@ -120,6 +122,8 @@ class GameStateStore {
 
   /** A fresh act start (not a respawn). */
   startLevel(zoneId: string, act: number): void {
+    // RESTART ACT: the 100-ticket life this act already gave does not come back.
+    const sameAct = zoneId !== '' && zoneId === this.zoneId && act === this.act;
     this.zoneId = zoneId;
     this.act = act;
     this.emeraldJustWon = false;
@@ -127,7 +131,7 @@ class GameStateStore {
     this.checkpointTime = 0;
     this.attemptTime = 0;
     this.cleanRun = true;
-    this.resetLevelCounters();
+    this.resetLevelCounters(sameAct);
     this.levelStarted.emit(zoneId, act);
     this.grantGoldenLife();
   }
@@ -135,10 +139,11 @@ class GameStateStore {
   /**
    * Respawn after a death, or the pause menu's RESTART: keeps the checkpoint.
    * The HUD clock goes back to the checkpoint's time; the attempt clock keeps
-   * counting and the run is no longer clean.
+   * counting and the run is no longer clean. RESTART costs no life, so it passes
+   * `keepTicketLife`: the 100-ticket life already given does not come back.
    */
-  restartFromCheckpoint(): void {
-    this.resetLevelCounters();
+  restartFromCheckpoint(keepTicketLife = false): void {
+    this.resetLevelCounters(keepTicketLife);
     this.levelTime = this.checkpointTime;
     this.cleanRun = false;
   }
@@ -184,6 +189,7 @@ class GameStateStore {
 
   resetGame(): void {
     this.goldenLifeActs.clear();
+    this.paidBoxes.clear();
     this.score = 0;
     this.lives = START_LIVES;
     this.zoneId = '';
@@ -210,9 +216,25 @@ class GameStateStore {
     this.addLife();
   }
 
-  private resetLevelCounters(): void {
+  /** True when this item box already paid in this run. Sandboxes (no zone) always pay. */
+  isBoxPaid(box: string): boolean {
+    return this.paidBoxes.has(this.boxKey(box));
+  }
+
+  /** Marks an item box as paid; false when it already was. Once per act per run, like the golden life. */
+  payBox(box: string): boolean {
+    if (this.isBoxPaid(box)) return false;
+    if (this.zoneId !== '') this.paidBoxes.add(this.boxKey(box));
+    return true;
+  }
+
+  private boxKey(box: string): string {
+    return `${this.zoneId}:${this.act}:${box}`;
+  }
+
+  private resetLevelCounters(keepTicketLife = false): void {
     this.tickets = 0;
-    this.nextTicketLife = TICKETS_PER_LIFE;
+    if (!keepTicketLife) this.nextTicketLife = TICKETS_PER_LIFE;
     this.chain = 0;
     this.levelTime = 0;
     this.timerRunning = true;
