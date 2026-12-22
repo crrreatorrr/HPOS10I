@@ -254,6 +254,30 @@ check(balance() === 27, `and pays nothing for it: ${balance()}`);
 await page.evaluate(() => window.hpos.hub.exitToHub());
 check(await until(() => page.url().includes('/hub/#from=hpos10i')), `Exit to Hub: ${page.url()}`);
 
+// 9. A browser that blocks IndexedDB still pays a clear, once (HUB-2, SDK 0.16.0).
+const blocked = await (await browser.newContext()).newPage();
+blocked.on('pageerror', (e) => errors.push(String(e)));
+await blocked.addInitScript(() => {
+  Object.defineProperty(window, 'indexedDB', {
+    get() {
+      throw new DOMException('blocked', 'SecurityError');
+    },
+  });
+});
+await blocked.goto(`${base}/?zone=z2_wizard_academy&stage=1&mute#t=${await portalTicket()}`);
+await blocked.waitForFunction(() => window.hpos && window.hpos.hub.reach !== 'pending' && window.hpos.router.inGameplay(), null, { timeout: 20000 });
+await blocked.evaluate((seconds) => {
+  const h = window.hpos;
+  h.state.addTickets(5);
+  h.state.attemptTime = seconds;
+  h.tree.getFirstNodeInGroup('level_root').completeLevel();
+}, CLEAR_SECONDS);
+check(await until(() => balance() === 32), `with IndexedDB blocked a clear pays: ${balance()} (want 32)`);
+await blocked.reload();
+await blocked.waitForFunction(() => window.hpos && window.hpos.hub.reach !== 'pending', null, { timeout: 20000 });
+await new Promise((r) => setTimeout(r, 2000));
+check(balance() === 32, `and a reload does not pay it again: ${balance()}`);
+
 if (failures || process.env.E2E_VERBOSE) console.log(logs.filter((l) => !l.includes('Canvas2D')).join('\n'));
 check(errors.length === 0, `no page errors${errors.length ? `: ${errors.slice(0, 3).join(' | ')}` : ''}`);
 await browser.close();

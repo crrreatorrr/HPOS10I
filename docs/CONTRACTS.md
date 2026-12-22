@@ -457,7 +457,8 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
 - When browser storage is full the earn is still sent: its key (the attempt's
   run id) stays in memory for this page, so nothing can send that clear under
   another key, and the SDK's outbox keeps the queued write. The tally says so
-  when it is not credited (HPOS-ON-004).
+  when it is not credited (HPOS-ON-004). With IndexedDB blocked or full the SDK
+  keeps that outbox in memory and sends all the same (SDK 0.16.0).
 - An earn, event or board post answered with a closed session
   (`session_closed`, `not_game_session`, `unauthorized`, a 401) sets
   `HubClient.visitEnded` (the chrome shows VISIT ENDED); the earn stays saved
@@ -480,7 +481,8 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
   one refused write can't keep every later launch offline.
 - `npm run e2e:hub` checks the web build against a running hub server (the hub
   repo's `server/docker-compose.yml`): ticket redeem, earn once per attempt,
-  reloads, the Relic, the board, outbox recovery and Exit to Hub.
+  reloads, the Relic, the board, outbox recovery, Exit to Hub and a browser
+  that blocks IndexedDB.
 - A boss arena (stage acts + 1) banks its tickets the first time it is beaten
   on this save. A boss already in the owner's `cleared` list is a replay and
   banks nothing, however it was started.

@@ -3,7 +3,7 @@
 // (HUB-3), a damaged saved session (HUB-10), and the exit question after a clear (HUB-6).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HubSdk } from '@hub-sdk';
+import { createHubSdk, memoryKeyValue, type HubSdk } from '@hub-sdk';
 import { GameState } from '../../src/core/game_state';
 import { SceneRouter } from '../../src/core/scene_router';
 import { GAME_ID, HubClient } from '../../src/hub/hub_client';
@@ -131,6 +131,36 @@ describe('browser storage is full (HUB-1)', () => {
 });
 
 describe('the browser refuses its database (HUB-2)', () => {
+  const refusals: [string, () => unknown][] = [
+    ['throws on the bare global', () => { throw new DOMException('denied', 'SecurityError'); }],
+    ['refuses to open', () => ({ open: () => { throw new DOMException('denied', 'SecurityError'); } })],
+  ];
+  it.each(refusals)('%s: the vendored SDK still sends the earn, once, under its own key', async (_name, get) => {
+    const had = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, get });
+    const session = memoryKeyValue();
+    session.setItem('hub:hpos10i:session', JSON.stringify({ token: 't', sid: 's', game: 'hpos10i', playerId: 'p', ranked: false, relics: [], exp: Date.now() + 3_600_000 }));
+    const earns: { key?: string; amount: number }[] = [];
+    const client = {
+      rpc: async (id: string, body: { key?: string; amount: number }) => {
+        if (id === 'tickets.earn') earns.push(body);
+        return { ok: true, balance: 4 };
+      },
+    };
+    try {
+      const sdk = createHubSdk({ client: client as never, session, local: memoryKeyValue(), readHash: () => '', writeHash: () => undefined, assign: () => undefined });
+      await sdk.init('hpos10i');
+      await sdk.earnTickets(4, 'level_end', '01900000-0000-7000-8000-000000000001');
+      expect(earns).toHaveLength(1);
+      expect(earns[0]).toMatchObject({ amount: 4 });
+    } finally {
+      warn.mockRestore();
+      if (had) Object.defineProperty(globalThis, 'indexedDB', had);
+      else delete (globalThis as { indexedDB?: unknown }).indexedDB;
+    }
+  });
+
   for (const [name, err] of [
     ['blocked', new DOMException('denied', 'SecurityError')],
     ['full', new DOMException('quota', 'QuotaExceededError')],

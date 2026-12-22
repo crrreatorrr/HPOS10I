@@ -156,7 +156,8 @@ export function sessionEnded(payload: Payload): boolean {
 
 /**
  * The browser's database (IndexedDB, the SDK's outbox) failed, not the hub: private browsing,
- * blocked site data or a full disk. The SDK sends nothing it could not store first.
+ * blocked site data or a full disk. Since SDK 0.16.0 an earn is then kept in memory and sent all
+ * the same, so this should not reach the game any more; it stays as a guard for the tally's text.
  */
 function outboxFailed(err: unknown): boolean {
   const e = err as { name?: unknown; message?: unknown } | null;
