@@ -102,7 +102,7 @@ class SceneRouterImpl {
     else this.loadStage();
   }
 
-  /** The pause menu's Restart: from the checkpoint, no life lost. */
+  /** The pause menu's Restart: from the checkpoint and with its score, no life lost. */
   restart(): void {
     if (!this.claim('restart')) return;
     GameState.restartFromCheckpoint(true);
@@ -133,7 +133,7 @@ class SceneRouterImpl {
     this.doStartZone(zoneId, stage);
   }
 
-  /** The pause menu's Restart Act: the whole stage from 0:00, lives and score kept. */
+  /** The pause menu's Restart Act: the whole stage from 0:00, lives kept, the score of the act start. */
   restartAct(): void {
     if (this.freeScene !== '' || this.zoneId === '') {
       this.restart();
