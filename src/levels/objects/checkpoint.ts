@@ -4,20 +4,27 @@
 // by a live player calls GameState.setCheckpoint(globalPosition) once, plays
 // `checkpoint` and lights the lamp. A checkpoint to the left of the current
 // respawn point never moves it back. A tall trigger catches runs at 16
-// px/frame and jumps over the post. Layer 7 (objects), mask 5 (player).
+// px/frame, jumps over the post and an upper route passing above it, but not
+// one on the far side of solid ground (an earlier leg of a folded act). Layer
+// 7 (objects), mask 5 (player).
 
 import { drawPropSprite, PropSprite } from './prop_sprite';
 import { Audio } from '../../core/audio';
 import { GameState } from '../../core/game_state';
+import { Layers } from '../../core/layers';
 import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
 import { rectShape } from '../../runtime/physics';
+import { tree } from '../../runtime/tree';
 import { Rect2, Vec2 } from '../../runtime/vec2';
 import { PlayerArea } from '../common/player_area';
 
 const FEET = 19.0;
 const POST_HEIGHT = 40.0;
-const TRIGGER = new Vec2(32.0, 160.0);
+const TRIGGER = new Vec2(32.0, 320.0);
+/** Above this height over the floor, only a player with no solid ground between him and the post lights it. */
+const NEAR = 160.0;
+const GROUND_MASK = Layers.TERRAIN_SOLID | Layers.TERRAIN_PATH_A | Layers.TERRAIN_PATH_B;
 
 const OUTLINE = new Color(0.12, 0.1, 0.18);
 const POST = new Color(0.3, 0.36, 0.62);
@@ -63,11 +70,18 @@ export class Checkpoint extends PlayerArea {
       return;
     }
     for (const player of this.playersInside()) {
-      if (player.state !== 'dead') {
+      if (player.state !== 'dead' && this.inReach(player.globalPosition)) {
         this.activate();
         return;
       }
     }
+  }
+
+  /** A player this far up the trigger may light the post: close to it, or in the open air above it. */
+  private inReach(at: Vec2): boolean {
+    const post = this.globalPosition;
+    if (at.y >= post.y - NEAR) return true;
+    return !tree.physics.intersectRay(at, new Vec2(at.x, post.y), GROUND_MASK);
   }
 
   activate(): void {

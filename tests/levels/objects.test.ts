@@ -5,8 +5,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GameState } from '../../src/core/game_state';
+import { Layers } from '../../src/core/layers';
 import type { Player, PlayerState } from '../../src/player/player';
 import type { Node2D } from '../../src/runtime/node';
+import { rectShape, StaticBody2D } from '../../src/runtime/physics';
 import { Vec2 } from '../../src/runtime/vec2';
 import { LevelTypes } from '../../src/levels/common/level_loader';
 import { Props } from '../../src/levels/common/props';
@@ -202,6 +204,27 @@ describe('checkpoint', () => {
     expect(GameState.checkpointPosition).toEqual(new Vec2(600, -19));
     expect(count).toBe(2);
     expect(later.isActive()).toBe(true);
+  });
+
+  it('lights for a player passing high above it, and respawns him at the post', () => {
+    const post = flatWith(new Checkpoint(), new Vec2(200, -19));
+    player.respawnAt(new Vec2(200, -19 - 250));
+    step(2);
+    expect(post.isActive()).toBe(true);
+    expect(GameState.checkpointPosition).toEqual(new Vec2(200, -19));
+  });
+
+  it('does not light through solid ground above it', () => {
+    const post = flatWith(new Checkpoint(), new Vec2(200, -19));
+    const deck = new StaticBody2D();
+    deck.collisionLayer = Layers.TERRAIN_SOLID;
+    deck.addShape(rectShape(new Vec2(200, 16)));
+    place(deck, new Vec2(200, -200));
+    player.respawnAt(new Vec2(200, -208 - 19));
+    step(30);
+    expect(player.grounded, 'standing on the deck').toBe(true);
+    expect(post.isActive()).toBe(false);
+    expect(GameState.checkpointPosition).toBeNull();
   });
 });
 
