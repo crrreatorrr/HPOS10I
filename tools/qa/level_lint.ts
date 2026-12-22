@@ -39,6 +39,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Difficulty, type ActTargets } from '../../src/core/difficulty';
+import constants from '../../src/core/physics_constants.json';
 import { Layers } from '../../src/core/layers';
 import { ZoneRegistry } from '../../src/core/zone_registry';
 import { buildLevel, type LevelData } from '../../src/levels/common/level_loader';
@@ -79,6 +80,8 @@ export const SCAN_STEP = 2;
 const CLIMB_ANGLE = 22;
 const MIN_RUNUP = 64;
 const CHECKPOINT_REACH = 160;
+const ACCELERATION = constants.acceleration;
+const SLOPE_FACTOR = constants.slope_factor_normal;
 const DIVER_MIN_POST = 120;
 /** A dropper's origin hangs at least this far over the floor beneath it (its hurtbox reaches 12 px down). */
 const DROPPER_MIN_HANG = 20;
@@ -596,6 +599,24 @@ function checkFloors(out: Finding[], columns: Column[]): void {
   }
 }
 
+/**
+ * Holding right from a standstill `runup` px before the foot of a climb (column
+ * `i`, floor `y`) carries Sproto over its steep part: the speed gained on the
+ * flat, squared, less what the slope takes beyond his acceleration on the way.
+ */
+function climbsFromRest(columns: Column[], i: number, y: number, runup: number): boolean {
+  let speed2 = 2 * ACCELERATION * runup;
+  for (let j = i; j < columns.length; j++) {
+    const f = near(columns[j]!, y, 2 * SCAN_STEP);
+    if (!f || f.angle < CLIMB_ANGLE) return true;
+    const a = (f.angle * Math.PI) / 180;
+    speed2 += 2 * (ACCELERATION - SLOPE_FACTOR * Math.sin(a)) * (SCAN_STEP / Math.cos(a));
+    if (speed2 <= 0) return false;
+    y = f.y;
+  }
+  return true;
+}
+
 /** Up-slope feet (rising to the right) and the flat or downhill run-up before each. */
 function checkMomentum(out: Finding[], columns: Column[], spots: [string, Vec2][]): void {
   const reported = new Set<string>();
@@ -621,7 +642,7 @@ function checkMomentum(out: Finding[], columns: Column[], spots: [string, Vec2][
         add(out, 'warn', 'momentum.runup', new Vec2(c.x, f.y), `${f0(f.angle)} deg up-slope with only ${f0(runup)} px of run-up (needs ${MIN_RUNUP})`);
       }
       for (const [label, at] of spots) {
-        if (c.x - at.x > 0 && c.x - at.x <= CHECKPOINT_REACH && Math.abs(at.y - f.y) < 64) {
+        if (c.x - at.x > 0 && c.x - at.x <= CHECKPOINT_REACH && Math.abs(at.y - f.y) < 64 && !climbsFromRest(columns, i, f.y, c.x - at.x)) {
           add(out, 'warn', 'momentum.checkpoint', at, `${label} is ${f0(c.x - at.x)} px before a ${f0(f.angle)} deg up-slope (a respawn can't climb it)`);
         }
       }

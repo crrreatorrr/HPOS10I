@@ -17,6 +17,7 @@ import { BoundsRect, Marker, TileLayer } from '../../src/levels/common/level_nod
 import { LevelRoot } from '../../src/levels/common/level_root';
 import { Diver } from '../../src/levels/enemies/diver';
 import { Enemy } from '../../src/levels/enemies/enemy_base';
+import { Walker } from '../../src/levels/enemies/walker';
 import { Checkpoint } from '../../src/levels/objects/checkpoint';
 import { LevelSpring } from '../../src/levels/objects/spring';
 import { Conveyor } from '../../src/levels/objects/z3/conveyor';
@@ -486,7 +487,9 @@ describe('Zone 3, Capital Mansion', () => {
       for (const spot of spots) for (const r of movers(root)) c.false(r.hasPoint(spot), `act ${i + 1}: spawn ${spot} clear of moving terrain ${r}`);
       for (const e of enemies(root)) {
         const at = e.globalPosition;
-        for (const s of spots) c.true(Math.abs(at.x - s.x) > SCREEN || Math.abs(at.y - s.y) > 200, `act ${i + 1}: ${e.name} ${(at.x - s.x).toFixed(0)} px from a respawn at x ${s.x}`);
+        // A patrol counts from its near end (one with no range is played out in checkpoint_idle.test.ts).
+        const patrol = e instanceof Walker ? e.patrolDistance : 0;
+        for (const s of spots) c.true(Math.abs(at.x - s.x) - patrol > SCREEN || Math.abs(at.y - s.y) > 200, `act ${i + 1}: ${e.name} ${(at.x - s.x).toFixed(0)} px (patrol ${patrol}) from a respawn at x ${s.x}`);
       }
     });
     c.done();

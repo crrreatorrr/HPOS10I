@@ -2,11 +2,12 @@
 // breaks them. QA: placed boxes must never block the route. Every act is
 // played by the same bot variants as tests/qa/playtest.test.ts with the boxes
 // on: an act the pilot clears with boxes off must still be cleared with them
-// on, and every stall near a box (5 s or more without progress, a box within
-// 320 px) is reported with the box position. The placement is also
-// checked statically (reported): no box inside a loop's footprint or on a
-// forced leftward stretch, where Sproto arrives at speed. The bot's median
-// clear times with boxes on are reported against the curve too.
+// on, and no bot may stall at a box (5 s or more without progress, standing
+// against it) where the pilot does not without boxes; a stall further off is
+// reported. The placement is also checked statically: no box inside a loop's
+// footprint or on a forced leftward stretch, where Sproto arrives at speed.
+// The bot's median clear times with boxes on, the default, must rise from act
+// to act as they do without them (docs/LEVELS.md).
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SceneRouter } from '../../src/core/scene_router';
@@ -26,7 +27,20 @@ registerObjects();
 registerEnemies();
 registerNewContent();
 
+/** A stall this close (px) to a box is a stall at the box. */
+const AT_BOX = 64;
+
+/**
+ * Known and held for the owner (AUT-1): with boxes on, Z3 Act 1 clears faster
+ * than Z2 Act 2. Its speed shoes carry a runner who just holds right through
+ * the level (60 s, half its S rank's 119 s), and moving or removing them, or a
+ * par measured with boxes on, is a design choice. The entry must still happen,
+ * so it is taken out once fixed.
+ */
+const KNOWN_ORDER = [/^Z3 Act 1 .* clears no slower than Z2 Act 2 /];
+
 let results: ActRuns[] = [];
+const boxStalls: string[] = [];
 const pilotOff = new Map<string, BotResult>();
 const misplaced: string[] = [];
 
@@ -59,12 +73,11 @@ describe('item boxes never block the route', () => {
       for (const run of r.runs) {
         for (const s of run.stuck.filter((x) => x.box)) {
           const alsoOff = off.stuck.some((o) => Math.abs(o.x - s.x) < 200);
+          if (s.box!.distance <= AT_BOX && !alsoOff) boxStalls.push(`${r.act.label} ${run.policy} j${run.jumpEvery}: stalled ${s.seconds} s at x ${s.x}, at the item box at (${s.box!.x}, ${s.box!.y})`);
           log(`  WARN ${r.act.label} ${run.policy} j${run.jumpEvery}: stalled ${s.seconds} s at x ${s.x}, ${s.box!.distance} px from the item box at (${s.box!.x}, ${s.box!.y})${alsoOff ? ' (the pilot also stalls here with boxes off)' : ''}`);
         }
       }
     }
-    for (const m of misplaced) log(`  WARN ${m}`);
-    for (const p of orderProblems(results)) log(`  WARN with boxes on, the bot's median clear time does not rise: ${p}`);
   }, 1_800_000);
 
   it('boxes never make an act unfinishable for the pilot', () => {
@@ -75,6 +88,17 @@ describe('item boxes never block the route', () => {
       if (finishedInTime(off) && !finishedInTime(on)) broken.push(`${r.act.label}: clears with boxes off, not with them on (${summaryLine(r.act.label, on)})`);
     }
     expect(broken).toEqual([]);
+  });
+
+  it('no box stops a bot, and none sits in a loop or on a forced leftward stretch', () => {
+    expect(boxStalls).toEqual([]);
+    expect(misplaced).toEqual([]);
+  });
+
+  it('the median clear time with boxes on rises from act to act, but for the known case held for the owner', () => {
+    const problems = orderProblems(results);
+    expect(problems.filter((p) => !KNOWN_ORDER.some((k) => k.test(p)))).toEqual([]);
+    for (const k of KNOWN_ORDER) expect(problems.some((p) => k.test(p)), `${k} still happens (fixed? take it out)`).toBe(true);
   });
 
   it('boxes are placed on every act and broken on the way', () => {

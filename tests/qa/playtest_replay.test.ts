@@ -7,9 +7,9 @@
 //     does not means the level, the controller or the camera changed since:
 //     record it again.
 //   - The test zone run was recorded in Godot. This runtime is not
-//     bit-identical to Godot, so it may desync: that is reported, not failed,
-//     and when it does reach the goal it must show the features it was
-//     recorded for.
+//     bit-identical to Godot, but the run holds: it must reach the goal and
+//     show the features it was recorded for. One that desyncs needs a new
+//     recording, like the others (tests/qa/record_runs.test.ts skips it).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -121,13 +121,10 @@ describe('recorded runs, replayed', () => {
     }
   });
 
-  it('the test zone recording, when it reaches the goal, used every feature and beat every enemy', () => {
+  it('the test zone recording reaches the goal, used every feature and beat every enemy', () => {
     const tz = replays.find((r) => r.file === 'test_zone_run.json');
     expect(tz).toBeDefined();
-    if (!tz!.result.completed) {
-      log(`  test_zone_run.json desynced (${(tz!.progress * 100).toFixed(0)} %): feature checks skipped`);
-      return;
-    }
+    expect(tz!.result.completed, `test_zone_run.json desynced at ${(tz!.progress * 100).toFixed(0)} % of the route`).toBe(true);
     log(`  test zone run: features ${JSON.stringify(tz!.features)}, wall broken ${tz!.wallBroken}, enemies left ${tz!.survivors}`);
     expect(tz!.features).toEqual({ spring_up: true, spring_diagonal: true, booster: true, loop: true });
     expect(tz!.wallBroken).toBe(true);

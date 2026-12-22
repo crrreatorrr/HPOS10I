@@ -332,10 +332,13 @@ for (const act of ACTS) {
           `[z4 ${act.name}] full run at D${act.d}: completed ${run.completed} in ${run.frames} frames (${(run.frames / 60).toFixed(0)} s, par ${t.par_seconds} s), deaths ${run.deaths}, hurts ${run.hurts}`,
         );
         expect(run.completed, JSON.stringify(run.log.slice(-8))).toBe(true);
-        expect(run.deaths).toBeLessThanOrEqual(3);
-        expect(run.frames / 60).toBeLessThan(t.par_seconds);
-        // Par is 1.5 x this run when it is deathless (Difficulty.BEST_BOT_FRAMES records it): re-measure after a level change.
-        if (run.deaths === 0) expect(t.par_seconds, `par against this run (${run.frames} frames)`).toBe(Difficulty.parFromBot(run.frames / 60));
+        // Par is 1.5 x this run, which must be deathless. Difficulty.BEST_BOT_FRAMES records it to the frame:
+        // re-measure (and update the row) after a change to the level, the controller or the camera.
+        expect(run.deaths, JSON.stringify(run.log.slice(-8))).toBe(0);
+        expect(run.frames, `BEST_BOT_FRAMES[${act.d}] against this run`).toBe(Difficulty.BEST_BOT_FRAMES[act.d]);
+        expect(t.par_seconds).toBe(Difficulty.parFromBot(run.frames / 60));
+        // No post on the way is passed unlit (the other acts: tests/qa/playtest_routes.test.ts).
+        expect(r0.findChildren<Checkpoint>((n) => n instanceof Checkpoint).filter((c) => !c.isActive()).map((c) => c.name)).toEqual([]);
       } finally {
         SceneRouter.zoneId = saved.zone;
         SceneRouter.stage = saved.stage;

@@ -3,7 +3,7 @@
 // from its start, walking through the corridor tickets, and retries like a
 // player does after a death (the checkpoint stands before the tickets, so a
 // retry picks them up again). Each boss must fall within a few attempts, the
-// Executive (Zone 4) taking the most, and a player who stands still must lose.
+// Executive (Zone 4) must win the most fights, and a player who stands still must lose.
 // Each attempt enters the arena a little later than the last, so the fights
 // differ. Slow (minutes): run with `npm run test:bots`, not in `npm test`.
 
@@ -20,6 +20,8 @@ afterEach(() => {
 });
 
 const LIMIT = 60 * 400;
+/** Attempts per boss when their difficulty is compared. */
+const ROUNDS = 10;
 
 interface Attempt {
   won: boolean;
@@ -66,19 +68,22 @@ const CASES: { scene: keyof typeof BOSS_ARENAS; attempts: number }[] = [
 ];
 
 describe('boss bot (honest: no top-ups)', () => {
-  const firstWin: Record<string, number> = {};
-
   it.each(CASES)('beats $scene within $attempts attempts', async ({ scene, attempts }) => {
     const runs = await untilWin(scene, attempts);
     expect(runs.at(-1)!.won).toBe(true);
-    firstWin[scene] = runs.length;
   }, 1_800_000);
 
-  it('the Executive takes the most attempts', () => {
-    const exec = firstWin['boss:the_executive'];
-    expect(exec).toBeDefined();
-    for (const c of CASES) if (firstWin[c.scene] !== undefined) expect(firstWin[c.scene]!).toBeLessThanOrEqual(exec!);
-  });
+  // A first win can come early by luck, so each boss gets the same number of attempts here and the wins are compared.
+  it(`the Executive is the hardest: fewest wins in ${ROUNDS} attempts each`, async () => {
+    const wins: Record<string, number> = {};
+    for (const { scene } of CASES) {
+      wins[scene] = 0;
+      for (let k = 0; k < ROUNDS; k++) if ((await attempt(scene, k)).won) wins[scene]! += 1;
+    }
+    console.info(`[boss bot] wins in ${ROUNDS} attempts: ${JSON.stringify(wins)}`);
+    const { 'boss:the_executive': exec, ...others } = wins;
+    for (const [scene, n] of Object.entries(others)) expect(n, `${scene} against the Executive's ${exec}`).toBeGreaterThan(exec!);
+  }, 1_800_000);
 
   it.each(CASES)('a player who walks in and stands still loses to $scene', async ({ scene }) => {
     const a = await attempt(scene, 0, true);
