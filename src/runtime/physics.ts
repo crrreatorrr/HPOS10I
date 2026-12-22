@@ -195,8 +195,8 @@ export interface Edge {
   by: number;
   nx: number;
   ny: number;
+  /** Its collisionLayer is read at query time: platforms change theirs while they stand in the world. */
   body: CollisionObject2D;
-  layer: number;
   stamp: number;
 }
 
@@ -482,7 +482,7 @@ export class PhysicsWorld {
       if (cached && sameMergeInputs(cached.inputs, inputs)) {
         recs.forEach((rec, i) => {
           const body = rec.body;
-          for (const e of cached.edges[i]!) rec.edges.push({ ax: e.ax, ay: e.ay, bx: e.bx, by: e.by, nx: e.nx, ny: e.ny, body, layer: e.layer, stamp: 0 });
+          for (const e of cached.edges[i]!) rec.edges.push({ ax: e.ax, ay: e.ay, bx: e.bx, by: e.by, nx: e.nx, ny: e.ny, body, stamp: 0 });
           for (const p of cached.polys[i]!) rec.polys.push({ points: p.points, minX: p.minX, minY: p.minY, maxX: p.maxX, maxY: p.maxY, body, stamp: 0 });
         });
       } else {
@@ -558,7 +558,7 @@ export class PhysicsWorld {
     const test = (e: Edge) => {
       if (e.stamp === stamp) return;
       e.stamp = stamp;
-      if ((e.layer & mask) === 0) return;
+      if ((e.body.collisionLayer & mask) === 0) return;
       if (e.nx * rx + e.ny * ry >= -EPS) return; // back-facing or parallel
       if (exclude && exclude.has(e.body)) return;
       const sx = e.bx - e.ax;
@@ -595,7 +595,7 @@ export class PhysicsWorld {
       position: new Vec2(from.x + rx * t, from.y + ry * t),
       normal: new Vec2(hit.nx, hit.ny),
       collider: hit.body,
-      layer: hit.layer,
+      layer: hit.body.collisionLayer,
     };
   }
 
@@ -725,7 +725,7 @@ export function polygonEdges(poly: Vec2[], body: CollisionObject2D): Edge[] {
     if (len < 1e-7) continue;
     const nx = (ccw ? sy : -sy) / len;
     const ny = (ccw ? -sx : sx) / len;
-    out.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, nx, ny, body, layer: body.collisionLayer, stamp: 0 });
+    out.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, nx, ny, body, stamp: 0 });
   }
   return out;
 }

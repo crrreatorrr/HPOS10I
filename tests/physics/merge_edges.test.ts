@@ -79,7 +79,7 @@ function refPointOnLine(e: Edge, dx: number, dy: number, t: number): Vec2 {
   return new Vec2(e.ax + dx * (t - ta), e.ay + dy * (t - ta));
 }
 
-const flat = (edges: Edge[]) => edges.map((e) => [e.ax, e.ay, e.bx, e.by, e.nx, e.ny, e.layer, e.body.name]);
+const flat = (edges: Edge[]) => edges.map((e) => [e.ax, e.ay, e.bx, e.by, e.nx, e.ny, e.body.name]);
 
 function expectSame(edges: Edge[]): number {
   const want = referenceMerge(edges.map((e) => ({ ...e })));
@@ -144,7 +144,7 @@ describe('mergeEdges equivalence', () => {
           const len = r() < 0.1 ? 100 + r() * 300 : unit * (1 + Math.floor(r() * 3));
           let t1 = t0 + len;
           if (r() < 0.5) [t0, t1] = [t1, t0];
-          edges.push({ ax: ox + dx * t0, ay: oy + dy * t0, bx: ox + dx * t1, by: oy + dy * t1, nx: -dy, ny: dx, body, layer: 1, stamp: 0 });
+          edges.push({ ax: ox + dx * t0, ay: oy + dy * t0, bx: ox + dx * t1, by: oy + dy * t1, nx: -dy, ny: dx, body, stamp: 0 });
         }
       }
       expectSame(edges);
