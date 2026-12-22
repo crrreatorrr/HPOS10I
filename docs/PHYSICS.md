@@ -32,7 +32,9 @@ The extra moves (drop dash, charge run, shield bounce and the jump assist:
 a jump pressed up to 5 frames after running off a ledge, or up to 6 frames
 before landing, still counts; `COYOTE_FRAMES` and `JUMP_BUFFER_FRAMES` in
 `src/player/moves.ts`) and the item-box
-power-ups are additions outside this audit. They are off in Ranked and can
+power-ups are additions outside this audit. A shield bounce rises as a jump,
+so he can slam again from it; a spring, a bumper or an enemy that throws him
+up ends the slam. All of these are off in Ranked and can
 be turned off in Options; with them off the controller is exactly the
 audited one, and the tests run that way.
 
