@@ -1,7 +1,8 @@
 // The ending (scene id 'ending', after the last zone's boss): a short credits
 // roll over the hills, music `ending`, then the title. Jump, accept, pause
 // (a gamepad's Start, as on the title and game over) or a tap skips to the
-// end of the roll; pressing again (or waiting) goes on. The roll lists the
+// end of the roll; pressing again (or waiting) goes on. Presses left over from
+// the tally or the card before it do not count (PressGate). The roll lists the
 // saved best rank of all eight acts. Every name here is the game's own.
 
 import { Audio } from '../../core/audio';
@@ -15,6 +16,7 @@ import { Input } from '../../runtime/input';
 import { Node, type InputEventLike } from '../../runtime/node';
 import { VIEW_H } from '../../runtime/tree';
 import { MenuBackdrop } from '../common/menu_backdrop';
+import { PressGate } from '../common/press_gate';
 import { COLORS, drawCentered, UiLayer, type TextStyle } from '../common/theme';
 import { DISCLAIMER } from '../title/title_screen';
 
@@ -81,13 +83,13 @@ export class EndingScreen extends Node {
   readonly lines = creditLines();
   /** How far the roll has scrolled up, in pixels. */
   scroll = 0;
-  private clock = 0;
+  private readonly gate = new PressGate(INPUT_GRACE);
   private holdClock = 0;
   private leaving = false;
 
   constructor() {
     super('Ending');
-    this.addChild(new MenuBackdrop(196, 0.45));
+    this.addChild(new MenuBackdrop(196, 0.45, 'z4_neon_rush_remix'));
     this.addChild(new Credits(this));
   }
 
@@ -107,23 +109,24 @@ export class EndingScreen extends Node {
   }
 
   override process(delta: number): void {
-    this.clock += delta;
     if (this.leaving) return;
+    this.gate.update(delta);
     if (!this.isRolled()) {
       this.scroll = Math.min(this.endScroll(), this.scroll + SCROLL_SPEED * delta);
     } else {
       this.holdClock += delta;
       if (this.holdClock >= HOLD_SECONDS) this.finish();
     }
-    if (this.accepting() && (Input.isActionJustPressed('jump') || Input.isActionJustPressed('ui_accept') || Input.isActionJustPressed('pause'))) this.skip();
+    if ((Input.isActionJustPressed('jump') || Input.isActionJustPressed('ui_accept') || Input.isActionJustPressed('pause')) && this.accepts()) this.skip();
   }
 
   override input(ev: InputEventLike): void {
-    if (this.accepting() && ev.kind === 'pointer' && ev.pressed && !ev.echo) this.skip();
+    if (ev.kind === 'pointer' && ev.pressed && !ev.echo && this.accepts()) this.skip();
   }
 
-  private accepting(): boolean {
-    return !this.leaving && this.clock >= INPUT_GRACE && this.isInsideTree() && this.tree.currentScene === this;
+  /** Whether the press that just came counts. */
+  private accepts(): boolean {
+    return !this.leaving && this.isInsideTree() && this.tree.currentScene === this && this.gate.press();
   }
 
   /** Jumps to the end of the roll, or leaves when it is already there. */

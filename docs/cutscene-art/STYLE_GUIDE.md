@@ -68,7 +68,7 @@ Code placeholder skies (`src/levels/common/backdrop.ts`), used only when a layer
 | Mansion | `#f58c57` | `#ffe099` | White stone `#f2f2e6` |
 | Neon | `#080314` | `#420a4d` | Lip `#ff40bf`, cyan `#33f2ff` |
 
-Menu ground, drawn if the hill PNGs are absent (`src/ui/common/menu_backdrop.ts`): sky bands `#3870e0`, `#4888ec`, `#60a0f4`, `#7cb8fa`, `#9cd0fc`, `#bce4ff`; sun `#ffec8c`; grass `#5cd048`; dirt `#d67834` / `#b05828`. The title prefers the Zone 1 PNGs (`MENU_ART`).
+Menu ground, drawn if the hill PNGs are absent (`src/ui/common/menu_backdrop.ts`): sky bands `#3870e0`, `#4888ec`, `#60a0f4`, `#7cb8fa`, `#9cd0fc`, `#bce4ff`; sun `#ffec8c`; grass `#5cd048`; dirt `#d67834` / `#b05828`. Each story card uses its own zone's PNGs and ground, and the cards after The Executive and the ending use Zone 4's.
 
 Terrain lip sampled from `assets/terrain/z1_retro_rush_hills/top.png`: `#84b859`, `#406343`, `#263f36`. Neon ground in code (`src/levels/z4/neon_terrain.ts`): fill `#120924`, lip `#ff38c7`, side glow `#2eebff`.
 

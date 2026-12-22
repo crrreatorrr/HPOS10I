@@ -56,6 +56,38 @@ export async function preload(urls: readonly string[]): Promise<void> {
   await Promise.all(urls.map((u) => loadImage(u)));
 }
 
+/** Preloads `urls`, but waits at most `ms`: images that are late still arrive later. */
+export async function preloadWithin(urls: readonly string[], ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([preload(urls), new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]);
+  clearTimeout(timer);
+}
+
+/**
+ * Waits for all of `loads`; rejects when none of those left finishes for `ms` (a request that never
+ * answers). Every one that finishes starts the wait again, so a slow connection is not cut off.
+ */
+export function allOrStall(loads: readonly Promise<unknown>[], ms: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => reject(new Error(`loading stalled: nothing arrived for ${ms / 1000} s`)), ms);
+    };
+    arm();
+    Promise.all(loads.map((p) => p.then(arm))).then(
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      (err: unknown) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
 /** Every PNG under assets/ (hashed URLs), keyed by repository path ("/assets/sprites/..."). */
 export const ASSET_URLS = import.meta.glob(['/assets/**/*.png'], {
   query: '?url',

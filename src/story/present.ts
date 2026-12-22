@@ -6,10 +6,13 @@ import { GameState } from '../core/game_state';
 import { SceneRouter } from '../core/scene_router';
 import { RELEASED, ZoneRegistry } from '../core/zone_registry';
 import { STORY_SCENE, Scenes } from '../core/scenes';
+import { image, preloadWithin } from '../runtime/assets';
+import type { Node } from '../runtime/node';
 import { tree } from '../runtime/tree';
+import { menuArtUrls } from '../ui/common/menu_backdrop';
 import { DEFEAT_BLIP_DB, StoryOverlay } from '../ui/story/story_overlay';
 import { StoryScreen } from '../ui/story/story_screen';
-import { currentCue, setCue } from './cue';
+import { currentCue, setCue, storyZone } from './cue';
 import { Emeralds } from '../core/emeralds';
 import { LIFE_MEDAL_BOSS } from './defaults';
 import { StoryFlags } from './flags';
@@ -18,6 +21,9 @@ import { bossDefeat, bossIntro, cardLines, lifeMedalLines, secretLines, type Sto
 let active = false;
 let hooked = false;
 let overlay: StoryOverlay | null = null;
+
+/** Longest a card waits for its backdrop (a few small images) before it shows without it. */
+const CARD_ART_WAIT_MS = 1500;
 
 function bossId(sceneId: string): string {
   return sceneId.startsWith('boss:') ? sceneId.slice('boss:'.length) : '';
@@ -32,6 +38,14 @@ function prelude(zoneId: string, stage: number): string | null {
   if (!cardLines(zoneId, stage)) return null;
   setCue({ kind: 'card', zoneId, stage });
   return STORY_SCENE;
+}
+
+/** The card, once its zone's backdrop is in (at once when it already is, or without a DOM). */
+function storyScene(): Node | Promise<Node> {
+  const cue = currentCue();
+  const urls = menuArtUrls(storyZone(cue));
+  if (typeof Image === 'undefined' || urls.every((u) => image(u))) return new StoryScreen(cue);
+  return preloadWithin(urls, CARD_ART_WAIT_MS).then(() => new StoryScreen(cue));
 }
 
 function endingPrelude(): string | null {
@@ -53,11 +67,14 @@ function onLevelCleared(): void {
   if (id === LIFE_MEDAL_BOSS && StoryFlags.lifeMedal) overlay?.show(lifeMedalLines(), 2.6);
 }
 
-/** Camera lock: the intro lines. They do not hold the fight. */
+/** Seconds each intro line stays. */
+const INTRO_LINE_SECONDS = 2.1;
+
+/** Camera lock: the intro lines, one after the other under the arena floor. They do not hold the fight. */
 export function onBossIntro(sceneId: string): void {
   if (!active) return;
   const lines = bossIntro(bossId(sceneId));
-  if (lines.length > 0) overlay?.show(lines, 2.1);
+  if (lines.length > 0) overlay?.showLow(lines, INTRO_LINE_SECONDS);
 }
 
 /** The last hit, before the explosions finish. One line, then it goes (its blip 6 dB down). */
@@ -81,7 +98,7 @@ export function installStory(): void {
   active = true;
   if (!hooked) {
     hooked = true;
-    Scenes.register(STORY_SCENE, () => new StoryScreen(currentCue()));
+    Scenes.register(STORY_SCENE, storyScene);
     GameState.levelCompleted.connect(onLevelCleared);
   }
   SceneRouter.storyBeforeStage = prelude;

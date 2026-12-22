@@ -130,7 +130,7 @@ NEGATIVE: no text, no letters, no numbers, no digits, no captions, no subtitles,
 
 - Point: scene `ending`, `EndingScreen` in `src/ui/ending/ending.ts`.
 - Trigger: `goEnding` after the portal card or the incomplete card. Also if a story install were off, the Executive tally would reach the ending directly. With story on, the card always comes first.
-- Hook: the roll already uses `MenuBackdrop` (the Zone 1 hills) at dim 0.45. This still replaces that backdrop for the roll: neon hills and the held seam after CS-24, or the dull sparks after CS-26. The credit strings stay in code and are not painted. Scroll `SCROLL_SPEED` 24 px/s. Skip with jump, accept, or pause after `INPUT_GRACE` 0.5 s jumps to the end of the roll. Hold `HOLD_SECONDS` 4, then the title.
+- Hook: the roll already uses `MenuBackdrop` (the Zone 4 hills) at dim 0.45. This still replaces that backdrop for the roll: neon hills and the held seam after CS-24, or the dull sparks after CS-26. The credit strings stay in code and are not painted. Scroll `SCROLL_SPEED` 24 px/s. Skip with jump, accept, or pause after `INPUT_GRACE` 0.5 s (1 s without a press when the player was still tapping, `PressGate`) jumps to the end of the roll. Hold `HOLD_SECONDS` 4, then the title.
 - The centre column stays empty so the credit lines, which are centred, cross sky. The seam or the sparks sit in the upper right. No names in the art. The starring credit remains type.
 - Existing roll. New backdrop. Replays whenever the ending plays.
 

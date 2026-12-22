@@ -16,3 +16,9 @@ export function currentCue(): StoryCue {
 export function setCue(next: StoryCue): void {
   cue = next;
 }
+
+/** The zone whose backdrop a card shows: its own, the hills for the opening, the last one after The Executive. */
+export function storyZone(c: StoryCue): string {
+  if (c.kind === 'card') return c.zoneId;
+  return c.kind === 'opening' ? 'z1_retro_rush_hills' : 'z4_neon_rush_remix';
+}

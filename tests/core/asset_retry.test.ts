@@ -75,3 +75,29 @@ describe('asset retries', () => {
     await settled;
   });
 });
+
+describe('boot stall limit', () => {
+  it('gives up only when nothing arrives for the whole limit, counted from the last arrival', async () => {
+    vi.useFakeTimers();
+    const { allOrStall } = await import('../../src/runtime/assets');
+    const after = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+    let slow = '';
+    // Slow but alive: 25 s apart, 75 s in all.
+    allOrStall([after(25_000), after(50_000), after(75_000)], 30_000).then(() => (slow = 'done'), () => (slow = 'gave up'));
+    await vi.advanceTimersByTimeAsync(74_000);
+    expect(slow).toBe('');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(slow).toBe('done');
+    let hung = '';
+    allOrStall([after(5_000), new Promise(() => {})], 30_000).then(() => (hung = 'done'), (e: Error) => (hung = e.message));
+    await vi.advanceTimersByTimeAsync(34_000);
+    expect(hung).toBe('');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(hung).toContain('stalled');
+  });
+
+  it('a load that fails still fails at once', async () => {
+    const { allOrStall } = await import('../../src/runtime/assets');
+    await expect(allOrStall([Promise.reject(new Error('font page'))], 30_000)).rejects.toThrow('font page');
+  });
+});
