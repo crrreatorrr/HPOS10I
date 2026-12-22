@@ -1,6 +1,9 @@
 // Duelist cape Time Focus: half-speed time for 3 seconds of real time, once
 // per level (refilled on a fresh level start, not on respawn). Paused time
 // does not count. Restored when the window ends, on death and on scene change.
+// Another slow motion may run at the same time (the Executive's final hit sets
+// tree.timeScale itself): the slowest wins, and the other's scale stays when
+// this one ends.
 
 import { GameState } from '../core/game_state';
 import { SceneRouter } from '../core/scene_router';
@@ -21,6 +24,9 @@ class TimeFocusNode extends Node {
   private active = false;
   private deadline = 0;
   private pausedAt = 0;
+  /** The scale the rest of the game last set, and the one set here (to tell them apart). */
+  private others = 1;
+  private written = 1;
 
   constructor() {
     super('TimeFocus');
@@ -52,7 +58,8 @@ class TimeFocusNode extends Node {
     this.active = true;
     this.pausedAt = 0;
     this.deadline = nowMs() + DURATION_MS;
-    tree.timeScale = SCALE;
+    this.others = this.written = tree.timeScale;
+    this.setScale(SCALE);
     return true;
   }
 
@@ -61,7 +68,14 @@ class TimeFocusNode extends Node {
     const was = this.active;
     this.active = false;
     this.pausedAt = 0;
-    if (was) tree.timeScale = 1;
+    if (was) this.setScale(1);
+  }
+
+  /** Sets `scale`, or what the rest of the game asks for when that is slower. */
+  private setScale(scale: number): void {
+    if (tree.timeScale !== this.written) this.others = tree.timeScale;
+    this.written = Math.min(scale, this.others);
+    tree.timeScale = this.written;
   }
 
   /** The main loop stood still for `ms` (tree.suspended): the slow motion lasts that much longer. */
@@ -91,7 +105,7 @@ class TimeFocusNode extends Node {
     }
     if (tree.paused) {
       if (this.pausedAt === 0) this.pausedAt = nowMs();
-      tree.timeScale = 1;
+      this.setScale(1);
       return;
     }
     if (this.pausedAt !== 0) {
@@ -102,7 +116,7 @@ class TimeFocusNode extends Node {
       this.restore();
       return;
     }
-    tree.timeScale = SCALE;
+    this.setScale(SCALE);
   }
 }
 
