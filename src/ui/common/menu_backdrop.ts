@@ -1,12 +1,15 @@
-// A sunny hills backdrop for the title and zone select, drawn in code at
-// 424x240 until background art exists: banded sky, sun, drifting clouds, two
-// hill layers, and the Zone 1 ground (grass lip over argyle dirt).
+// The backdrop of the story cards, the ending and game over: a zone's four
+// background layers over that zone's ground. Zone 1 (the default) has its
+// ground drawn in code (grass lip over argyle dirt), and until its layers are
+// in, a stand-in: banded sky, sun, drifting clouds, two hill layers. Another
+// zone shows a plain dark screen until then (never the wrong hills).
 // `groundY` sets the horizon of the ground; `dim` darkens it for menus.
 // Everything but the clouds is drawn once into a cached canvas (when there
 // is a DOM); the clouds never overlap the hills, so they go on top.
 
-import { assetImage } from '../../runtime/assets';
-import { BACKGROUND_FILES } from '../../levels/common/backdrop';
+import { assetImage, assetUrl } from '../../runtime/assets';
+import { backdropPaths } from '../../levels/common/backdrop';
+import { materialPath } from '../../terrain/terrain_art';
 import { Color } from '../../runtime/color';
 import { context2d, Gfx, makeCanvas } from '../../runtime/gfx';
 import { fposmod } from '../../runtime/math';
@@ -15,8 +18,19 @@ import { VIEW_H, VIEW_W } from '../../runtime/tree';
 import { Vec2 } from '../../runtime/vec2';
 import { pixelDisc } from './pixel_art';
 
-/** The title and zone select backdrop layers (boot preloads them). */
-export const MENU_ART = BACKGROUND_FILES.map((file) => `assets/backgrounds/z1_retro_rush_hills/${file}`);
+const HILLS = 'z1_retro_rush_hills';
+const LAYERS = 4;
+
+/** Repository paths of a zone's menu backdrop: the four layers, then (not Zone 1) the ground's fill and top strip. */
+function menuArt(zoneId: string): string[] {
+  const layers = backdropPaths(zoneId, '');
+  return zoneId === HILLS ? layers : [...layers, materialPath(zoneId, 'fill'), materialPath(zoneId, 'top')];
+}
+
+/** URLs to load before a screen with this zone's backdrop shows. */
+export function menuArtUrls(zoneId: string): string[] {
+  return menuArt(zoneId).map(assetUrl).filter((u): u is string => !!u);
+}
 
 const SKY = [
   Color.rgb8(56, 112, 224),
@@ -40,6 +54,7 @@ const GRASS_DARK = Color.rgb8(40, 128, 48);
 const DIRT_A = Color.rgb8(214, 120, 52);
 const DIRT_B = Color.rgb8(176, 88, 40);
 const DIRT_SHADE = Color.rgb8(120, 58, 30);
+const NIGHT = Color.rgb8(18, 20, 40);
 
 /** [x, y, scale] */
 const CLOUDS: readonly [number, number, number][] = [
@@ -61,8 +76,15 @@ export class MenuBackdrop extends Node2D {
   private cachedGround = -1;
   private cachedArt = false;
 
-  constructor(groundY = 196, dim = 0) {
+  private readonly art: string[];
+
+  constructor(
+    groundY = 196,
+    dim = 0,
+    readonly zoneId = HILLS,
+  ) {
     super('Backdrop');
+    this.art = menuArt(zoneId);
     this.groundY = groundY;
     this.dim = dim;
   }
@@ -74,12 +96,12 @@ export class MenuBackdrop extends Node2D {
   override draw(g: Gfx): void {
     const w = VIEW_W;
     const h = VIEW_H;
-    const layers = MENU_ART.map(assetImage);
+    const layers = this.art.map(assetImage);
     const hasArt = layers.every((layer) => layer !== null);
     const still = this.staticLayer(hasArt ? layers : null);
     if (still) g.ctx.drawImage(still, 0, 0);
     else this.drawStatic(g, w, h, hasArt ? layers : null);
-    if (!hasArt) {
+    if (!hasArt && this.zoneId === HILLS) {
       for (const [cx, cy, s] of CLOUDS) {
         const x = fposmod(cx + this.time * this.cloudSpeed * s, w + 80) - 40;
         this.cloud(g, Math.round(x), cy, s);
@@ -102,12 +124,21 @@ export class MenuBackdrop extends Node2D {
   private drawStatic(g: Gfx, w: number, h: number, art: HTMLImageElement[] | null): void {
     const groundY = this.groundY;
     if (art) {
-      for (const [i, layer] of art.entries()) {
+      for (const [i, layer] of art.slice(0, LAYERS).entries()) {
         const y = i === 0 ? 0 : groundY - layer.height;
         g.texture(layer, new Vec2(-115, y));
       }
-    } else {
+    } else if (this.zoneId === HILLS) {
       this.drawPlaceholder(g, w, groundY);
+    } else {
+      g.rect(0, 0, w, h, NIGHT);
+      return;
+    }
+    if (art && this.zoneId !== HILLS) {
+      const [fill, top] = [art[LAYERS]!, art[LAYERS + 1]!];
+      for (let y = groundY; y < h; y += fill.height) for (let x = 0; x < w; x += fill.width) g.texture(fill, new Vec2(x, y));
+      for (let x = 0; x < w; x += top.width) g.texture(top, new Vec2(x, groundY - 2));
+      return;
     }
 
     // Ground: argyle dirt with a shaded bottom, then the grass lip on top.

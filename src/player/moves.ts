@@ -158,6 +158,21 @@ export class Moves {
   onBounce(): void {
     // Bouncing off an enemy allows another drop dash.
     this.airPressUsed = false;
+    // It ends a slam, unless the enemy only slowed him and he is still on his way down.
+    if (this.shieldBouncing && this.player.velocity.y < 0) {
+      this.shieldBouncing = false;
+      this.player._airLocked = false;
+    }
+  }
+
+  /**
+   * A launch (spring, bumper): a slam ends there, and a new air press counts.
+   * It is not running off a ledge, so no late jump after it.
+   */
+  onLaunch(): void {
+    this.coyote = 0;
+    this.airPressUsed = false;
+    this.shieldBouncing = false;
   }
 
   // --- Jump assist ----------------------------------------------------------------
@@ -165,11 +180,6 @@ export class Moves {
   /** The ground step lost the floor (ran or rolled off a ledge): a late jump is allowed for a few frames. */
   onFloorLost(): void {
     this.coyote = this.extrasEnabled() ? COYOTE_FRAMES + 1 : 0;
-  }
-
-  /** A launch (spring) is not running off a ledge: no late jump after it. */
-  cancelLateJump(): void {
-    this.coyote = 0;
   }
 
   /** True (once) when a fresh air press may still jump off the ledge just left. */

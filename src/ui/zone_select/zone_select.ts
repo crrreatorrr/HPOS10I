@@ -1,7 +1,6 @@
 import { Audio } from '../../core/audio';
 import { GameState } from '../../core/game_state';
 import { SceneRouter } from '../../core/scene_router';
-import { Scenes } from '../../core/scenes';
 import { ZoneRegistry, type Zone } from '../../core/zone_registry';
 import { HubClient } from '../../hub/hub_client';
 import { RelicLoadout } from '../../hub/relic_loadout';
@@ -18,7 +17,7 @@ import { Display } from '../display';
 import { countLine } from '../../story/lines';
 import { COURSE_ART, COURSE_HEIGHT, drawStamp, focusMarks, footer, machine, machineEvent, pressArt, print, TicketSheet, type SheetView } from '../ticket_press/press';
 import { settingHint, settingItems } from '../ticket_press/settings';
-import { BOSS_REPLAY_NOTE, isActUnlocked, isBossUnlocked, skinLabel, UNLOCK_HINT } from './course';
+import { BOSS_REPLAY_NOTE, firstTicket, isStageUnlocked, skinLabel, UNLOCK_HINT } from './course';
 
 export { BOSS_REPLAY_NOTE, isActUnlocked, isBossUnlocked, skinLabel, UNLOCK_HINT } from './course';
 export const INPUT_GRACE = 0.25;
@@ -44,6 +43,8 @@ export class ZoneSelect extends Node {
   private readonly sheet = new TicketSheet();
   private readonly skin: MenuItem;
   private index = 0;
+  /** The player chose a ticket: progress that arrives later leaves it alone. */
+  private browsed = false;
   private busy = false;
   private controlsWasOpen = false;
   page: 'course' | 'settings' = 'course';
@@ -86,6 +87,11 @@ export class ZoneSelect extends Node {
   }
 
   override ready(): void {
+    this.index = firstTicket(this.tickets);
+    // A hub visit's progress can arrive after the title is up.
+    HubClient.stateChanged.connect(() => {
+      if (!this.browsed && !this.busy) this.index = firstTicket(this.tickets);
+    }, { owner: this });
     Audio.playMusic(this.title ? 'title' : 'zone_select');
     this.menu.reset(START);
   }
@@ -116,12 +122,11 @@ export class ZoneSelect extends Node {
   selected(): Ticket { return this.tickets[this.index]!; }
 
   unlocked(ticket: Ticket): boolean {
-    const { zone, act, boss } = ticket;
-    return ZoneRegistry.isReleased(zone.id) && Scenes.exists(ZoneRegistry.stagePath(zone.id, act))
-      && (boss ? isBossUnlocked(zone.id) : isActUnlocked(zone.id, act));
+    return isStageUnlocked(ticket.zone.id, ticket.act);
   }
 
   private turn(delta: number): boolean {
+    this.browsed = true;
     this.index = (this.index + this.tickets.length + delta) % this.tickets.length;
     return true;
   }

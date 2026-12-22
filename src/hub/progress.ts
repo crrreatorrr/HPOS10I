@@ -13,6 +13,11 @@
 // unlock_all is kept once any copy has it. That merge gives the same result
 // in any order, so no copy overwrites another.
 //
+// A save from a newer build (a stale tab or a cached page can meet one in the cloud) keeps
+// what this build does not know: its version, its extra fields and its extra ranks pass
+// through normalize, merge and write. They are never shown. Only a save whose `v` is above
+// STORE_VERSION gets this; in any other save an unknown field or rank is junk and is dropped.
+//
 // Not progress, and not in the store (they can go back, or are per device):
 // write_keys.json (earn idempotency and the current run id), relic_slots.json,
 // settings.json and controls.json.
@@ -29,12 +34,13 @@ import { SAVE_KEYS } from './storage';
 export const STORE_VERSION = 3;
 
 export interface Progress {
-  v: typeof STORE_VERSION;
+  /** STORE_VERSION, or the version of the newest build that wrote any part of this copy. */
+  v: number;
   /** Cleared stages, `zone:act` (boss arenas are stage acts + 1). Sorted. */
   cleared: string[];
   /** Best (lowest) attempt time in seconds per act. */
   best_times: Record<string, number>;
-  /** Best rank per act. */
+  /** Best rank per act. In a newer build's save this can hold a rank this build does not know (isRank). */
   best_ranks: Record<string, Rank>;
   /** Emeralds.key of every emerald won. Sorted. */
   emeralds: string[];
@@ -49,12 +55,17 @@ type Json = Record<string, unknown>;
  * kept (a newer build may have written them) but never shown.
  */
 const STAGE_ID = /^[a-z0-9_]{1,48}:[1-9][0-9]?$/;
+/**
+ * Shortest time kept, in seconds: no act can be cleared this fast. Older builds could save a
+ * 0:00.00 (RESTART ACT at the goal), which no real run could beat; the clear and its emerald stay.
+ */
+const MIN_TIME_SEC = 1;
 /** Longest time kept, in seconds (a day). Anything longer is junk. */
 const MAX_TIME_SEC = 86_400;
 
 const isObj = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
 const isStageId = (v: unknown): v is string => typeof v === 'string' && STAGE_ID.test(v);
-const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_TIME_SEC;
+const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= MIN_TIME_SEC && v <= MAX_TIME_SEC;
 
 function sortedKeys<V>(map: Map<string, V>): Record<string, V> {
   return Object.fromEntries([...map.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
@@ -68,15 +79,95 @@ export function emptyProgress(): Progress {
   return { v: STORE_VERSION, cleared: [], best_times: {}, best_ranks: {}, emeralds: [], unlock_all: false };
 }
 
+// --- Parts of a newer save this build does not know ---------------------------------------
+
+const KNOWN_FIELDS = ['v', 'cleared', 'best_times', 'best_ranks', 'emeralds', 'unlock_all'];
+/** A newer build's rank: short, like the ones here. */
+const NEWER_RANK = /^[A-Z0-9+-]{1,8}$/i;
+/** Highest version believed. Anything above is junk. */
+const MAX_VERSION = 9999;
+/** Deepest nesting carried in an unknown field. */
+const MAX_DEPTH = 12;
+
+function versionOf(raw: Json): number {
+  const v = raw.v;
+  return typeof v === 'number' && Number.isInteger(v) && v > STORE_VERSION && v <= MAX_VERSION ? v : STORE_VERSION;
+}
+
+const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+
+/** An unknown value in one fixed form: object keys and lists of strings (sets, like `cleared`) sorted. */
+function tidy(value: unknown, depth = 0): unknown {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== 'object' || depth >= MAX_DEPTH) return undefined;
+  if (isTextList(value)) return [...new Set(value)].sort(byText);
+  if (Array.isArray(value)) return value.map((x) => tidy(x, depth + 1) ?? null);
+  const entries: [string, unknown][] = [];
+  for (const [key, item] of Object.entries(value)) {
+    const kept = tidy(item, depth + 1);
+    if (kept !== undefined) entries.push([key, kept]);
+  }
+  return Object.fromEntries(entries.sort(([a], [b]) => byText(a, b)));
+}
+
+/** Kinds of unknown values, lowest first: of two different kinds the higher one is kept. */
+function kindOf(value: unknown): number {
+  if (value === null) return 0;
+  if (typeof value === 'boolean') return 1;
+  if (typeof value === 'number') return 2;
+  if (typeof value === 'string') return 3;
+  if (isTextList(value)) return 4;
+  return Array.isArray(value) ? 5 : 6;
+}
+
+/**
+ * Two copies of an unknown (tidied) value as one. What it means is not known here, so it follows
+ * the rule of the rest of the save (progress only advances): objects are joined key by key, lists
+ * of strings are unions, a flag stays on, and of anything else the greater one is kept. The same
+ * result in any order.
+ */
+function joinUnknown(a: unknown, b: unknown): unknown {
+  const kind = kindOf(a);
+  if (kind !== kindOf(b)) return kind > kindOf(b) ? a : b;
+  if (kind === 6) return joinFields(a as Json, b as Json);
+  if (kind === 4) return [...new Set([...(a as string[]), ...(b as string[])])].sort(byText);
+  if (kind === 5) return byText(JSON.stringify(a), JSON.stringify(b)) >= 0 ? a : b;
+  return (a as number) >= (b as number) ? a : b;
+}
+
+function joinFields(a: Json, b: Json): Json {
+  const out = new Map(Object.entries(a));
+  for (const [key, value] of Object.entries(b)) out.set(key, out.has(key) ? joinUnknown(out.get(key), value) : value);
+  return sortedKeys(out);
+}
+
+/** The fields of a newer save this build does not know ({} for any other save). */
+function unknownFields(raw: Json): Json {
+  if (versionOf(raw) === STORE_VERSION) return {};
+  return tidy(Object.fromEntries(Object.entries(raw).filter(([key]) => !KNOWN_FIELDS.includes(key)))) as Json;
+}
+
+/** True when rank `a` replaces `b`: a newer build's rank is kept over the ones known here. */
+function rankWins(a: Rank, b: Rank | undefined): boolean {
+  if (b === undefined) return true;
+  if (isRank(a) && isRank(b)) return betterRank(a, b);
+  return isRank(a) === isRank(b) ? byText(a, b) > 0 : isRank(b);
+}
+
 /** Any stored or cloud value as valid progress. Never throws; junk entries are dropped. */
 export function normalizeProgress(raw: unknown): Progress {
   if (!isObj(raw)) return emptyProgress();
+  const v = versionOf(raw);
+  const newerRank = (r: unknown): r is Rank => v > STORE_VERSION && typeof r === 'string' && NEWER_RANK.test(r);
   const times = new Map<string, number>();
   if (isObj(raw.best_times)) for (const [id, t] of Object.entries(raw.best_times)) if (isStageId(id) && isTime(t)) times.set(id, t);
   const ranks = new Map<string, Rank>();
-  if (isObj(raw.best_ranks)) for (const [id, r] of Object.entries(raw.best_ranks)) if (isStageId(id) && isRank(r)) ranks.set(id, r);
+  if (isObj(raw.best_ranks)) for (const [id, r] of Object.entries(raw.best_ranks)) if (isStageId(id) && (isRank(r) || newerRank(r))) ranks.set(id, r);
   return {
-    v: STORE_VERSION,
+    ...unknownFields(raw),
+    v,
     cleared: ids(raw.cleared),
     best_times: sortedKeys(times),
     best_ranks: sortedKeys(ranks),
@@ -93,9 +184,10 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     if (mine === undefined || t < mine) times.set(id, t);
   }
   const ranks = new Map(Object.entries(a.best_ranks));
-  for (const [id, r] of Object.entries(b.best_ranks)) if (betterRank(r, ranks.get(id) ?? null)) ranks.set(id, r);
+  for (const [id, r] of Object.entries(b.best_ranks)) if (rankWins(r, ranks.get(id))) ranks.set(id, r);
   return {
-    v: STORE_VERSION,
+    ...joinFields(unknownFields(a as unknown as Json), unknownFields(b as unknown as Json)),
+    v: Math.max(a.v, b.v),
     cleared: [...new Set([...a.cleared, ...b.cleared])].sort(),
     best_times: sortedKeys(times),
     best_ranks: sortedKeys(ranks),

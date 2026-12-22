@@ -1,4 +1,6 @@
-import { ZoneRegistry } from '../../core/zone_registry';
+import { SceneRouter } from '../../core/scene_router';
+import { Scenes } from '../../core/scenes';
+import { ZoneRegistry, type Zone } from '../../core/zone_registry';
 import { HubClient } from '../../hub/hub_client';
 import { ITEM_GOLDEN, ITEM_NOBU, ITEM_TIDEBREAKER } from '../../hub/relic_loadout';
 
@@ -26,6 +28,27 @@ export function isBossUnlocked(zoneId: string): boolean {
   const zone = ZoneRegistry.getZone(zoneId);
   return !!zone && zone.boss !== '' && HubClient.isCleared(zoneId, zone.acts.length);
 }
+/** A ticket can be started. Shared by the screen and firstTicket. */
+export function isStageUnlocked(zoneId: string, stage: number): boolean {
+  const zone = ZoneRegistry.getZone(zoneId);
+  if (!zone || !ZoneRegistry.isReleased(zoneId) || !Scenes.exists(ZoneRegistry.stagePath(zoneId, stage))) return false;
+  return stage > zone.acts.length ? isBossUnlocked(zoneId) : isActUnlocked(zoneId, stage);
+}
+
+/**
+ * The ticket the title opens on: the stage last played this visit, else the newest open one: the
+ * one after the furthest cleared (or that one while the next is locked). The first when nothing
+ * is cleared or there is nothing left.
+ */
+export function firstTicket(tickets: readonly { zone: Zone; act: number }[]): number {
+  const open = (i: number) => !!tickets[i] && isStageUnlocked(tickets[i]!.zone.id, tickets[i]!.act);
+  const last = tickets.findIndex((t) => t.zone.id === SceneRouter.zoneId && t.act === SceneRouter.stage);
+  if (open(last)) return last;
+  const furthest = tickets.map((t) => HubClient.isCleared(t.zone.id, t.act)).lastIndexOf(true);
+  if (furthest < 0 || furthest === tickets.length - 1) return 0;
+  return open(furthest + 1) ? furthest + 1 : furthest;
+}
+
 export function skinLabel(body: string): string {
   switch (body) {
     case ITEM_GOLDEN:

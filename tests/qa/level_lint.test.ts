@@ -14,6 +14,7 @@ import { BoundsRect, Marker } from '../../src/levels/common/level_nodes';
 import type { LevelRoot } from '../../src/levels/common/level_root';
 import { placeItemBoxes, registerNewContent } from '../../src/levels/content';
 import { isConfigurable, Props } from '../../src/levels/common/props';
+import { Checkpoint } from '../../src/levels/objects/checkpoint';
 import { ItemBox } from '../../src/levels/objects/item_box';
 import { ENEMY_SCENES, registerEnemies } from '../../src/levels/registry_enemies';
 import { registerObjects } from '../../src/levels/registry_objects';
@@ -329,6 +330,29 @@ describe('enemy placement rules (test_enemy_placement_rules.gd)', () => {
       w.addChild(e);
       step(2);
       expect(rules(L.lint(w), 'error').includes('enemy.crest'), `enemy ${dx} px past the crest`).toBe(flagged);
+    }
+  });
+
+  it('a checkpoint before a steep climb warns only when holding right from a standstill there cannot climb it', () => {
+    // The run-up from the post buys only so much of a 1:2 climb: a low one is walked over, a high one stalls him.
+    for (const [rise, runup, flagged] of [
+      [32, 40, false],
+      [160, 40, true],
+      [160, 200, false], // out of the rule's reach: not "right after" the post
+    ] as const) {
+      SceneRouter.zoneId = 'test_zone';
+      SceneRouter.stage = 1;
+      const w = qa.world();
+      qa.rect(w, new Rect2(-600, 0, 1400, 300));
+      const hill = new StaticBody2D('Hill');
+      hill.collisionLayer = 1;
+      hill.addShape(polygonShape([new Vec2(0, 0), new Vec2(2 * rise, -rise), new Vec2(800, -rise), new Vec2(800, 0)]));
+      w.addChild(hill);
+      const post = new Checkpoint();
+      post.position = new Vec2(-runup, -19);
+      w.addChild(post);
+      step(2);
+      expect(rules(L.lint(w), 'warn').includes('momentum.checkpoint'), `${rise} px climb, ${runup} px after the post`).toBe(flagged);
     }
   });
 

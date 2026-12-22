@@ -2,7 +2,8 @@
 // unfinished seam. Jump, accept, pause or a tap leaves after a short grace.
 // Watching it to the end leaves on its own. Nothing here waits for a second
 // confirm. The run underneath has not started yet, or (after The Executive)
-// the credits are next. Each beat plays one voice blip as it appears.
+// the credits are next; that card ignores presses left over from the tally
+// (PressGate). Each beat plays one voice blip as it appears.
 
 import { Audio } from '../../core/audio';
 import { SceneRouter } from '../../core/scene_router';
@@ -13,12 +14,17 @@ import type { Gfx } from '../../runtime/gfx';
 import { Input } from '../../runtime/input';
 import { Node, type InputEventLike } from '../../runtime/node';
 import { VIEW_H, VIEW_W } from '../../runtime/tree';
-import { setCue, type StoryCue } from '../../story/cue';
+import { setCue, storyZone, type StoryCue } from '../../story/cue';
 import { StoryFlags } from '../../story/flags';
 import { beatSeconds, beatsFor, cardLines, INPUT_GRACE, type StoryLine } from '../../story/lines';
 import { MenuBackdrop } from '../common/menu_backdrop';
+import { PressGate } from '../common/press_gate';
+import { LOADING_TEXT } from '../loading_sign';
 import { COLORS, drawCentered, lineHeight, UiLayer, type TextStyle } from '../common/theme';
 import { playBlip } from './story_overlay';
+
+/** The mansion is cream stone: white words need it darker. */
+const PALE_DIM = 0.4;
 
 class StoryPaint extends UiLayer {
   constructor(private readonly screen: StoryScreen) {
@@ -34,13 +40,16 @@ export class StoryScreen extends Node {
   readonly beats: StoryLine[][];
   beat = 0;
   private clock = 0;
+  /** The cards after the last tally: the credits are next, so tapping through must not skip them. */
+  private readonly gate: PressGate | null;
   private leaving = false;
 
   constructor(readonly cue: StoryCue) {
     super('Story');
     this.beats = beatsFor(cue);
-    const dim = cue.kind === 'incomplete' ? 0.62 : cue.kind === 'portal' ? 0.28 : 0.12;
-    this.addChild(new MenuBackdrop(196, dim));
+    const dim = cue.kind === 'incomplete' ? 0.62 : cue.kind === 'portal' ? 0.28 : storyZone(cue) === 'z3_capital_mansion' ? PALE_DIM : 0.12;
+    this.gate = cue.kind === 'incomplete' || cue.kind === 'portal' ? new PressGate(INPUT_GRACE) : null;
+    this.addChild(new MenuBackdrop(196, dim, storyZone(cue)));
     this.addChild(new StoryPaint(this));
   }
 
@@ -64,8 +73,8 @@ export class StoryScreen extends Node {
   override process(delta: number): void {
     if (this.leaving) return;
     this.clock += delta;
-    const skip = this.clock >= INPUT_GRACE && (Input.isActionJustPressed('jump') || Input.isActionJustPressed('ui_accept') || Input.isActionJustPressed('pause'));
-    if (skip) {
+    this.gate?.update(delta);
+    if ((Input.isActionJustPressed('jump') || Input.isActionJustPressed('ui_accept') || Input.isActionJustPressed('pause')) && this.accepts()) {
       this.finish(true);
       return;
     }
@@ -77,8 +86,19 @@ export class StoryScreen extends Node {
   }
 
   override input(ev: InputEventLike): void {
-    if (this.leaving || this.clock < INPUT_GRACE) return;
-    if (ev.kind === 'pointer' && ev.pressed && !ev.echo) this.finish(true);
+    if (this.leaving) return;
+    if (ev.kind === 'pointer' && ev.pressed && !ev.echo && this.accepts()) this.finish(true);
+  }
+
+  /** Whether the press that just came counts. */
+  private accepts(): boolean {
+    return this.gate ? this.gate.press() : this.clock >= INPUT_GRACE;
+  }
+
+  /** The line at the bottom: how to skip, or that the stage is still on its way. */
+  hintText(): string {
+    if (this.leaving) return LOADING_TEXT;
+    return (this.gate ? this.gate.isOpen() : this.clock >= INPUT_GRACE) ? 'JUMP OR TAP TO SKIP' : '';
   }
 
   /** Skip leaves at once. Watching the opening through still offers the zone card. */
@@ -110,7 +130,7 @@ export class StoryScreen extends Node {
       drawCentered(g, line.text, y, style);
       y += lineHeight(style) + 8;
     }
-    if (this.clock >= INPUT_GRACE) drawCentered(g, 'JUMP OR TAP TO SKIP', VIEW_H - 16, 'outline');
+    drawCentered(g, this.hintText(), VIEW_H - 16, 'outline');
   }
 
   private markWear(): void {

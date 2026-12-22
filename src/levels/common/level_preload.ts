@@ -1,7 +1,7 @@
 // Art a level draws from its first frame: the zone's tile atlas, terrain
 // materials and backdrop layers, the props, enemies and floor hazards, the
 // zone's accessory for Sproto, the Zone 4 enemy atlas and the boss sheets. A level's scene factory loads these before the scene
-// swaps in (the old scene keeps running meanwhile), so nothing pops in.
+// swaps in (the old scene stays on screen meanwhile), so nothing pops in.
 // Capped: a slow or failing image never holds the level back for long.
 
 import { assetUrl, preload } from '../../runtime/assets';

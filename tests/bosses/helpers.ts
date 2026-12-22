@@ -335,7 +335,7 @@ export class BossBot {
     else if (player.grounded) jumps = JUMPS;
     else if (this.jumpHeld > 0 && !this.hopping) jumps = [{ jump: 'full', delay: 0 }, { jump: 'none', delay: 0 }];
     else jumps = [{ jump: 'none', delay: 0 }];
-    const throwing = boss.position.y < info.floorY - 100 && (!!boss.currentTelegraph()?.plan.aimed || threats.some((t) => !t.body && t.vel.y > 0.5 && t.rect.center.y < info.floorY - 60));
+    const throwing = boss.position.y < info.floorY - 60 && (!!boss.currentTelegraph()?.plan.aimed || threats.some((t) => !t.body && t.vel.y > 0.5 && t.rect.center.y < info.floorY - 60));
     let best: Option = { to: p.x, jump: 'none', delay: 0 };
     let bestCost = Infinity;
     for (const to of spots) {

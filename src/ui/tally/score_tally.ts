@@ -15,7 +15,7 @@
 // to the hub" only once the hub credited them, the hub's Ticket limit when
 // it refused this earn for a cap, and otherwise that they wait for the next
 // visit (offline, or this visit ended), were refused, or could not be kept
-// because browser storage is full (bankedLineFor).
+// or confirmed because browser storage is full or failed (bankedLineFor).
 // Only clears in a live hub session bank: standalone shows no Ticket line.
 //
 // After an act, a line shows this clear's time on the attempt clock
@@ -71,6 +71,8 @@ const GAP = '   ';
 export const HUB_LIMIT_LINE = 'Hub Ticket limit reached';
 export const HUB_REFUSED_LINE = 'The hub refused these Tickets';
 export const STORAGE_FULL_LINE = 'Tickets not saved: storage full';
+/** The browser refused its database, so the next visit would fail too: no promise. */
+export const STORAGE_FAILED_LINE = 'Tickets not confirmed: storage error';
 
 /** The tally's Ticket line for `amount` Tickets banked as `b` (HubClient.lastBanked). */
 export function bankedLineFor(amount: number, b: BankedEarn | null): string {
@@ -80,6 +82,7 @@ export function bankedLineFor(amount: number, b: BankedEarn | null): string {
   // The hub refused this earn for its session or daily cap: nothing was added.
   if (b?.capped === true) return HUB_LIMIT_LINE;
   if (b?.failure === 'refused') return HUB_REFUSED_LINE;
+  if (b?.failure === 'storage') return STORAGE_FAILED_LINE;
   // Not credited and its key is only in this page (and the SDK outbox): say why.
   if (b?.failure && b.unsaved === true) return STORAGE_FULL_LINE;
   if (b?.failure === 'ended') return `Visit ended: +${amount} Tickets next visit`;
@@ -98,6 +101,7 @@ function bankedLines(amount: number): string[] {
     HUB_LIMIT_LINE,
     HUB_REFUSED_LINE,
     STORAGE_FULL_LINE,
+    STORAGE_FAILED_LINE,
   ];
 }
 /** Points per second moved into the score while counting (100 a frame at 60). */

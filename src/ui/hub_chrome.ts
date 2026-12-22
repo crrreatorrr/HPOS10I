@@ -3,8 +3,8 @@
 // server balance, or '--' with no hub session) and a RETURN TO HUB button.
 // The balance is display only: nothing here spends, exchanges or earns.
 // When something went wrong with the hub, a notice sits before them
-// (HubClient.hubNotice(): VISIT ENDED, SAVE NOT SYNCED, SAVE OFFLINE or SAVE
-// FAILED), with what it means as its tooltip and accessible name.
+// (HubClient.hubNotice(): NOT CONNECTED, NOT SAVING, VISIT ENDED, SAVE NOT
+// SYNCED, SAVE OFFLINE or SAVE FAILED), with what it means as its tooltip and accessible name.
 //
 // RETURN TO HUB goes to the hub at once from the menus (title, zone select,
 // game over, ending). Mid-run (SceneRouter.inGameplay()) it asks first,
@@ -12,7 +12,8 @@
 // banked only when it is cleared.
 //
 // CSS and DOM only (no art). It follows the canvas size and position, and in
-// touch mode it sits left of the touch pause button. When the canvas is so
+// touch mode it sits left of the touch pause button, and the button takes taps
+// from a little around it (TOUCH_REACH), never as far as the pause button. When the canvas is so
 // narrow that the bar (its font never goes under 10 px) would reach over the
 // HUD's top rows, it moves into the page above the canvas if there is room. A mouse click or tap
 // never moves keyboard focus off the canvas; Tab can still reach the button.
@@ -26,9 +27,14 @@ import { PAUSE_CENTER, PAUSE_HIT_RADIUS } from './touch_controls/touch_controls'
 
 export const CHROME_ID = 'hub-chrome';
 export const RETURN_LABEL = 'RETURN TO HUB';
+/** The button's label while the game leaves (it waits up to a few seconds for the last writes). */
+export const LEAVING_LABEL = 'LEAVING...';
 export const TICKETS_LABEL = 'HUB TICKETS';
 /** Gap to the canvas edges, in game pixels. */
 export const CHROME_MARGIN = 4;
+
+/** In touch mode, how far above and below itself the button takes a tap, in CSS px. */
+export const TOUCH_REACH = 14;
 
 /** What asks "EXIT TO HUB?" mid-run (the pause menu). */
 export interface ExitAsker {
@@ -129,6 +135,14 @@ const STYLE = `
   box-shadow: 0 0.15em 0 #a8791a;
   touch-action: manipulation;
 }
+#${CHROME_ID}[data-touch='on'] button {
+  position: relative;
+}
+#${CHROME_ID}[data-touch='on'] button::after {
+  content: '';
+  position: absolute;
+  inset: -${TOUCH_REACH}px -4px;
+}
 #${CHROME_ID} button:hover {
   background: #ffe88a;
 }
@@ -146,7 +160,7 @@ export class HubChrome {
   readonly root: HTMLElement;
   readonly value: HTMLElement;
   readonly button: HTMLButtonElement;
-  /** VISIT ENDED / SAVE NOT SYNCED / ...: hidden when all is well. */
+  /** NOT CONNECTED / NOT SAVING / VISIT ENDED / SAVE NOT SYNCED / ...: hidden when all is well. */
   readonly notice: HTMLElement;
   private readonly tickets: HTMLElement;
 
@@ -216,6 +230,7 @@ export class HubChrome {
     this.value.textContent = text;
     this.root.dataset.session = HubClient.inSession ? 'on' : 'off';
     this.tickets.setAttribute('aria-label', text === '--' ? `${TICKETS_LABEL}: no hub session` : `${TICKETS_LABEL}: ${text}`);
+    this.button.textContent = HubClient.leaving ? LEAVING_LABEL : RETURN_LABEL;
     const notice = HubClient.hubNotice();
     this.notice.textContent = notice.text;
     this.notice.style.display = notice.text === '' ? 'none' : '';
@@ -235,6 +250,7 @@ export class HubChrome {
     const at = chromePlacement(r, viewW, size.offsetWidth ?? 0, size.offsetHeight ?? 0, Display.isTouch);
     this.root.style.top = `${at.top}px`;
     this.root.style.right = `${at.right}px`;
+    this.root.dataset.touch = Display.isTouch ? 'on' : 'off';
     this.root.dataset.place = at.above ? 'above' : 'canvas';
   }
 }

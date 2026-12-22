@@ -285,6 +285,9 @@ describe('ZoneSelect', () => {
   beforeEach(() => {
     resetProgress();
     clearAllActs();
+    // The screen opens on the act last played: Zone 1 Act 1 in these tests.
+    SceneRouter.zoneId = 'z1_retro_rush_hills';
+    SceneRouter.stage = 1;
   });
 
   afterEach(() => {

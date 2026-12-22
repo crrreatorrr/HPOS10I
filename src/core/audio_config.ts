@@ -155,6 +155,8 @@ export const RECOVERY = {
   fetchRetryDelayMs: 750,
   /** At most this many extra fetches per file and format. */
   fetchRetries: 1,
+  /** A sound whose download failed is fetched again when it is next wanted, at the soonest after this (ms), or once the browser is back online. */
+  failedRetryMs: 15000,
   /** While an unlocked context is interrupted (iOS call, Siri) or suspended by the system, try resume() this often (frames). */
   resumeEveryFrames: 60,
   /** A gamepad press while locked tries resume() at most this often (frames); browsers that count it as a gesture unlock. */

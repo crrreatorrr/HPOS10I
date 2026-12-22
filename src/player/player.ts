@@ -333,7 +333,7 @@ export class Player extends Node2D {
     if (velocityPf.x !== 0) this.facing = signf(velocityPf.x);
     this._jumped = false;
     this._airLocked = false;
-    this.moves.cancelLateJump();
+    this.moves.onLaunch();
     this.changeState('spring');
   }
 
@@ -837,6 +837,7 @@ export class Player extends Node2D {
   private stickToGround(): void {
     if (!this.groundFloorCheck(SNAP_MAX)) {
       this.leaveGround();
+      this.endCharge();
       this.moves.onFloorLost();
     }
     const a = degToRad(this.groundAngle);
@@ -1019,7 +1020,8 @@ export class Player extends Node2D {
     const a = degToRad(this.groundAngle);
     this._vel = new Vec2(Math.cos(a), -Math.sin(a)).mul(this._gsp);
     this.moves.onLand();
-    this.updateGroundState();
+    // A shield bounce has already left the ground again, as a jump.
+    if (this.grounded) this.updateGroundState();
     return true;
   }
 
@@ -1032,6 +1034,14 @@ export class Player extends Node2D {
     this.crouching = false;
     this.lookingUp = false;
     this._skidding = false;
+  }
+
+  /** The floor went away under a spin dash or charge run: he falls like anyone standing there. */
+  private endCharge(): void {
+    if (this._state !== 'spindash' && this._state !== 'peelout') return;
+    this.spindashCharge = 0;
+    this.setBall(false);
+    this.updateGroundState();
   }
 
   private deadStep(p: PhysicsConstants, dt: number): void {
@@ -1074,6 +1084,7 @@ export class Player extends Node2D {
     if (sink > Math.max(this._rideDown, 0) + p.gravity + SNAP_BASE) {
       this._vel = this._vel.add(down.mul(Math.max(this._rideDown, 0) * FPS));
       this.leaveGround();
+      this.endCharge();
       return;
     }
     this._rideDown = sink;

@@ -362,6 +362,42 @@ describe('emeralds and GameState', () => {
   );
 });
 
+describe('lives and score pay once per run', () => {
+  beforeEach(() => GameState.resetGame());
+
+  it('the 100-ticket life does not pay again after RESTART or RESTART ACT, but does after a death', () => {
+    GameState.startLevel(Z1, 1);
+    GameState.addTickets(100);
+    expect(GameState.lives).toBe(START_LIVES + 1);
+    GameState.restartFromCheckpoint(true); // RESTART
+    GameState.addTickets(100);
+    GameState.startLevel(Z1, 1); // RESTART ACT
+    GameState.addTickets(100);
+    expect(GameState.lives).toBe(START_LIVES + 1);
+    GameState.restartFromCheckpoint(); // a death (which took a life)
+    GameState.addTickets(100);
+    expect(GameState.lives).toBe(START_LIVES + 2);
+    GameState.startLevel(Z1, 2); // another act
+    GameState.addTickets(100);
+    expect(GameState.lives).toBe(START_LIVES + 3);
+  });
+
+  it('a box pays once per act and run; a new run pays again', () => {
+    GameState.startLevel(Z1, 1);
+    expect(GameState.isBoxPaid('100,0')).toBe(false);
+    expect(GameState.payBox('100,0')).toBe(true);
+    expect(GameState.payBox('100,0')).toBe(false);
+    GameState.restartFromCheckpoint(true);
+    GameState.startLevel(Z1, 1);
+    expect(GameState.isBoxPaid('100,0')).toBe(true);
+    GameState.startLevel(Z1, 2);
+    expect(GameState.payBox('100,0')).toBe(true);
+    GameState.resetGame();
+    GameState.startLevel(Z1, 1);
+    expect(GameState.payBox('100,0')).toBe(true);
+  });
+});
+
 describe('attempt clock, clean runs and the chain score', () => {
   it('the attempt clock counts with the act clock and is never rewound; a restart makes the run unclean', () => {
     GameState.resetGame();
@@ -463,6 +499,27 @@ describe('SceneRouter', () => {
       SceneRouter.stageStarted.disconnect(onStage);
     }),
   );
+
+  it('START on the title is a new run: lives and score do not carry over (after LEAVE ACT or the ending)', () => {
+    SceneRouter.startZone(Z1, 1);
+    flush();
+    GameState.addScore(1234);
+    GameState.loseLife();
+    GameState.loseLife();
+    SceneRouter.goTitle();
+    flush();
+    SceneRouter.startZone(Z1, 2);
+    flush();
+    expect(GameState.lives).toBe(START_LIVES);
+    expect(GameState.score).toBe(0);
+    // Within the run both are kept.
+    GameState.addScore(50);
+    GameState.addLife();
+    SceneRouter.nextStage();
+    flush();
+    expect(GameState.lives).toBe(START_LIVES + 1);
+    expect(GameState.score).toBe(50);
+  });
 
   it(
     'only the first scene change of a frame is taken',

@@ -13,7 +13,7 @@ import { Input } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
 import { tree, VIEW_W } from '../../src/runtime/tree';
 import { Display } from '../../src/ui/display';
-import { CHROME_ID, chromeInset, chromePlacement, exitNeedsConfirm, HubChrome, RETURN_LABEL, requestHubExit, type ExitAsker } from '../../src/ui/hub_chrome';
+import { CHROME_ID, CHROME_MARGIN, chromeInset, chromePlacement, exitNeedsConfirm, HubChrome, LEAVING_LABEL, RETURN_LABEL, requestHubExit, TOUCH_REACH, type ExitAsker } from '../../src/ui/hub_chrome';
 import { HUD_RIGHT_X } from '../../src/ui/hud/hud';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
@@ -293,6 +293,34 @@ describe('RETURN TO HUB', () => {
 });
 
 describe('placement', () => {
+  it('in touch mode the button takes taps from around it, short of the pause button (EDG-5)', () => {
+    const { root, chrome, head } = makeChrome();
+    expect(root.dataset.touch).toBe('off');
+    Display.setTouch(true);
+    chrome.place();
+    expect(root.dataset.touch).toBe('on');
+    // At its smallest the button is 16 CSS px high: with the reach it passes 24, even cut off at the top.
+    expect(16 + TOUCH_REACH).toBeGreaterThanOrEqual(24);
+    const rule = /\[data-touch='on'\] button::after \{[^}]*inset: -(\d+)px -(\d+)px;/.exec(head.children[0]!.textContent!);
+    expect(Number(rule?.[1])).toBe(TOUCH_REACH);
+    // Sideways it stays inside the gap to the pause button's own hit circle, on the smallest phone too.
+    expect(Number(rule?.[2])).toBeLessThanOrEqual(CHROME_MARGIN * (568 / VIEW_W));
+  });
+
+  it('says it is leaving while an exit waits for the last writes (HUB-7)', async () => {
+    const { chrome } = makeChrome();
+    let left: () => void = () => {};
+    await connect(new BalanceSdk());
+    vi.spyOn(HubClient.save, 'flush').mockImplementation(() => new Promise<void>((r) => (left = r)));
+    const done = HubClient.exitToHub();
+    expect(chrome.button.textContent).toBe(LEAVING_LABEL);
+    left();
+    await done;
+    HubClient.shutdown();
+    tree.suspended = false;
+    expect(chrome.button.textContent).toBe(RETURN_LABEL);
+  });
+
   it('follows the canvas and clears the touch pause button', () => {
     expect(chromeInset(false)).toBe(4);
     expect(VIEW_W - chromeInset(true)).toBeLessThan(PAUSE_CENTER.x - PAUSE_HIT_RADIUS);

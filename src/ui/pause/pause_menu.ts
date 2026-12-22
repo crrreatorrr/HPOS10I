@@ -4,7 +4,7 @@
 
 import { Audio } from '../../core/audio';
 import { SceneRouter } from '../../core/scene_router';
-import { HubClient } from '../../hub/hub_client';
+import { HubClient, type ClearedTickets } from '../../hub/hub_client';
 import { LevelRoot } from '../../levels/common/level_root';
 import { Moves } from '../../player/moves';
 import { RelicLoadout } from '../../hub/relic_loadout';
@@ -32,6 +32,16 @@ export const QUIET_FRAMES_TO_RESUME = 2;
 export const EXIT_CONFIRM_NOTE = 'THIS RUN ENDS HERE. TICKETS FROM THIS ACT ARE NOT BANKED.';
 /** Under QUIT TO MAIN MENU?. */
 export const QUIT_CONFIRM_NOTE = 'THIS RUN ENDS HERE. TICKETS FROM THIS ACT ARE NOT BANKED.';
+/** Under both once the stage is cleared: what became of its hub Tickets. */
+export const CLEARED_NOTES: Record<ClearedTickets, string> = {
+  none: 'THIS STAGE IS CLEARED.',
+  sending: 'STAGE CLEARED. ITS TICKETS ARE ON THEIR WAY TO THE HUB.',
+  banked: 'STAGE CLEARED. ITS TICKETS ARE BANKED.',
+  waiting: 'STAGE CLEARED. ITS TICKETS WAIT FOR YOUR NEXT VISIT.',
+  unsure: 'STAGE CLEARED. ITS TICKETS ARE NOT CONFIRMED.',
+  limit: 'STAGE CLEARED. HUB TICKET LIMIT REACHED.',
+  refused: 'STAGE CLEARED. THE HUB REFUSED ITS TICKETS.',
+};
 export const MAIN_MENU_INDEX = 5;
 export const CONTROLS_INDEX = 7;
 export const EXIT_HUB_INDEX = 4;
@@ -371,6 +381,13 @@ export class PauseMenu extends UiLayer {
     this.showConfirm(wasOpen ? (this.page === 'options' ? 'options' : 'main') : 'resume', 'hub');
   }
 
+  /** Under the question: leaving a run loses its tickets, but not those of a stage already cleared. */
+  confirmNote(): string {
+    const phase = LevelRoot.find(null)?.phase();
+    if (phase === 'finishing' || phase === 'leaving') return CLEARED_NOTES[HubClient.clearedTickets()];
+    return this.confirmKind === 'title' ? QUIT_CONFIRM_NOTE : EXIT_CONFIRM_NOTE;
+  }
+
   private showConfirm(back: 'main' | 'options' | 'resume', kind: 'hub' | 'title'): void {
     this.confirmBack = back;
     this.confirmKind = kind;
@@ -501,7 +518,7 @@ export class PauseMenu extends UiLayer {
       menu: this.activeMenu(), order: this.page === 'main' ? this.mainOrder() : undefined,
       title: confirm ? (this.confirmKind === 'title' ? 'LEAVE ACT?' : 'EXIT TO HUB?') : settings ? 'SETTINGS' : guide ? 'MOVE GUIDE' : 'PAUSED',
       context, stamp: zone ? { zoneId: zone.id, act: SceneRouter.stage } : undefined, lever: settings || guide ? 'BACK' : 'SELECT',
-      hint: guide && typeof help === 'function' ? help() : confirm ? EXIT_CONFIRM_NOTE : settings ? settingHint(this.options.focused) : FullScreen.notice() || this.restartText,
+      hint: guide && typeof help === 'function' ? help() : confirm ? this.confirmNote() : settings ? settingHint(this.options.focused) : FullScreen.notice() || this.restartText,
       note: !confirm && !settings ? this.relicText : '',
       action: (key) => {
         if (key === 'lever') { if (guide) this.closeGuide(); else if (settings) this.showMain(); else this.activeMenu().activate(); }

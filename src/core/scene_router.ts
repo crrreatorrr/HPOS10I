@@ -6,6 +6,7 @@
 // frame can't both fire.
 
 import { crashGuard } from '../runtime/crash_guard';
+import { ProcessMode } from '../runtime/node';
 import { Signal } from '../runtime/signal';
 import { tree } from '../runtime/tree';
 import { Audio } from './audio';
@@ -50,7 +51,10 @@ class SceneRouterImpl {
 
   /** Starts a zone at a stage (1 = act 1). Resets tickets and the checkpoint. */
   startZone(zoneId: string, stage = 1): void {
-    if (this.claim('startZone')) this.doStartZone(zoneId, stage);
+    if (!this.claim('startZone')) return;
+    // From the title a run always begins: lives and score of the last one do not carry over.
+    if (this.currentId === TITLE_SCENE || this.currentId === ZONE_SELECT_SCENE) GameState.resetGame();
+    this.doStartZone(zoneId, stage);
   }
 
   /** Act 1 -> act 2 -> boss -> next zone (or the ending). */
@@ -101,7 +105,7 @@ class SceneRouterImpl {
   /** The pause menu's Restart: from the checkpoint, no life lost. */
   restart(): void {
     if (!this.claim('restart')) return;
-    GameState.restartFromCheckpoint();
+    GameState.restartFromCheckpoint(true);
     if (this.freeScene !== '') this.changeTo(this.freeScene);
     else this.loadStage();
   }
@@ -239,7 +243,11 @@ class SceneRouterImpl {
     return true;
   }
 
-  /** Switches scenes. Async factories (levels) load first; the old scene keeps running meanwhile. */
+  /**
+   * Switches scenes. Async factories (levels) load first: a menu keeps running meanwhile, an act or
+   * arena stands still (GameState already belongs to the next attempt, so a goal, a death or a
+   * checkpoint in the old one must not count).
+   */
   changeTo(id: string): void {
     if (MENU_SCENES.includes(id)) GameState.timerRunning = false;
     tree.paused = false;
@@ -260,9 +268,10 @@ class SceneRouterImpl {
       });
     };
     if (made instanceof Promise) {
-      // A level still loading (its chunk, then its art): the scene on screen keeps ticking,
-      // and none of that is act time. LevelRoot.ready() starts the clock when the level is in.
+      // A level still loading (its chunk, then its art): none of that is act time.
+      // LevelRoot.ready() starts the clock when the level is in.
       GameState.timerRunning = false;
+      if (this.inGameplay() && tree.currentScene) tree.currentScene.processMode = ProcessMode.DISABLED;
       made.then(apply, (err: unknown) => {
         if (token !== this.loadToken) return;
         console.error(`[SceneRouter] could not load "${id}"`, err);

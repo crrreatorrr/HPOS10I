@@ -775,6 +775,8 @@ class AudioManager implements MusicBackend {
   private stemGen = new Map<StemKey, number>();
   private entryLoads = new Map<string, Promise<void>>();
   private entryState = new Map<string, 'loading' | 'ready' | 'failed'>();
+  /** When a stem's download last failed on the network or the server (Date.now()); never a 404 or a bad file. */
+  private stemFailedAt = new Map<StemKey, number>();
   private queue: SoundEntry[] = [];
   private inFlight = 0;
 
@@ -902,6 +904,7 @@ class AudioManager implements MusicBackend {
       for (const type of GESTURES) target.addEventListener(type, this.onGesture, { capture: true, passive: true });
       doc?.addEventListener?.('visibilitychange', this.onVisibilityChange);
       target.addEventListener('gamepadconnected', this.onPadConnected);
+      target.addEventListener('online', this.onOnline);
       const search = (target as unknown as { location?: { search?: string } }).location?.search ?? '';
       if (/[?&]audiolog=1(&|$)/.test(search)) {
         this.audioLog = [];
@@ -1069,6 +1072,21 @@ class AudioManager implements MusicBackend {
       if (this.locked) this.gamepadUsedWhileLocked();
     } catch (err) {
       this.fault('gamepad', err);
+    }
+  };
+
+  /** The network is back: what failed to download is fetched again now, and music that never started starts. */
+  private readonly onOnline = (): void => {
+    try {
+      if (!this.ctx || !this.stemFailedAt.size) return;
+      for (const stem of this.stemFailedAt.keys()) this.stemFailedAt.set(stem, -Infinity);
+      this.preloadAllSfx();
+      if (this.locked) return;
+      for (const e of this.stageEntries()) this.enqueue(e);
+      // Boss music follows the fight: the director asks for it again itself.
+      if (this.currentMusic && this.currentMusic !== 'boss' && this.director.currentTrack() === '') this.playMusic(this.currentMusic);
+    } catch (err) {
+      this.fault('online', err);
     }
   };
 
@@ -1377,7 +1395,10 @@ class AudioManager implements MusicBackend {
       } catch {
         /* a network error: retryable */
       }
-      if (!retryable || tries >= RECOVERY.fetchRetries) return { buf: null, decodeFailed: false };
+      if (!retryable || tries >= RECOVERY.fetchRetries) {
+        if (retryable) this.stemFailedAt.set(stem, Date.now());
+        return { buf: null, decodeFailed: false };
+      }
       await wait(RECOVERY.fetchRetryDelayMs);
     }
     try {
@@ -1409,7 +1430,7 @@ class AudioManager implements MusicBackend {
     return fallback.buf;
   }
 
-  /** A stem's buffer (null when it failed for good; a failure is cached, so never refetched). */
+  /** A stem's buffer (null when it failed; a failure is cached until mayRetry lets its entry go). */
   private load(stem: StemKey): Promise<AudioBuffer | null> {
     const known = this.loading.get(stem);
     if (known) return known;
@@ -1434,6 +1455,7 @@ class AudioManager implements MusicBackend {
 
   /** Loads an entry's variants; the legacy (or stand-in) file only when none of them work. Never rejects. */
   private loadEntry(e: SoundEntry): Promise<void> {
+    if (this.mayRetry(e)) this.unloadEntry(e);
     const known = this.entryLoads.get(e.id);
     if (known) return known;
     if (!this.ctx) return Promise.resolve();
@@ -1461,8 +1483,17 @@ class AudioManager implements MusicBackend {
     return p;
   }
 
+  /** The entry failed because a download did, long enough ago (or the browser came back online): try again. */
+  private mayRetry(e: SoundEntry): boolean {
+    if (this.entryState.get(e.id) !== 'failed') return false;
+    const leg = this.bank.legacyStem(e);
+    const stems = leg ? [...this.bank.stems(e), leg] : this.bank.stems(e);
+    return stems.some((s) => Date.now() - (this.stemFailedAt.get(s) ?? Infinity) >= RECOVERY.failedRetryMs);
+  }
+
   /** Scope preloads: at most LOAD_CONCURRENCY entries in flight, in order. */
   private enqueue(e: SoundEntry): void {
+    if (this.mayRetry(e)) this.unloadEntry(e);
     if (this.entryLoads.has(e.id) || this.queue.includes(e)) return;
     this.queue.push(e);
     this.pump();
@@ -1493,6 +1524,7 @@ class AudioManager implements MusicBackend {
     for (const s of stems) {
       this.buffers.delete(s);
       this.loading.delete(s);
+      this.stemFailedAt.delete(s);
       this.stemGen.set(s, (this.stemGen.get(s) ?? 0) + 1);
     }
   }

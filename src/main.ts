@@ -21,7 +21,7 @@ import { registerNewContent } from './levels/content';
 import { registerBosses } from './bosses/register';
 import { installPlayerVisuals } from './player/visuals_setup';
 import { TimeFocus } from './player/time_focus';
-import { preload, assetUrl } from './runtime/assets';
+import { allOrStall, assetUrl, loadImage } from './runtime/assets';
 import { crashGuard } from './runtime/crash_guard';
 import { CrashPanel } from './runtime/crash_panel';
 import { Fonts } from './runtime/font';
@@ -37,6 +37,7 @@ import { Display } from './ui/display';
 import { Feedback } from './ui/feedback';
 import { FullScreen } from './ui/fullscreen';
 import { HubChrome } from './ui/hub_chrome';
+import { LoadingSign } from './ui/loading_sign';
 
 /** Ticks the run clock (GameState.levelTime) on physics ticks; pauses with the game. */
 class GameClock extends Node {
@@ -75,6 +76,12 @@ class AudioDriver extends Node {
     Audio.tick(tree.paused, Input.lastDevice === 'pad');
   }
 }
+
+/**
+ * Boot gives up (the RETRY panel) when nothing it waits for arrives for this long: a request that
+ * never answers. Long enough for the biggest image (about 230 KB) on a very slow connection.
+ */
+const BOOT_STALL_MS = 30_000;
 
 /** Integer scaling only when it fills at least this much of the fractional fit. */
 const FILL_FOR_INTEGER = 0.97;
@@ -148,17 +155,17 @@ async function boot(): Promise<void> {
   // The player's remapped keys and buttons, before any input is read.
   Controls.load();
   await migrateGodotSave();
-  await Promise.all([
+  await allOrStall([
     Fonts.load(),
-    preload([
+    ...[
       assetUrl('assets/sprites/common/emerald/emerald.png'),
       assetUrl('assets/sprites/common/emerald/emerald_small.png'),
       // The title and zone select draw these on their first frame. Level art (tiles,
       // hazards, backdrops, boss sheets) loads with each level (levels/common/level_preload.ts).
       assetUrl(COURSE_ART), assetUrl(SHEET_ART), assetUrl(STAMP_ART),
       assetUrl(SPROTO_SHEET),
-    ].filter((u): u is string => !!u)),
-  ]);
+    ].filter((u): u is string => !!u).map(loadImage),
+  ], BOOT_STALL_MS);
 
   // Types and scenes.
   installPlayerVisuals();
@@ -179,6 +186,7 @@ async function boot(): Promise<void> {
   tree.addAutoload(new AudioDriver());
   for (const overlay of ui.overlays) tree.addAutoload(overlay);
   installStory();
+  tree.addAutoload(new LoadingSign());
 
   Input.attach(window);
   Audio.attach(window);

@@ -50,6 +50,11 @@ export class OrbitGuard extends Enemy {
     for (const shield of this.shields) {
       for (const player of shield.playersInside()) {
         if (player.state === 'dead') continue;
+        // Invincibility (the power-up) destroys on touch, shields and all (docs/DESIGN.md).
+        if (player.moves.invincible()) {
+          this.onHit(player);
+          return;
+        }
         if (!player.isAttacking()) {
           player.hurt(shield.globalPosition);
           continue;

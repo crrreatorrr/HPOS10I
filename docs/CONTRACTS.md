@@ -113,9 +113,9 @@ area (mask bit 5) and call the player API below.
 
 | Name | What other code may use |
 |---|---|
-| `GameState` | **Signals:** `ticketsChanged`, `scoreChanged`, `livesChanged`, `checkpointReached`, `levelCompleted`, `levelStarted(zone, act)` (fresh attempts only), `emeraldWon(zone, act)`. **Fields:** `tickets`, `score`, `lives`, `levelTime` (the HUD's act clock: seconds, physics-ticked, rewound to the checkpoint's time by a death or RESTART), `attemptTime` (the honest clock since `startLevel`, never rewound; best times and ranks use it), `cleanRun` (false after a death or a checkpoint restart), `chain` (enemies popped since Sproto last touched the ground), `timerRunning`, `checkpointPosition`, `zoneId`, `act`, `emeralds`, `emeraldJustWon`. **Methods:** `addTickets`, `loseTickets`, `addScore`, `chainScore` (100, 200, 400, 800, then 1000 per enemy of an air chain), `resetChain`, `addLife`, `setCheckpoint`, `completeLevel`, `hasEmerald`, `emeraldCount`. `startLevel`, `restartFromCheckpoint`, `resetGame` and `loseLife` belong to SceneRouter. |
+| `GameState` | **Signals:** `ticketsChanged`, `scoreChanged`, `livesChanged`, `checkpointReached`, `levelCompleted`, `levelStarted(zone, act)` (fresh attempts only), `emeraldWon(zone, act)`. **Fields:** `tickets`, `score`, `lives`, `levelTime` (the HUD's act clock: seconds, physics-ticked, rewound to the checkpoint's time by a death or RESTART), `attemptTime` (the honest clock since `startLevel`, never rewound; best times and ranks use it), `cleanRun` (false after a death or a checkpoint restart), `chain` (enemies popped since Sproto last touched the ground), `timerRunning`, `checkpointPosition`, `zoneId`, `act`, `emeralds`, `emeraldJustWon`. **Methods:** `addTickets`, `loseTickets`, `addScore`, `chainScore` (100, 200, 400, 800, then 1000 per enemy of an air chain), `resetChain`, `addLife`, `payBox` / `isBoxPaid` (an item box pays its score and life once per act and run), `setCheckpoint`, `completeLevel`, `hasEmerald`, `emeraldCount`. `startLevel`, `restartFromCheckpoint`, `resetGame` and `loseLife` belong to SceneRouter. |
 | `Emeralds` | One per act of every zone (8). `Emeralds.NAME` is the display name: a director-approved exception to the originality guardrails, allowlisted for one line of `src/core/emeralds.ts` only, so always show it through `Emeralds.NAME` and never write the word elsewhere. `icon(small)`, `total()`, `allKeys()`, `key()`, `isEmeraldAct()`. |
-| `SceneRouter` | `goTitle()`, `goZoneSelect()`, `startZone(id, stage)`, `nextStage()`, `respawn()` (takes a life, except in free scenes), `restart()` (from the checkpoint), `restartAct()` (the whole stage as a fresh attempt, lives and score kept), `retryStage()` / `canRetryStage()` (after a game over: a fresh game at the same stage), `openScene(id)`, `inGameplay()`, `currentZone()`; `zoneId`, `stage` (1-based; the boss is acts + 1), `freeScene`, `currentId`; `stageStarted`, `sceneChanged`. Only the first scene change per frame takes effect. |
+| `SceneRouter` | `goTitle()`, `goZoneSelect()`, `startZone(id, stage)` (from the title it begins a new run: fresh lives and score), `nextStage()`, `respawn()` (takes a life, except in free scenes), `restart()` (from the checkpoint), `restartAct()` (the whole stage as a fresh attempt, lives and score kept; neither restart pays the 100-ticket life again), `retryStage()` / `canRetryStage()` (after a game over: a fresh game at the same stage), `openScene(id)`, `inGameplay()`, `currentZone()`; `zoneId`, `stage` (1-based; the boss is acts + 1), `freeScene`, `currentId`; `stageStarted`, `sceneChanged`. Only the first scene change per frame takes effect. While the next act or arena loads, the one being left stands still. |
 | `Scenes` | The scene registry: `register(id, factory)` (factories may be async), `exists`, `ids`. Menu ids: `main` (dev menu), `title`, `zone_select`, `game_over`, `ending`. Stages: `level:<zone>/<act>`, `level:test_zone`, `boss:<id>`, playgrounds `playground:<name>`. |
 | `ZoneRegistry` | `allZones(includeTest)`, `getZone(id)`, `stagePath(id, stage)` (a scene id), `nextZoneId(id)`, `isReleased(id)`. Zone: `id`, `name`, `acts`, `boss`, `accessory`, `music`. |
 | `Tuning` | `physics: PhysicsConstants`; read it every tick. |
@@ -422,15 +422,15 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
 
 | Screen | |
 |---|---|
-| Title (`title`) | The Ticket Press opens on the first act. Left/right browse the course roll, up/down select the lever or utility switches, and jump (not the pad's B, which is cancel only), Enter, P or Start activates the focused control. A pointer must press and release on the same control. Settings includes controls and fullscreen where available. The footer shows the one-line parody disclaimer. |
+| Title (`title`) | The Ticket Press opens on the stage last played this visit, else on the newest open one (after the furthest cleared); on Zone 1 Act 1 for a new player or once everything is cleared. Left/right browse the course roll, up/down select the lever or utility switches, and jump (not the pad's B, which is cancel only), Enter, P or Start activates the focused control. A pointer must press and release on the same control. Settings includes controls and fullscreen where available. The footer shows the one-line parody disclaimer. |
 | Zone select (`zone_select`) | Uses the same press. Each of the four zones has two act tickets and a boss ticket. Locked tickets show their unlock condition. The lever calls `SceneRouter.startZone()` only for a released, available, unlocked stage. The paper and footer show the selected stage, best time, rank and emerald status. Existing progress, legacy unlocks and boss practice rules apply. Settings includes the available Relic skins. Cancel returns to the title. |
 | HUD | Score, time, tickets, lives, power-ups; speed lines; the teaching prompt line |
-| Pause menu | During gameplay, pause freezes the simulation and opens a three-row paper strip. Resume, Settings and Leave Act appear first. Further pages offer checkpoint restart, full act restart, hub exit, controls, feedback and browser fullscreen. Leaving the run requires confirmation. Settings shares the paper and machine controls with Pause and includes a move guide for the active input device. |
+| Pause menu | During gameplay, pause freezes the simulation and opens a three-row paper strip. Resume, Settings and Leave Act appear first. Further pages offer checkpoint restart, full act restart, hub exit, controls, feedback and browser fullscreen. Leaving the run requires confirmation; the note under the question says the act's tickets are not banked, or, once the stage is cleared, what became of them (`HubClient.clearedTickets()`). Settings shares the paper and machine controls with Pause and includes a move guide for the active input device. |
 | Controls (`controls/controls_screen.ts`) | Global overlay any menu opens over itself (title, zone select, pause, game over): per action, its keys and pad buttons; choose one and press the new key or button (Esc, B, a tap or 8 s cancel); stick deadzone; RESET TO DEFAULTS; BACK, plus MAIN MENU / HUB as the menu under it offers them, and FULL SCREEN. The menu under it takes no input while it is open. Bindings live in `src/core/controls.ts` |
 | Feedback (`feedback.ts`) | N twice, or SEND FEEDBACK in the pause menu, opens the hub SDK's feedback window (a DOM overlay; `installFeedback`, hub repo `docs/feedback.md`). `Feedback.install(canvas)` runs at boot before any other key listener, so the game never sees N or the keys typed in the window. The screenshot is the whole page: `#game` (which draws the menus, HUD and pause menu) with the page's HTML, the hub chrome bar, drawn over it (SDK 0.7.2). While it is open `tree.suspended` freezes everything and closing restores the exact state. Sends the scene id, mode, player position and state, level time, build id, crash-guard errors and breadcrumbs (act start, checkpoint, death, act clear, boss start/phase/defeat, scene changes). Signed-in hub players only; standalone shows a one-line toast |
-| Hub chrome (`hub_chrome.ts`) | DOM bar over the canvas's top-right on every screen: hub Ticket balance (`HubClient.ticketText()`, `--` with no session; display only) and RETURN TO HUB (straight away from menus, asks through the pause menu mid-run). Before them, only when something went wrong, a notice (`HubClient.hubNotice()`): VISIT ENDED (the hub answered a write with a closed session), SAVE NOT SYNCED (a stale cloud save was refused, `save_conflict`), SAVE OFFLINE (the hub can't be reached; retried) or SAVE FAILED; its tooltip and accessible name say what it means |
+| Hub chrome (`hub_chrome.ts`) | DOM bar over the canvas's top-right on every screen: hub Ticket balance (`HubClient.ticketText()`, `--` with no session; display only) and RETURN TO HUB (straight away from menus, asks through the pause menu mid-run). Before them, only when something went wrong, a notice (`HubClient.hubNotice()`): NOT CONNECTED (this page load was starting a hub visit and it ended without a session: a used ticket, a hub that did not answer; standalone play never shows it), NOT SAVING (browser storage is full or blocked, so progress is lost when the page closes; not shown to an account whose cloud save works), VISIT ENDED (the hub answered a write with a closed session), SAVE NOT SYNCED (a stale cloud save was refused, `save_conflict`), SAVE OFFLINE (the hub can't be reached; retried) or SAVE FAILED; its tooltip and accessible name say what it means. In touch mode the button takes taps 14 CSS px above and below itself (`TOUCH_REACH`); while the game leaves it reads LEAVING... |
 | Touch controls | Global overlay in touch mode; presses the normal actions |
-| Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); a Ticket line when this clear banked in a live hub session, following the hub's answer (`bankedLineFor(n, HubClient.lastBanked)`): "Sending +N Tickets to the hub" until it answers, "+N Tickets sent to the hub" only once credited, "Hub Ticket limit reached" for a cap refusal, "+N Tickets wait for next visit" (no answer or a retryable one), "Visit ended: +N Tickets next visit" (closed session), "The hub refused these Tickets" (final refusal), "Tickets not saved: storage full" (not credited and its key could not be saved); the panel is sized for every one of them; a standalone clear banks nothing and shows no Ticket line |
+| Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); a Ticket line when this clear banked in a live hub session, following the hub's answer (`bankedLineFor(n, HubClient.lastBanked)`): "Sending +N Tickets to the hub" until it answers, "+N Tickets sent to the hub" only once credited, "Hub Ticket limit reached" for a cap refusal, "+N Tickets wait for next visit" (no answer or a retryable one), "Visit ended: +N Tickets next visit" (closed session), "The hub refused these Tickets" (final refusal), "Tickets not saved: storage full" (not credited and its key could not be saved), "Tickets not confirmed: storage error" (the browser's database failed, so the SDK did not send it or could not finish; the next visit may fail the same way, so none is promised); the panel is sized for every one of them; a standalone clear banks nothing and shows no Ticket line |
 | Game over | RETRY STAGE (default: a fresh game at the act or boss arena where the last life went), MAIN MENU, HUB, CONTROLS and FULL SCREEN; one continue prompt in sandbox scenes |
 | Ending | The credits roll, with the saved best rank of all eight acts |
 | Dev menu (`main`), sound hint, rotate hint | The sound hint (gamepad while audio is locked) shows once per screen, on the first press there, for 4 s. |
@@ -449,8 +449,8 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
   2026-12-01): no session (offline, opened directly, a failed or given-up init,
   or after an Exit to Hub that ended the session but never left) means no earn
   is sent or saved for later. A clear made while a hub visit's init is still
-  pending is held in memory and pays only if that init answers with a live
-  session. An in-session earn whose answer was lost is saved with its account
+  pending is held in memory (its earn, its reports and its board time) and
+  counts only if that init answers with a live session. An in-session earn whose answer was lost is saved with its account
   (`owner`) and resent after that account's next successful init; records with
   no owner (standalone clears queued by older builds) are never sent. Caps, key
   mismatches and bad requests are final.
@@ -462,8 +462,8 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
   (`session_closed`, `not_game_session`, `unauthorized`, a 401) sets
   `HubClient.visitEnded` (the chrome shows VISIT ENDED); the earn stays saved
   for the account's next visit. Back online (`online`), the page resends its
-  own unacked earns and a Zone 1 Act 1 post that failed for the network, with
-  the same keys; the SDK's outbox otherwise waits for the next init.
+  own unacked earns, with the same keys, and a Zone 1 Act 1 post that got no
+  answer; the SDK's outbox otherwise waits for the next init.
 - A hub visit's init that has not answered after `VISIT_PENDING_LIMIT_MS`
   (10 s) is treated as unranked while it keeps trying. Every hub request gives
   up after `HUB_REQUEST_TIMEOUT_MS` (15 s, SDK 0.12.0 `requestTimeoutMs`), so a
@@ -495,10 +495,19 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
   Its answer (SDK 0.9.0) adds a granted Relic (`granted`, or `grantedOther`
   for an untyped id) to `relics` and the pets (`granted_items`) to
   `HubClient.grantedItems`.
-- Only Zone 1 Act 1 posts to `hpos10i_act_time`, only from a clean run, and it posts that run's own time (never the saved best) (the server keeps one time
-  per player for this game and ignores unranked runs).
+- Only Zone 1 Act 1 posts to `hpos10i_act_time`, only from a clean run in a
+  live session, and it posts that run's own time (never the saved best). The
+  server keeps one best time per player and board: a Ranked session's on the
+  Ranked board, any other session's on a separate "open" board, which never
+  feeds the Ranked standings and takes no guests. A post is saved under
+  `score_by_run` in `write_keys.json` until the hub answers it; the best one
+  waiting goes out again back online or on the account's next visit, only in
+  the same kind of session (Ranked or not) it was played in. A time made while
+  a slow visit counted as unranked (extras on) is not posted to a Ranked one.
 - The Ticket→Verse exchange is not offered: the server refuses it for this game.
-- `exitToHub()`: waits at most `EXIT_FLUSH_MS` for the cloud save, then sends
+- `exitToHub()`: waits for earns, reports and board times still on their way
+  (at most `EXIT_WRITES_MS`, 3 s; not at all when there are none) and at most
+  `EXIT_FLUSH_MS` for the cloud save, then sends
   what is still unsynced with `store.flushKeepalive()` (SDK 0.9.0,
   feature-detected; the request outlives the page) and navigates once to
   `<hubUrl>#from=hpos10i`. Since SDK 0.13.0 that save names the cloud version
@@ -531,14 +540,18 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
   `emeralds`, `unlock_all`. Every copy (tabs, devices, the cloud) is combined
   by `mergeProgress`: unions for clears and emeralds, the lower time, the
   better rank, `unlock_all` once any copy has it. Stage ids this build does not
-  know are kept but not shown. The largest save is far under `SAVE_MAX_BYTES`.
+  know are kept but not shown. A save with a higher `v` (a newer build's) keeps
+  that `v`, its unknown fields and its unknown ranks through merge and write;
+  in any other save those are junk and dropped. A newer build must therefore
+  accept a save with its own `v` that an older build added clears to. The largest save is far under `SAVE_MAX_BYTES`.
 - The old `hpos10i/progress.json` (v0..v2, `LEGACY_PROGRESS_VERSION` 2, which
   the Godot import fills) is read into the device copy only and never written:
   `unlock_all` comes from its migration from v0 or v1 (every act stays open),
   so an account always starts with progress-based unlocking.
-- Per browser, not progress: `hpos10i/write_keys.json` (earn idempotency, the
-  current run id), `hpos10i/relic_slots.json`, `hpos10i/settings.json`,
-  `hpos10i/controls.json`; imported once from the old Godot build's storage
+- Per browser, not progress: `hpos10i/write_keys.json` (earn idempotency, board
+  times to post, the current run id), `hpos10i/relic_slots.json`,
+  `hpos10i/settings.json`, `hpos10i/controls.json`, `hpos10i/story.json` (story
+  scenes and lines already seen, shared by every account on the browser); imported once from the old Godot build's storage
   (`godot_migration.ts`).
 
 ## Merge gate

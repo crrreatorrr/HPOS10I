@@ -22,7 +22,10 @@
 //   - sinking into and rising out of the opening pose, and retreating after
 //     a hit, the boss is drained: touching it then does nothing (it never
 //     lands on Sproto unannounced), and if it settled onto him its body
-//     spares him until he steps out.
+//     spares him until he steps out;
+//   - a boss that waits at a perch between attacks hangs there on screen,
+//     below the HUD, where a jump reaches it: it is out of the fight there
+//     (`perched`), so touching it does nothing until it comes down.
 // On the 8th hit: `defeated`, then explosions with camera shake, then
 // `exploded` (the arena opens its exit and ends the level).
 // Sound: BossAudio (boss_audio.ts) plays everything from these signals; the
@@ -57,6 +60,16 @@ import { drawSpecialHazard, drawSpecialWarning, prepareSpecial, strikePosition, 
 
 /** A script step per physics tick. */
 export type BossScript = Generator<void, void, void>;
+
+/**
+ * Frames of a throw lobbed up from `drop` px over its landing point so that it
+ * comes down as steeply as one that takes `frames` from `lift` px higher: a
+ * boss at a perch on screen throws over a jumping Sproto, not at him.
+ */
+export function lobFrames(frames: number, drop: number, lift: number, gravity: number): number {
+  const land = (drop + lift) / frames + 0.5 * gravity * frames;
+  return Math.round((land + Math.sqrt(Math.max(0, land * land - 2 * gravity * drop))) / gravity);
+}
 
 /** Waits `frames` ticks. */
 export function* waitFrames(frames: number): BossScript {
@@ -299,6 +312,8 @@ export abstract class Boss extends Node2D {
   private poseStart = 0;
   /** Sinking into or rising out of the opening pose: the boss is drained and harmless to touch. */
   private drained = false;
+  /** Waiting at its perch between attacks: on screen, but out of the fight (the subclass sets it). */
+  protected perched = false;
   /** Players it settled onto while drained: its body spares them until they step out. */
   private spared = new Set<Player>();
 
@@ -663,9 +678,16 @@ export abstract class Boss extends Node2D {
     return false;
   }
 
-  /** True while touching the boss can't hurt (grace, after a hit, sinking into or out of an opening). */
+  /** True while touching the boss can't hurt (grace, after a hit, sinking into or out of an opening, at its perch). */
   isTouchSafe(): boolean {
-    return !this.canHarm() || this.invFrames > 0 || this.drained || this.specialAttack !== null;
+    return !this.canHarm() || this.invFrames > 0 || this.drained || this.perched || this.specialAttack !== null;
+  }
+
+  /** Coming down from the perch: touching it hurts again, but not a player it already overlaps (until he steps out). */
+  protected leavePerch(): void {
+    if (!this.perched) return;
+    this.perched = false;
+    for (const p of [...this.body.playersInside(), ...this.weakPoint.playersInside()]) this.spared.add(p);
   }
 
   private contact(): void {

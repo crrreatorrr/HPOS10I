@@ -11,7 +11,7 @@ import { RANKS, type Rank } from '../../src/core/rank';
 import { ZoneRegistry } from '../../src/core/zone_registry';
 import { GAME_ID, HubClient } from '../../src/hub/hub_client';
 import { HubSave } from '../../src/hub/hub_save';
-import { emptyProgress, mergeProgress, normalizeProgress, type Progress } from '../../src/hub/progress';
+import { emptyProgress, mergeProgress, normalizeProgress, PROGRESS_MODEL, type Progress } from '../../src/hub/progress';
 import { memoryStore, SAVE_KEYS, Storage, type KeyValue } from '../../src/hub/storage';
 import { isActUnlocked, ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
@@ -248,6 +248,15 @@ describe('progress per hub account', () => {
       emeralds: ['z9_future_zone:1'],
       unlock_all: false,
     });
+  });
+
+  it('an impossible 0:00.00 best time is dropped, its clear and emerald are not', () => {
+    const id = `${ZONE_A}:2`;
+    const old = { v: 3, cleared: [id], best_times: { [id]: 0 }, best_ranks: { [id]: 'S' }, emeralds: [id], unlock_all: false };
+    const real = { ...old, best_times: { [id]: 60 } };
+    expect(normalizeProgress(old)).toEqual({ ...old, best_times: {} });
+    expect(PROGRESS_MODEL.merge(old as Progress, real as Progress).best_times).toEqual({ [id]: 60 });
+    expect(PROGRESS_MODEL.merge(real as Progress, old as Progress).best_times).toEqual({ [id]: 60 });
   });
 });
 

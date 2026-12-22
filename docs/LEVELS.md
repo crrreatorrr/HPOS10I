@@ -164,7 +164,7 @@ act, rounded up to 5 s.** The bot clear is recorded there in frames
 - Zone 4: its route pilot with every enemy and no item boxes
   (`tests/levels/z4.test.ts`).
 
-Both tests fail when a change moves an act's par off its recorded clear:
+Both tests fail when a change moves an act's best clear off its recorded frame:
 re-measure, update the row in `BEST_BOT_FRAMES` and this table. Never edit
 `par_seconds` by hand.
 
@@ -178,9 +178,9 @@ re-measure, update the row in `BEST_BOT_FRAMES` and this table. Never edit
 | Z3 Act 1 | 113.3 s (pilot) | 2:50 | 119 s | 144.5 s | 170 s | 255 s | 340 s |
 | Z3 Act 2 | 137.2 s (pilot) | 3:30 | 147 s | 178.5 s | 210 s | 315 s | 420 s |
 | Z4 Act 1 | 152.4 s (route pilot) | 3:50 | 161 s | 195.5 s | 230 s | 345 s | 460 s |
-| Z4 Act 2 | 178.3 s (route pilot) | 4:30 | 189 s | 229.5 s | 270 s | 405 s | 540 s |
+| Z4 Act 2 | 179.7 s (route pilot) | 4:30 | 189 s | 229.5 s | 270 s | 405 s | 540 s |
 
-Measured 2026-11-12 (Zone 3 again on 2026-12-08). Zone 2 Act 2 has a longer par than Zone 3 Act 1 because
+Measured 2026-11-12 (Zone 3 again on 2026-12-08, Zone 4 Act 2 on 2026-12-21). Zone 2 Act 2 has a longer par than Zone 3 Act 1 because
 its broom chase scrolls at a fixed pace for 27 s.
 
 A clear is ranked by r = time / par, on the attempt clock
@@ -256,6 +256,10 @@ Every boss keeps the director's rules:
 - the camera locked to the arena
 - a clear telegraph before every attack
 - on defeat: an explosion, the gate opens, a score tally
+- between attacks Broccoli Head and the Executive (once the roof has split)
+  wait at a perch above their wall, whole on screen and under the HUD's rows.
+  A jump reaches them there, so the perch is out of the fight: touching them
+  neither hurts nor hits until they come down
 
 Difficulty comes from `Difficulty.boss(zone_id)`. **The last two bosses
 are deliberately very difficult** (director):
@@ -335,7 +339,8 @@ dangerous. Aimed specials choose their targets when the warning starts.
   `tests/qa/playtest_bosses.test.ts` (`npm run test:bots`) has the boss bot
   play every arena honestly (controls only, no top-ups, retries from the
   checkpoint): each boss must fall within a few attempts (the Executive
-  within 5, the most of the four) and a player who stands still loses.
+  within 5), the bot beats the Executive the fewest times in ten, and a
+  player who stands still loses.
 
 ## How it's checked
 
@@ -354,9 +359,15 @@ dangerous. Aimed specials choose their targets when the warning starts.
   four zones) and warnings on the test zone. It lists every hazard (group
   `level_hazard`), warns when a moving solid on a fixed timer stands over
   the lowest route, and applies the 2-screen safe-spot rule to hazards.
+- The lint measures that gap along x. `tests/qa/playtest_routes.test.ts`
+  measures it along the way each bot really goes: a checkpoint lights for a
+  player passing up to 320 px above it, unless solid ground lies between (an
+  earlier leg of a folded act), so an upper route has the same 16 screens.
 - Zone 4 is built in code; the lint builds and checks it like the others.
 - **Playtest bot:** it must finish every act that has a level file, and its
-  median time must rise from act to act. Zone 4 is played by its own route
+  median time must rise from act to act, with item boxes off and on
+  (`tests/qa/playtest_boxes.test.ts`; with them on, Zone 3 Act 1 is a known
+  exception, waiting for a decision). Zone 4 is played by its own route
   pilot (`tests/levels/z4.test.ts`), with every enemy, and once more with
   the shipped hooks on (item boxes, time limit, hit-stop). The same runs
   hold every par to the formula above.

@@ -66,7 +66,7 @@ describe('playtest bot (item boxes off)', () => {
       const par = Difficulty.targets(r.act.d).par_seconds;
       const want = Difficulty.parFromBot(best / 60);
       log(`  ${r.act.label}: best deathless bot ${best} frames (${(best / 60).toFixed(1)} s), par ${par} s, S at or under ${(0.7 * par).toFixed(1)} s`);
-      if (par !== want) stale.push(`${r.act.label}: par ${par} s, but the best deathless bot clear is ${best} frames (${(best / 60).toFixed(1)} s) -> ${want} s; BEST_BOT_FRAMES[${r.act.d}] is ${Difficulty.BEST_BOT_FRAMES[r.act.d]}`);
+      if (par !== want || best !== Difficulty.BEST_BOT_FRAMES[r.act.d]) stale.push(`${r.act.label}: par ${par} s, but the best deathless bot clear is ${best} frames (${(best / 60).toFixed(1)} s) -> ${want} s; BEST_BOT_FRAMES[${r.act.d}] is ${Difficulty.BEST_BOT_FRAMES[r.act.d]}`);
     }
     expect(stale).toEqual([]);
   });

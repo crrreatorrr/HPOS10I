@@ -4,7 +4,8 @@
 // runs into it at ground speed 4.5 px/frame or more (the armored pill's
 // threshold), so a box never stops a fast runner. It then bursts, +10 score, and gives its power-up: a shield (absorbs one hit),
 // speed shoes, invincibility or an extra life. Item boxes never give tickets.
-// Landing on one from above bounces him like an enemy.
+// Landing on one from above bounces him like an enemy. Score and the extra life pay once per run:
+// after a death or a restart the other boxes are back for their power-ups, an opened life box is not.
 //
 // Like the breakable wall, the check runs before the player moves and looks
 // one frame ahead, so a roll or a fast run breaks it without losing speed. Item boxes are
@@ -136,6 +137,16 @@ export class ItemBox extends StaticBody2D implements Configurable {
     if ((ITEM_BOX_CONTENTS as readonly string[]).includes(c)) this.content = c as BoxContent;
   }
 
+  override ready(): void {
+    if (this.content === 'life' && GameState.isBoxPaid(this.payKey())) this.queueFree();
+  }
+
+  /** Where it stands names it: every load of an act puts its boxes at the same spots. */
+  private payKey(): string {
+    const at = this.globalPosition;
+    return `${Math.round(at.x)},${Math.round(at.y)}`;
+  }
+
   isBroken(): boolean {
     return this.broken;
   }
@@ -179,7 +190,8 @@ export class ItemBox extends StaticBody2D implements Configurable {
     this.collisionLayer = 0;
     this.clearShapes();
     this.detector.monitoring = false;
-    GameState.addScore(SCORE);
+    const pays = GameState.payBox(this.payKey());
+    if (pays) GameState.addScore(SCORE);
     Audio.play('sfx_item_box_break', soundAt(this.globalPosition));
     const rect = this.boxRect();
     LevelFx.debris(this.parent, rect, FRAME, OUTLINE, 6);
@@ -187,8 +199,9 @@ export class ItemBox extends StaticBody2D implements Configurable {
     if (player) {
       // Landing on it from above (falling): bounce like off an enemy.
       if (!player.grounded && player.velocity.y > 0 && player.globalPosition.y < rect.y) player.bounceOff(rect.y);
-      if (this.content === 'life') GameState.addLife();
-      else player.moves.give(this.content);
+      if (this.content === 'life') {
+        if (pays) GameState.addLife();
+      } else player.moves.give(this.content);
     }
     const icon = new RisingIcon(this.content);
     Effects.spawn(this.parent, icon, rect.center, 30);

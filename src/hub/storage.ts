@@ -1,6 +1,10 @@
 // Synchronous key-value storage for saves: localStorage in the browser, a
 // Map in tests and when storage is blocked (private windows). Every write
 // is one setItem, so a crash never leaves half a file.
+//
+// Reading and writing are judged apart: a localStorage that is full still
+// holds the player's save, so it stays the store and its writes just fail
+// (Storage.saving says so, and the hub chrome tells the player).
 
 export interface KeyValue {
   getItem(key: string): string | null;
@@ -18,28 +22,59 @@ export function memoryStore(): KeyValue & { dump(): Record<string, string> } {
   };
 }
 
-function browserStore(): KeyValue | null {
+const PROBE = '__hpos10i_probe__';
+
+/** localStorage when it can be read, full or not; null when it is missing or blocked. */
+export function browserStore(): KeyValue | null {
   try {
     const s = globalThis.localStorage;
     if (!s) return null;
-    const probe = '__hpos10i_probe__';
-    s.setItem(probe, '1');
-    s.removeItem(probe);
+    s.getItem(PROBE);
     return s;
   } catch {
     return null;
   }
 }
 
-let active: KeyValue = browserStore() ?? memoryStore();
+function canWrite(store: KeyValue): boolean {
+  try {
+    store.setItem(PROBE, '1');
+    store.removeItem(PROBE);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const browser = browserStore();
+let active: KeyValue = browser ?? memoryStore();
+/** A page whose storage is blocked keeps saves in memory only: they never outlive it. */
+let lasting = browser !== null || typeof window === 'undefined';
+let writable = canWrite(active);
 
 export const Storage = {
   get store(): KeyValue {
     return active;
   },
+  /** False when saves are not kept: storage is blocked, or the last write failed (it is full). */
+  get saving(): boolean {
+    return lasting && writable;
+  },
   /** Swaps the backing store (tests). */
   use(store: KeyValue): void {
     active = store;
+    lasting = true;
+    writable = canWrite(store);
+  },
+  /** One write to the store. Throws what the store throws. */
+  setItem(key: string, value: string): void {
+    try {
+      active.setItem(key, value);
+      writable = true;
+    } catch (err) {
+      writable = false;
+      throw err;
+    }
   },
   readJson(key: string): Record<string, unknown> {
     try {
@@ -53,7 +88,7 @@ export const Storage = {
   },
   writeJson(key: string, data: unknown): boolean {
     try {
-      active.setItem(key, JSON.stringify(data));
+      Storage.setItem(key, JSON.stringify(data));
       return active.getItem(key) !== null;
     } catch {
       return false;

@@ -29,13 +29,17 @@ import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
 import { Rect2, Vec2 } from '../../runtime/vec2';
 import { Effects } from '../../player/effects';
-import { Boss, BossHazard, waitFrames, type AttackPlan, type BossScript } from '../boss_base';
+import { Boss, BossHazard, waitFrames, lobFrames, type AttackPlan, type BossScript } from '../boss_base';
 import { BossFx, OUTLINE } from '../boss_fx';
 
 const LOW_Y = -10;
 const HIGH_Y = -78;
-const REST_Y = -134;
-const PERCH_Y = -156;
+/** Where he waits: his hair (69 px up) clears the HUD's rows, 38 px under the top of the view. A jump reaches him there, so he is out of the fight (`perched`). */
+const REST_Y = -84;
+/** A little higher, crossing the arena (his hair passes behind the HUD). */
+const PERCH_Y = -96;
+/** His cans go up this far before they come down. */
+const LOB = 50;
 const TORNADO_Y = -30;
 const ZIP_INSET = 30;
 const OPEN_INSET = 56;
@@ -77,6 +81,7 @@ export class BroccoliHead extends Boss {
   protected override resetPose(): void {
     this.position = new Vec2(this.centerX(), this.arena.floorY + REST_Y);
     this.home = 1;
+    this.perched = true;
   }
 
   private at(side: number, inset: number, y: number): Vec2 {
@@ -149,6 +154,7 @@ export class BroccoliHead extends Boss {
     const settle = (to: Vec2): void => {
       const left = Math.max(1, Math.round(total * 0.75) - frame);
       this.position = this.position.lerp(to, Math.min(1, 1 / left));
+      if (frame >= total * 0.3) this.leavePerch(); // on his way down: from here on he hurts
     };
     if (plan.id === 'zip_low' || plan.id === 'zip_high' || plan.id === 'fakeout') settle(this.at(this.home, ZIP_INSET, this.zipY));
     else if (plan.id === 'tornado') {
@@ -170,8 +176,8 @@ export class BroccoliHead extends Boss {
   }
 
   private canFlight(from: Vec2, to: Vec2): { vel: Vec2; frames: number } {
-    const frames = Math.max(30, Math.min(56, Math.round(Math.abs(to.x - from.x) / 4.5)));
     const dy = to.y - 5 - from.y;
+    const frames = lobFrames(Math.max(30, Math.min(56, Math.round(Math.abs(to.x - from.x) / 4.5))), dy, LOB, CAN_GRAVITY);
     return { vel: new Vec2((to.x - from.x) / frames, (dy - 0.5 * CAN_GRAVITY * frames * frames) / frames), frames };
   }
 
@@ -231,7 +237,9 @@ export class BroccoliHead extends Boss {
       yield* this.dash(stop.x, speed);
       this.pose = 'board';
       yield* waitFrames(this.gapFrames(24));
-      yield* this.glide(new Vec2(stop.x, this.arena.floorY + PERCH_Y), this.gapFrames(26));
+      yield* this.glide(new Vec2(stop.x, this.arena.floorY + PERCH_Y), this.gapFrames(16));
+      this.perched = true;
+      yield* waitFrames(this.gapFrames(10));
       yield* this.glide(this.at(this.home, ZIP_INSET, PERCH_Y), this.gapFrames(34));
       yield* this.glide(this.at(this.home, ZIP_INSET, REST_Y), this.gapFrames(16));
       return;
@@ -240,6 +248,12 @@ export class BroccoliHead extends Boss {
     this.pose = 'board';
     this.home = other;
     Effects.dust(this.parent, new Vec2(this.position.x, this.arena.floorY), -other, 3);
+    yield* this.riseToPerch();
+  }
+
+  /** Up from the floor to his perch: out of the fight as soon as he lifts off (he stays within a jump all the way). */
+  private *riseToPerch(): BossScript {
+    this.perched = true;
     yield* this.glide(this.at(this.home, ZIP_INSET, REST_Y), this.gapFrames(22));
   }
 
@@ -315,7 +329,7 @@ export class BroccoliHead extends Boss {
       yield;
     }
     this.pose = 'board';
-    yield* this.glide(this.at(this.home, ZIP_INSET, REST_Y), this.gapFrames(22));
+    yield* this.riseToPerch();
   }
 
   private halfRect(half: number): Rect2 {
@@ -364,6 +378,7 @@ export class BroccoliHead extends Boss {
     yield* this.glide(spot, this.gapFrames(18));
     this.sinkZone = new Rect2(spot.x - 22, this.arena.floorY - 100, 44, 100);
     yield* this.glide(this.at(this.home, OPEN_INSET, LOW_Y), 24);
+    this.perched = false;
     this.sinkZone = null;
     this.pose = 'comb';
   }
@@ -372,19 +387,21 @@ export class BroccoliHead extends Boss {
     this.pose = 'board';
     yield* this.glide(this.at(this.home, OPEN_INSET, REST_Y), this.gapFrames(20));
     yield* this.glide(this.at(this.home, ZIP_INSET, REST_Y), this.gapFrames(12));
+    this.perched = true;
   }
 
   protected override *recover(): BossScript {
     this.pose = 'board';
     yield* this.glide(new Vec2(this.position.x, this.arena.floorY + PERCH_Y), 30);
     if (this.desperate) {
-      // Zips to a random side after each hit (overhead, out of reach).
+      // Zips to a random side after each hit (overhead, harmless).
       this.home = this.rng.randf() < 0.5 ? -1 : 1;
       yield* this.moveTo(this.at(this.home, ZIP_INSET, PERCH_Y), this.speedPx(5));
     } else {
       yield* this.glide(this.at(this.home, ZIP_INSET, PERCH_Y), 30);
     }
     yield* this.glide(this.at(this.home, ZIP_INSET, REST_Y), 24);
+    this.perched = true;
     yield* waitFrames(this.gapFrames(20));
   }
 
