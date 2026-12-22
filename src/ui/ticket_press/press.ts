@@ -52,13 +52,20 @@ export function pressArt(g: Gfx, path: string): void {
   else g.rect(0, 0, 424, 240, BLUE);
 }
 
-/** Solid, shadow-free ink for the paper and enamel plates. */
+/** The machine's upright squeeze while it is being drawn (machine()). */
+let squeeze = 1;
+
+/**
+ * Solid, shadow-free ink for the paper and enamel plates, centred on `box`. The letters keep their
+ * full height on whole pixels: squeezed with the art they would lose rows of pixels.
+ */
 export function print(g: Gfx, text: string, box: Rect2, large = false, align: 'left' | 'center' | 'right' = 'center', color = INK): void {
   const face = Fonts.ink;
   const scaleY = large ? 2 : 1;
   const scaleX = large ? Math.min(2, box.w / Math.max(1, face.measure(text))) : 1;
-  const y = box.y + Math.floor((box.h - face.lineHeight * scaleY) / 2) + 1;
+  const y = Math.floor((box.y + box.h / 2) * squeeze - (face.lineHeight * scaleY) / 2) + 1;
   g.ctx.save();
+  g.ctx.scale(1, 1 / squeeze);
   g.ctx.translate(box.x, y);
   g.ctx.scale(scaleX, scaleY);
   face.draw(g, text, Vec2.ZERO, color, align, box.w / scaleX);
@@ -83,8 +90,10 @@ const SHEET_HEIGHT = 227;
 
 export function machine(g: Gfx, height: number, draw: () => void): void {
   g.ctx.save();
-  g.ctx.scale(1, height / 240);
+  squeeze = height / 240;
+  g.ctx.scale(1, squeeze);
   draw();
+  squeeze = 1;
   g.ctx.restore();
 }
 
