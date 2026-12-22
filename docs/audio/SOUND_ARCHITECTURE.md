@@ -128,7 +128,9 @@ directly.
 stage's jingles (non-loop tracks such as `mus_act_clear`), so the jingle is decoded before the
 tally needs it. Anything outside the loaded scopes loads on first use and misses that play. Loads
 run 6 at a time (`LOAD_CONCURRENCY`); a network failure is retried once after 750 ms, and a file
-that fails to decode is retried in the other format.
+that fails to decode is retried in the other format. A sound whose download still failed is fetched
+again when it is next wanted, at the soonest 15 s later (`RECOVERY.failedRetryMs`), or at once when
+the browser comes back online. A missing file (404) is not.
 
 ### 2.4 Voices
 

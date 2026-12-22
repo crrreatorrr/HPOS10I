@@ -539,7 +539,10 @@ describe('?audiolog=1', () => {
 });
 
 describe('loading failures', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   async function withFetch(fetchImpl: (url: string) => Promise<unknown>, Ctx: typeof FakeContext = FakeContext) {
     vi.resetModules();
@@ -583,6 +586,79 @@ describe('loading failures', () => {
     expect(springCalls(again.fetch)).toBe(2);
     again.Audio.play('sfx_spring');
     expect(springCalls(again.fetch)).toBe(2); // a failure is cached: no fetch per play
+  });
+
+  const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+  /** Every fetch fails until `net.up`, and every preload has given up; returns the window's listeners too. */
+  async function offlineAudio() {
+    vi.resetModules();
+    vi.useFakeTimers();
+    const net = { up: false };
+    const fetch = vi.fn(async (_url: string) => {
+      if (net.up) return ok;
+      throw new Error('offline');
+    });
+    vi.stubGlobal('fetch', fetch);
+    const { Audio } = await import('../../src/core/audio');
+    const on: Record<string, () => void> = {};
+    Audio.attach({ AudioContext: FakeContext, addEventListener: (type: string, fn: () => void) => (on[type] = fn) } as unknown as Window);
+    Audio.unlock();
+    for (let calls = -1; calls !== fetch.mock.calls.length; ) {
+      calls = fetch.mock.calls.length;
+      await wait(800);
+    }
+    return { Audio, fetch, net, on };
+  }
+
+  it('sounds that failed while offline load again when the browser is back online, once', async () => {
+    const { Audio, fetch, net, on } = await offlineAudio();
+    expect(Audio.bufferFailed('sfx_spring')).toBe(true);
+    Audio.playMusic('title');
+    await wait(800);
+    Audio.tick(false, false);
+    expect(Audio.director.currentTrack()).toBe('');
+    net.up = true;
+    on.online!();
+    await wait(100);
+    expect(Audio.bufferReady('sfx_spring')).toBe(true);
+    expect(Audio.director.currentTrack()).not.toBe('');
+    const calls = fetch.mock.calls.length;
+    on.online!();
+    await wait(1000);
+    expect(fetch.mock.calls.length).toBe(calls);
+  });
+
+  it('without that event a failed sound is tried again when played, at most every failedRetryMs', async () => {
+    const { Audio, fetch, net } = await offlineAudio();
+    const play = () => {
+      for (let i = 0; i < 50; i++) Audio.play('sfx_spring');
+    };
+    await wait(15_000);
+    const calls = springCalls(fetch);
+    play();
+    await wait(800);
+    expect(springCalls(fetch)).toBe(calls + 2); // one more try (two fetches), failed again
+    play();
+    await wait(10_000);
+    play();
+    expect(springCalls(fetch)).toBe(calls + 2);
+    net.up = true;
+    await wait(5_000);
+    Audio.play('sfx_spring');
+    await wait(100);
+    expect(Audio.bufferReady('sfx_spring')).toBe(true);
+  });
+
+  it('a missing file (404) is never asked for again', async () => {
+    const { Audio, fetch } = await withFetch(async () => ({ ok: false, status: 404 }));
+    await settle();
+    const calls = fetch.mock.calls.length;
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
+    Audio.play('sfx_spring');
+    await settle();
+    expect(fetch.mock.calls.length).toBe(calls);
+    vi.restoreAllMocks();
   });
 
   it('decodes with the callback form where decodeAudioData returns nothing (old Safari)', async () => {
