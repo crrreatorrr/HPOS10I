@@ -319,7 +319,8 @@ dangerous. Aimed specials choose their targets when the warning starts.
     be a platform away), and the double briefcase's marks last 0.58 s
 - **Desperation (hits 7–8):**
   - market crash and briefcase storms at once; the crash leaves a
-    four-lane gap there, so the storm landing in it leaves room to dodge
+    four-lane gap there, so the storm landing in it leaves room to dodge,
+    and no wave marks both ledges
   - the phone check shrinks to 0.9 s
   - platforms crumble a second after you land
 - **Final hit:** slow motion, the tie flies off, Sproto poses.
