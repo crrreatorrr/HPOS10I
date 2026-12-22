@@ -368,8 +368,8 @@ dangerous. Aimed specials choose their targets when the warning starts.
 - **Playtest bot:** it must finish every act that has a level file, and its
   median time must rise from act to act, with item boxes off and on
   (`tests/qa/playtest_boxes.test.ts`; with them on, Zone 3 Act 1 is a known
-  exception, waiting for a decision). Zone 4 is played by its own route
-  pilot (`tests/levels/z4.test.ts`), with every enemy, and once more with
+  exception). Holding right alone must not earn Zone 3 Act 1's S rank.
+  Zone 4 is played by its own route pilot (`tests/levels/z4.test.ts`), with every enemy, and once more with
   the shipped hooks on (item boxes, time limit, hit-stop). The same runs
   hold every par to the formula above.
 - **The median rule shapes the levels.** The runner bots hold right and hop

@@ -2,7 +2,8 @@
 // when it starts:
 //   - item boxes, placed by rule along the route (about one every five
 //     screens, alternating the high and the low route), skipped when the
-//     player turned them off or in Ranked; Zone 4 gets no speed shoes;
+//     player turned them off or in Ranked; Zone 4 gets no speed shoes, nor
+//     does the opening of Zone 3 Act 1;
 //   - the classic 10:00 time limit per act (the clock stops at 10:00, the HUD
 //     shows TIME OVER, it costs a life, and the next life starts the clock
 //     again at 0:00);
@@ -93,12 +94,26 @@ const BOX_CONTENTS: readonly BoxSlot[] = ['shield', 'speed_shoes', 'shield', 'in
  * three: its pits and timed platforms are the test there.
  */
 const BOX_CONTENTS_Z3: readonly BoxSlot[] = BOX_CONTENTS.map((c, i) => (c === 'shield' && i === BOX_CONTENTS.lastIndexOf('shield') ? null : c));
+/**
+ * The opening of Zone 3 Act 1 (its first seven spots; the rest follow the zone's
+ * list): no speed shoes and no invincibility. They carried a player who only
+ * held right past every enemy to the goal in 60 s, half the S limit.
+ */
+const BOX_OPENING_Z3A1: readonly BoxSlot[] = BOX_CONTENTS_Z3.map((c) => (c === 'speed_shoes' || c === 'invincibility' ? null : c));
 const BOX_CONTENTS_Z4: readonly BoxSlot[] = BOX_CONTENTS.map((c) => (c === 'speed_shoes' ? null : c));
 
 /** The box contents of a zone, in placement order (null = that spot gets no box). */
 export function boxContentsFor(zoneId: string): readonly BoxSlot[] {
   if (zoneId === 'z4_neon_rush_remix') return BOX_CONTENTS_Z4;
   return zoneId === 'z3_capital_mansion' ? BOX_CONTENTS_Z3 : BOX_CONTENTS;
+}
+
+/** What the `slot`-th spot of an act holds (null = no box there). */
+function boxContentAt(zoneId: string, slot: number): BoxSlot {
+  const opening = zoneId === 'z3_capital_mansion' && SceneRouter.zoneId === zoneId && SceneRouter.stage === 1 ? BOX_OPENING_Z3A1 : [];
+  if (slot < opening.length) return opening[slot]!;
+  const contents = boxContentsFor(zoneId);
+  return contents[slot % contents.length]!;
 }
 
 /** Ends the act with a time over at 10:00, like the classic games. */
@@ -210,7 +225,7 @@ export function placeItemBoxes(root: LevelRoot): number {
   const blockers = root.findChildren<Node2D>((n) => n instanceof Node2D && n.parent !== null && !(n instanceof LevelTicket) && isLevelThing(n));
   const parent = root.getNodeOrNull('Objects') ?? root;
   const spans = keepOutSpans(root);
-  const contents = boxContentsFor(root.currentZoneId());
+  const zoneId = root.currentZoneId();
   let slot = 0;
   let placed = 0;
   let index = 0;
@@ -226,7 +241,7 @@ export function placeItemBoxes(root: LevelRoot): number {
       for (const y of ordered) {
         const at = new Vec2(cx, y);
         if (blockers.some((b) => b.globalPosition.distanceTo(at) < CLEAR_RADIUS)) continue;
-        const content = contents[slot++ % contents.length]!;
+        const content = boxContentAt(zoneId, slot++);
         done = true;
         if (content === null) break;
         const box = new ItemBox(`ItemBox${placed + 1}`);
