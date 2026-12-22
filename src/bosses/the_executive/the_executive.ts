@@ -41,14 +41,17 @@ import { Effects } from '../../player/effects';
 import type { Player } from '../../player/player';
 import { GameCamera } from '../../camera/game_camera';
 import { CurveShape, CurveTerrain } from '../../terrain/curve_terrain';
-import { Boss, BossHazard, waitFrames, type AttackPlan, type BossScript } from '../boss_base';
+import { Boss, BossHazard, waitFrames, lobFrames, type AttackPlan, type BossScript } from '../boss_base';
 import { BossFx, OUTLINE } from '../boss_fx';
 import { RoofPlatform } from './rooftop';
 
 const STAND_INSET = 40;
 const OPEN_INSET = 64;
 const PERCH_INSET = 28;
-const PERCH_Y = -150;
+/** The perch: his head (87 px up) clears the HUD's rows, 38 px under the top of the view. A jump reaches him there, so he is out of the fight (`perched`). */
+const PERCH_Y = -66;
+/** From the perch his briefcases go up this far before they come down. */
+const LOB = 84;
 const RIDE_Y = -8;
 const LANES = 8;
 const CASE_GRAVITY = 0.3;
@@ -288,8 +291,9 @@ export class TheExecutive extends Boss {
 
   private briefcase(from: Vec2, to: Vec2, push: boolean): BossHazard {
     const h = new BossHazard(this, 'Briefcase', new Vec2(14, 10));
-    const frames = Math.max(28, Math.min(54, Math.round(Math.abs(to.x - from.x) / 5)));
     const dy = to.y - 6 - from.y;
+    let frames = Math.max(28, Math.min(54, Math.round(Math.abs(to.x - from.x) / 5)));
+    if (this.perched) frames = lobFrames(frames, dy, LOB, CASE_GRAVITY);
     h.vel = new Vec2((to.x - from.x) / frames, (dy - 0.5 * CASE_GRAVITY * frames * frames) / frames);
     const floor = to.y - 6;
     h.behave = (c) => {
@@ -422,6 +426,7 @@ export class TheExecutive extends Boss {
     // Over to the end of the marked path at perch height, then straight down:
     // he never sweeps the ledges (the safe spots) on the way.
     yield* this.glide(new Vec2(startX, Math.min(perchY, this.position.y)), 10);
+    this.leavePerch();
     yield* this.glide(new Vec2(startX, y), 18);
     this.sound('ride_land');
     const speed = this.speedPx(3.4);
@@ -437,6 +442,7 @@ export class TheExecutive extends Boss {
     this.sound('ride_end');
     this.home = other;
     // Straight up, then over to the perch above the wall.
+    this.perched = true;
     yield* this.glide(new Vec2(endX, perchY), this.gapFrames(16));
     yield* this.glide(this.perchAt(this.home), this.gapFrames(10));
   }
@@ -503,8 +509,9 @@ export class TheExecutive extends Boss {
     const spot = new Vec2(mid.center.x, this.arena.floorY);
     this.sinkZone = new Rect2(spot.x - 22, this.arena.floorY - 130, 44, 130);
     this.pose = 'ride';
-    yield* this.glide(spot.add(new Vec2(0, -100)), 22);
+    yield* this.glide(spot.add(new Vec2(0, PERCH_Y)), 22);
     yield* this.glide(spot, 18);
+    this.perched = false;
     this.sinkZone = null;
     this.pose = 'phone';
   }
@@ -517,6 +524,7 @@ export class TheExecutive extends Boss {
     }
     this.pose = 'ride';
     yield* this.glide(this.perchAt(this.home), this.gapFrames(30));
+    this.perched = true;
   }
 
   protected override *recover(): BossScript {
@@ -524,6 +532,7 @@ export class TheExecutive extends Boss {
       // Hit 4: onto the arrow, then the roof splits.
       this.pose = 'ride';
       yield* this.glide(this.perchAt(this.home), 40);
+      this.perched = true;
       yield* this.splitRoof();
       yield* waitFrames(this.gapFrames(20));
       return;
@@ -532,6 +541,7 @@ export class TheExecutive extends Boss {
       this.pose = 'ride';
       this.home = this.rng.randf() < 0.5 ? -1 : 1;
       yield* this.glide(this.perchAt(this.home), 50);
+      this.perched = true;
     } else {
       this.pose = 'stand';
       yield* this.glide(this.standAt(this.home), 40);

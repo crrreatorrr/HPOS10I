@@ -303,7 +303,7 @@ describe.each(CASES)('$scene', (c) => {
   // docs/LEVELS.md: hits are "landed by jumping or rolling into the weak point" (HPOS-004).
   // A weak point that reaches down to a rolling ball takes a roll along the floor at any
   // speed; one that opens higher up needs a jump, and rolling into the body under it hurts.
-  it.each([3, 6, 10])('a roll along the floor at %d px/frame into the open weak point lands a hit when the ball can reach it', async (speed) => {
+  it.each([3, 6, 10])('a roll along the floor at %d px/frame into the open boss lands a hit when the ball reaches the weak point, and hurts when it opens higher up', async (speed) => {
     const w = await open(c);
     enterArena(w);
     const keep = (): void => {
@@ -314,9 +314,8 @@ describe.each(CASES)('$scene', (c) => {
     const weak = w.boss.weakRect()!;
     const ball = Tuning.physics.roll_height_radius * 2;
     const reach = w.arena.info.floorY - weak.bottom < ball;
-    // The Rug Pull lies flat on the floor with its patch up: a roll must reach it.
-    if (c.scene === 'boss:rug_pull') expect(reach, 'the flat rug is in reach of a roll').toBe(true);
-    if (!reach) return;
+    // The Rug Pull lies flat on the floor with its patch up: a roll must reach it. The others open higher up.
+    expect(reach, 'in reach of a roll').toBe(c.scene === 'boss:rug_pull');
     const side = weak.center.x > (w.arena.info.left + w.arena.info.right) / 2 ? -1 : 1;
     w.player.respawnAt(floorPoint(w, weak.center.x + side * 110));
     step(2);
@@ -328,6 +327,11 @@ describe.each(CASES)('$scene', (c) => {
     const hurts = w.hurts;
     expect(waitFor(() => w.boss.hitsTaken > 0 || w.hurts > hurts || !w.boss.isWeakOpen(), 120)).toBeGreaterThanOrEqual(0);
     release('move_down');
+    if (!reach) {
+      expect(w.hurts, 'the body hurts a roll').toBe(hurts + 1);
+      expect(w.boss.hitsTaken, 'no hit').toBe(0);
+      return;
+    }
     expect(w.hurts, 'Sproto is not hurt').toBe(hurts);
     expect(w.boss.hitsTaken, 'the roll lands a hit').toBe(1);
     expect(w.boss.hitsLeft).toBe(Boss.HITS - 1);
@@ -503,6 +507,7 @@ describe('the Executive over the split roof', () => {
     const ledges = [new Rect2(left, floorY - 80, 56, 80), new Rect2(right - 56, floorY - 80, 56, 80)];
     let sliding = false;
     let slides = 0;
+    let harmful = 0;
     boss.attackStarted.connect((id) => {
       if (id === 'arrow_slide') {
         sliding = true;
@@ -514,8 +519,12 @@ describe('the Executive over the split roof', () => {
       if (GameState.tickets < 20) GameState.addTickets(20);
       parked();
       step(1);
-      if (sliding) for (const r of boss.bodyRects()) for (const l of ledges) expect(r.intersects(l), `frame ${i}: body ${r} over a ledge`).toBe(false);
+      // At his perch above a ledge (before and after the slide) he is harmless; whenever he can hurt, he is clear of them.
+      if (!sliding || boss.isTouchSafe()) continue;
+      harmful += 1;
+      for (const r of boss.bodyRects()) for (const l of ledges) expect(r.intersects(l), `frame ${i}: body ${r} over a ledge`).toBe(false);
     }
+    expect(harmful, 'frames of the slide in which he can hurt').toBeGreaterThan(30);
     expect(slides).toBeGreaterThanOrEqual(1);
   }, 60_000);
 
