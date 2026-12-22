@@ -129,6 +129,19 @@ function rebuildKeyMap(): void {
 }
 rebuildKeyMap();
 
+/**
+ * True for a key pressed with Cmd, Ctrl or Alt: a browser or system shortcut
+ * (Cmd+S, Ctrl+D, Alt+Left), never a game key. The player may bind Ctrl or Alt
+ * themselves: a bound one is held to play, so it makes no shortcuts. AltGr,
+ * which European layouts report as Ctrl+Alt, makes none either.
+ */
+function isShortcut(e: KeyboardEvent): boolean {
+  if (e.metaKey) return !e.code.startsWith('Meta');
+  if (/^(Control|Alt|Shift)/.test(e.code) || e.getModifierState?.('AltGraph')) return false;
+  const bound = (name: string): boolean => KEY_TO_ACTIONS.has(`${name}Left`) || KEY_TO_ACTIONS.has(`${name}Right`);
+  return (e.ctrlKey && !bound('Control')) || (e.altKey && !bound('Alt'));
+}
+
 /** Bindings to apply: actions left out keep their defaults. */
 export interface BindingSet {
   keys?: Partial<Record<Action, readonly string[]>>;
@@ -432,6 +445,13 @@ export class InputManager {
 
   // --- DOM ------------------------------------------------------------------------
 
+  /** Lets go of every key (not pads or touch). */
+  private releaseKeys(): void {
+    const held = new Set<string>();
+    for (const s of this.states.values()) for (const src of s.sources) if (src.startsWith('key:')) held.add(src.slice(4));
+    for (const code of held) this.keyUp(code);
+  }
+
   attach(target: Window): void {
     if (this.attached) return;
     this.attached = true;
@@ -439,6 +459,7 @@ export class InputManager {
       // Esc in browser full screen is the browser's (it leaves full screen): the game ignores it,
       // so one press never both leaves full screen and pauses or backs out of a menu.
       if (e.code === 'Escape' && target.document.fullscreenElement && !this.capture) return;
+      if (isShortcut(e)) return;
       if (this.keyDown(e.code, e.repeat)) {
         // Keep the page from scrolling on arrows and space. F1 is ours too.
         e.preventDefault();
@@ -446,6 +467,8 @@ export class InputManager {
     });
     target.addEventListener('keyup', (e) => {
       if (this.keyUp(e.code)) e.preventDefault();
+      // macOS sends no keyup for a key let go while Cmd is down.
+      if (e.code.startsWith('Meta')) this.releaseKeys();
     });
     target.addEventListener('blur', () => this.releaseAll());
     target.document.addEventListener('visibilitychange', () => {
