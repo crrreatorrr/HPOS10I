@@ -4,8 +4,8 @@
 // FEET says where the shoes are in every frame. The four skins have the same shoes in the same
 // places (tests/items/racing_stripes.test.ts reads the sheets and checks each pixel). Where a leg
 // covers part of a shoe, that part of the bands is left out, and a shoe that is mostly hidden gets
-// none. Nothing at all is drawn while he is a ball, and on the
-// frames of `hurt` and `dead` where the near shoe is covered: there a stripe would sit on his body.
+// none. Nothing is drawn while he is a ball, nor on the frames of `hurt` and `dead` where the near
+// shoe is covered: a stripe there would sit on his body.
 
 import { Color } from '../runtime/color';
 import type { Gfx } from '../runtime/gfx';

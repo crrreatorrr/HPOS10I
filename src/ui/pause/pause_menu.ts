@@ -5,9 +5,9 @@
 import { Audio } from '../../core/audio';
 import { SceneRouter } from '../../core/scene_router';
 import { HubClient, type ClearedTickets } from '../../hub/hub_client';
+import { Items } from '../../items/items';
 import { LevelRoot } from '../../levels/common/level_root';
 import { DebugOverlay } from '../../player/debug_overlay';
-import { Items } from '../../items/items';
 import { Moves } from '../../player/moves';
 import { RelicLoadout } from '../../hub/relic_loadout';
 import type { Gfx } from '../../runtime/gfx';
@@ -79,8 +79,7 @@ export class PauseMenu extends UiLayer {
   readonly guide: MenuList;
   /** EXIT TO HUB (or MAIN MENU) / KEEP PLAYING: the question before leaving a run. */
   readonly confirm: MenuList;
-  /** The player's items from other games. */
-  readonly items: ItemsPage;
+  /** 'main', 'options' or 'confirm' while open. */
   page: 'main' | 'options' | 'confirm' | 'guide' | 'items' = 'main';
   /** What the confirm page asks about: leaving for the hub or for the main menu. */
   confirmKind: 'hub' | 'title' = 'hub';
@@ -88,6 +87,8 @@ export class PauseMenu extends UiLayer {
   /** SETTINGS rows for what left/right on the pause list and F1 do, so a tap reaches them too. */
   private readonly skinRow: MenuItem;
   private readonly debugRow: MenuItem;
+  /** The player's items from other games. */
+  readonly items: ItemsPage;
   /** The last row of the pause list, there only while the hub has items: rows before it keep their numbers. */
   private readonly itemsRow: MenuItem;
   private readonly sheet = new TicketSheet();
@@ -590,18 +591,20 @@ export class PauseMenu extends UiLayer {
     const settings = this.page === 'options';
     const guide = this.page === 'guide';
     const help = this.guide.focused?.data;
-    const stamp = zone ? { zoneId: zone.id, act: SceneRouter.stage } : undefined;
     if (this.page === 'items') {
-      return this.items.view({ stamp, action: (key) => {
-        if (key === 'lever') this.closeItems();
-        else if (key === 'settings') this.showOptions();
-        else if (key === 'hub') this.showConfirm('main', 'hub');
-      } });
+      return this.items.view({
+        stamp: zone ? { zoneId: zone.id, act: SceneRouter.stage } : undefined,
+        action: (key) => {
+          if (key === 'lever') this.closeItems();
+          else if (key === 'settings') this.showOptions();
+          else if (key === 'hub') this.showConfirm('main', 'hub');
+        },
+      });
     }
     return {
       menu: this.activeMenu(), order: this.page === 'main' ? this.mainOrder() : undefined,
       title: confirm ? (this.confirmKind === 'title' ? 'LEAVE ACT?' : 'EXIT TO HUB?') : settings ? 'SETTINGS' : guide ? 'MOVE GUIDE' : 'PAUSED',
-      context, stamp, lever: settings || guide ? 'BACK' : 'SELECT',
+      context, stamp: zone ? { zoneId: zone.id, act: SceneRouter.stage } : undefined, lever: settings || guide ? 'BACK' : 'SELECT',
       hint: guide && typeof help === 'function' ? help() : confirm ? this.confirmNote() : settings ? this.optionHint() : FullScreen.notice() || this.restartText,
       note: !confirm && !settings ? this.relicText : '',
       action: (key) => {
