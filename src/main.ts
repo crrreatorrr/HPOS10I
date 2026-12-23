@@ -2,6 +2,8 @@
 // overlays, input and audio, canvas scaling, the hub connection, then the
 // first scene (a dev target from the URL, or the title).
 
+// First, before any module reads the address (hub/visit.ts).
+import './hub/visit';
 import { Audio } from './core/audio';
 import { Dev } from './core/dev';
 import { GameState } from './core/game_state';

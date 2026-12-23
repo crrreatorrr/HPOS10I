@@ -13,8 +13,8 @@
 // the act started), a line says what became of them, and changes when the
 // hub answers: "Sending +N Tickets to the hub" until then, "+N Tickets sent
 // to the hub" only once the hub credited them, the hub's Ticket limit when
-// it refused this earn for a cap, and otherwise that they wait for the next
-// visit (offline, or this visit ended), were refused, or could not be kept
+// it refused this earn for the day's cap, and otherwise that they wait for the next
+// visit (offline, this visit's cap, or this visit ended), were refused, or could not be kept
 // or confirmed because browser storage is full or failed (bankedLineFor).
 // Only clears in a live hub session bank: standalone shows no Ticket line.
 //
@@ -80,8 +80,8 @@ export function bankedLineFor(amount: number, b: BankedEarn | null): string {
   if (amount <= 0) return '';
   // Credited: the only state that says "sent".
   if (b?.acked === true) return `+${amount} Tickets sent to the hub`;
-  // The hub refused this earn for its session or daily cap: nothing was added.
-  if (b?.capped === true) return HUB_LIMIT_LINE;
+  // The hub refused this earn for a cap: nothing was added. Only a session's cap leaves it waiting.
+  if (b?.capped === true) return b.failure === 'queued' ? `Visit limit: +${amount} Tickets next visit` : HUB_LIMIT_LINE;
   if (b?.failure === 'refused') return HUB_REFUSED_LINE;
   if (b?.failure === 'storage') return STORAGE_FAILED_LINE;
   // Not credited and its key is only in this page (and the SDK outbox): say why.
@@ -99,6 +99,7 @@ function bankedLines(amount: number): string[] {
     bankedLineFor(amount, { ...base, acked: true }),
     bankedLineFor(amount, { ...base, failure: 'queued' }),
     bankedLineFor(amount, { ...base, failure: 'ended' }),
+    bankedLineFor(amount, { ...base, capped: true, failure: 'queued' }),
     HUB_LIMIT_LINE,
     HUB_REFUSED_LINE,
     STORAGE_FULL_LINE,
