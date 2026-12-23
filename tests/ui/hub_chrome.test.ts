@@ -13,7 +13,7 @@ import { Input } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
 import { tree, VIEW_W } from '../../src/runtime/tree';
 import { Display } from '../../src/ui/display';
-import { CHROME_ID, CHROME_MARGIN, chromeInset, chromePlacement, exitNeedsConfirm, HubChrome, LEAVING_LABEL, RETURN_LABEL, requestHubExit, TOUCH_REACH, type ExitAsker } from '../../src/ui/hub_chrome';
+import { CHROME_ID, CHROME_MARGIN, chromeInset, chromePlacement, DETAIL_MS, exitNeedsConfirm, HubChrome, LEAVING_LABEL, RETURN_LABEL, requestHubExit, SIGN_IN_LABEL, TOUCH_REACH, type ExitAsker } from '../../src/ui/hub_chrome';
 import { HUD_RIGHT_X } from '../../src/ui/hud/hud';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
@@ -86,11 +86,13 @@ function fakeDom(canvasRect = { top: 0, right: VIEW_W * 2, width: VIEW_W * 2 }) 
   return { doc, canvas, head, body };
 }
 
-function makeChrome(asker: ExitAsker = { confirmExitToHub: () => undefined }) {
+function makeChrome(asker: ExitAsker = { confirmExitToHub: () => undefined, confirmSignIn: () => undefined }) {
   const dom = fakeDom();
   const chrome = new HubChrome(dom.doc as unknown as Document, dom.canvas as unknown as HTMLCanvasElement, asker);
   return { ...dom, chrome, root: chrome.root as unknown as FakeElement, button: chrome.button as unknown as FakeElement };
 }
+
+const shownButtons = (root: FakeElement) => root.children.filter((c) => c.tag === 'button' && c.style.display !== 'none').map((b) => b.textContent);
 
 // --- A hub SDK double -----------------------------------------------------------------
 
@@ -198,8 +200,7 @@ describe('hub Ticket counter', () => {
     expect(root.id).toBe(CHROME_ID);
     expect(body.children).toContain(root);
     expect(head.children.length).toBe(1); // its <style>
-    const buttons = root.children.filter((c) => c.tag === 'button');
-    expect(buttons.map((b) => b.textContent)).toEqual([RETURN_LABEL]);
+    expect(shownButtons(root)).toEqual([RETURN_LABEL]);
     expect(root.text()).not.toMatch(/EXCHANGE|BUY|SPEND|VERSE/);
   });
 });
@@ -218,7 +219,7 @@ describe('hub notice (HPOS-ON-003/005)', () => {
     HubClient.stateChanged.emit();
     expect(notice.style.display).toBe('');
     expect(notice.textContent).toBe('VISIT ENDED');
-    expect(notice.attrs['aria-label']).toMatch(/Re-enter from the hub/);
+    expect(notice.attrs['aria-label']).toMatch(/Re-enter from the hub|Sign in again/);
     expect(root.text()).toContain('VISIT ENDED');
 
     HubClient.visitEnded = false;
@@ -227,14 +228,98 @@ describe('hub notice (HPOS-ON-003/005)', () => {
     expect(notice.textContent).toBe('SAVE NOT SYNCED');
     expect(notice.attrs.title).toMatch(/kept on this device/);
     // Still display only.
-    expect(root.children.filter((c) => c.tag === 'button').map((b) => b.textContent)).toEqual([RETURN_LABEL]);
+    expect(shownButtons(root)).toEqual([RETURN_LABEL]);
+  });
+});
+
+describe('SIGN IN and the notice on a phone', () => {
+  const canSignIn = (yes: boolean) => vi.spyOn(HubClient, 'canSignIn', 'get').mockReturnValue(yes);
+  const ended = (yes: boolean) => {
+    HubClient.visitEnded = yes;
+    HubClient.stateChanged.emit();
+  };
+
+  it('SIGN IN shows only when there is something to sign in to, asks the pause menu, and gives focus back', () => {
+    const asker = { confirmExitToHub: vi.fn(), confirmSignIn: vi.fn() };
+    const { root, chrome, canvas } = makeChrome(asker);
+    expect(shownButtons(root)).toEqual([RETURN_LABEL]);
+    const can = canSignIn(true);
+    chrome.render();
+    expect(shownButtons(root)).toEqual([SIGN_IN_LABEL, RETURN_LABEL]);
+    const button = chrome.signIn as unknown as FakeElement;
+    expect(button.fire('pointerdown').prevented).toBe(true);
+    button.fire('click');
+    expect(asker.confirmSignIn).toHaveBeenCalledTimes(1);
+    expect(asker.confirmExitToHub).not.toHaveBeenCalled();
+    expect(canvas.focused).toBe(1);
+    can.mockReturnValue(false);
+    chrome.render();
+    expect(shownButtons(root)).toEqual([RETURN_LABEL]);
+  });
+
+  it('the counter makes way for SIGN IN only where the bar has no room', () => {
+    const { root, chrome } = makeChrome();
+    // As the browser measures it: 280 px with the counter, 170 without.
+    Object.defineProperty(root, 'offsetWidth', { get: () => (root.dataset.tight === 'on' ? 170 : 280) });
+    const rect = (width: number) => vi.spyOn(chrome['canvas'], 'getBoundingClientRect').mockReturnValue({ top: 0, right: width, width } as DOMRect);
+    Display.setTouch(true);
+    rect(662);
+    chrome.place();
+    expect(root.dataset.tight).toBe('off'); // no SIGN IN: as ever
+    canSignIn(true);
+    chrome.render();
+    chrome.place();
+    expect(root.dataset.tight).toBe('on');
+    Display.setTouch(false);
+    rect(1272);
+    chrome.place();
+    expect(root.dataset.tight).toBe('off');
+  });
+
+  it('a click on the notice opens and closes what it means, under the bar', () => {
+    const { chrome } = makeChrome();
+    const { notice, detail } = chrome as unknown as { notice: FakeElement; detail: FakeElement };
+    ended(true);
+    expect(detail.style.display).toBe('none'); // a mouse has the tooltip
+    notice.fire('click');
+    expect(detail.style.display).toBe('');
+    expect(detail.textContent).toBe(notice.attrs.title);
+    notice.fire('click');
+    expect(detail.style.display).toBe('none');
+    notice.fire('click');
+    ended(false);
+    expect(detail.style.display).toBe('none');
+  });
+
+  it('in touch mode a new notice explains itself once, on the next menu, never over a run', () => {
+    vi.useFakeTimers();
+    try {
+      const { chrome } = makeChrome();
+      const detail = chrome.detail as unknown as FakeElement;
+      Display.setTouch(true);
+      SceneRouter.openScene(PLAY_SCENE);
+      tree.advance(2);
+      ended(true);
+      expect(detail.style.display).toBe('none');
+      SceneRouter.changeTo('title');
+      tree.advance(2);
+      expect(detail.style.display).toBe('');
+      expect(detail.textContent).not.toBe('');
+      vi.advanceTimersByTime(DETAIL_MS);
+      expect(detail.style.display).toBe('none');
+      SceneRouter.changeTo('zone_select');
+      tree.advance(2);
+      expect(detail.style.display).toBe('none');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
 describe('RETURN TO HUB', () => {
   it('from a menu goes straight to the hub, with no question', () => {
     const exit = vi.spyOn(HubClient, 'exitToHub').mockImplementation(async () => undefined);
-    const asker = { confirmExitToHub: vi.fn() };
+    const asker = { confirmExitToHub: vi.fn(), confirmSignIn: vi.fn() };
     for (const scene of ['title', 'zone_select', 'game_over', 'ending']) {
       SceneRouter.changeTo(scene);
       tree.advance(2);
@@ -247,7 +332,7 @@ describe('RETURN TO HUB', () => {
 
   it('mid-run asks first and does not leave', () => {
     const exit = vi.spyOn(HubClient, 'exitToHub').mockImplementation(async () => undefined);
-    const asker = { confirmExitToHub: vi.fn() };
+    const asker = { confirmExitToHub: vi.fn(), confirmSignIn: vi.fn() };
     const { button, canvas } = makeChrome(asker);
     SceneRouter.openScene(PLAY_SCENE);
     tree.advance(2);

@@ -63,6 +63,14 @@ export const RESTART_HINT_FINISHING = 'STAGE CLEAR';
 const RESTART_INDEX = 1;
 const RESTART_ACT_INDEX = 2;
 
+type ConfirmKind = 'hub' | 'signin' | 'title';
+/** The confirm page's question and its first item. */
+const CONFIRMS: Record<ConfirmKind, { title: string; leave: string }> = {
+  hub: { title: 'EXIT TO HUB?', leave: 'EXIT TO HUB' },
+  signin: { title: 'SIGN IN?', leave: 'SIGN IN' },
+  title: { title: 'LEAVE ACT?', leave: MAIN_MENU_LABEL },
+};
+
 type Device = 'keyboard' | 'pad' | 'touch';
 const DEVICE_COLUMN: Record<Device, number> = { keyboard: 1, pad: 2, touch: 3 };
 
@@ -79,8 +87,8 @@ export class PauseMenu extends UiLayer {
   readonly confirm: MenuList;
   /** 'main', 'options' or 'confirm' while open. */
   page: 'main' | 'options' | 'confirm' | 'guide' = 'main';
-  /** What the confirm page asks about: leaving for the hub or for the main menu. */
-  confirmKind: 'hub' | 'title' = 'hub';
+  /** What the confirm page asks about: leaving for the hub, for its sign-in or for the main menu. */
+  confirmKind: ConfirmKind = 'hub';
 
   /** SETTINGS rows for what left/right on the pause list and F1 do, so a tap reaches them too. */
   private readonly skinRow: MenuItem;
@@ -361,7 +369,8 @@ export class PauseMenu extends UiLayer {
       // The run stands still while leaving (tree.suspended); if the page is still here after
       // the exit's retry window, the menu comes back (onExitAbandoned).
       HubClient.exitAbandoned.once(this.onExitAbandoned, this);
-      this.leave(() => HubClient.exitToHub());
+      const signIn = this.confirmKind === 'signin';
+      this.leave(() => (signIn ? HubClient.signIn() : HubClient.exitToHub()));
     }
   }
 
@@ -400,16 +409,23 @@ export class PauseMenu extends UiLayer {
    * nothing is asked: it goes to the hub at once.
    */
   confirmExitToHub(): void {
-    if (!SceneRouter.inGameplay()) {
-      void HubClient.exitToHub();
-      return;
-    }
+    if (SceneRouter.inGameplay()) this.askOverGame('hub');
+    else void HubClient.exitToHub();
+  }
+
+  /** The same for the hub chrome's SIGN IN: the run would end, so it asks first. */
+  confirmSignIn(): void {
+    if (SceneRouter.inGameplay()) this.askOverGame('signin');
+    else void HubClient.signIn();
+  }
+
+  private askOverGame(kind: ConfirmKind): void {
     const wasOpen = this.open;
     if (!wasOpen) this.openMenu();
     if (!this.open) return;
     this.resumePending = false;
     controlsScreen().close();
-    this.showConfirm(wasOpen ? (this.page === 'options' ? 'options' : 'main') : 'resume', 'hub');
+    this.showConfirm(wasOpen ? (this.page === 'options' ? 'options' : 'main') : 'resume', kind);
   }
 
   /** Under the question: leaving a run loses its tickets, but not those of a stage already cleared. */
@@ -419,10 +435,10 @@ export class PauseMenu extends UiLayer {
     return this.confirmKind === 'title' ? QUIT_CONFIRM_NOTE : EXIT_CONFIRM_NOTE;
   }
 
-  private showConfirm(back: 'main' | 'options' | 'resume', kind: 'hub' | 'title'): void {
+  private showConfirm(back: 'main' | 'options' | 'resume', kind: ConfirmKind): void {
     this.confirmBack = back;
     this.confirmKind = kind;
-    this.confirm.items[0]!.label = kind === 'title' ? MAIN_MENU_LABEL : 'EXIT TO HUB';
+    this.confirm.items[0]!.label = CONFIRMS[kind].leave;
     this.page = 'confirm';
     this.layout();
     // KEEP PLAYING first: a double press never leaves the run by accident.
@@ -558,7 +574,7 @@ export class PauseMenu extends UiLayer {
     const help = this.guide.focused?.data;
     return {
       menu: this.activeMenu(), order: this.page === 'main' ? this.mainOrder() : undefined,
-      title: confirm ? (this.confirmKind === 'title' ? 'LEAVE ACT?' : 'EXIT TO HUB?') : settings ? 'SETTINGS' : guide ? 'MOVE GUIDE' : 'PAUSED',
+      title: confirm ? CONFIRMS[this.confirmKind].title : settings ? 'SETTINGS' : guide ? 'MOVE GUIDE' : 'PAUSED',
       context, stamp: zone ? { zoneId: zone.id, act: SceneRouter.stage } : undefined, lever: settings || guide ? 'BACK' : 'SELECT',
       hint: guide && typeof help === 'function' ? help() : confirm ? this.confirmNote() : settings ? this.optionHint() : FullScreen.notice() || this.restartText,
       note: !confirm && !settings ? this.relicText : '',

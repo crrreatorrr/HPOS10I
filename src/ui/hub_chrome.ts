@@ -5,6 +5,12 @@
 // When something went wrong with the hub, a notice sits before them
 // (HubClient.hubNotice(): NOT CONNECTED, NOT SAVING, VISIT ENDED, SAVE NOT
 // SYNCED, SAVE OFFLINE or SAVE FAILED), with what it means as its tooltip and accessible name.
+// A click or tap on it shows that under the bar. A phone has no tooltips, so in touch mode a new
+// notice also opens it once by itself, on the next menu (never over a run).
+//
+// SIGN IN (HubClient.canSignIn) takes a player without a session, a guest, or one whose session
+// ended to the hub's sign-in and back. Like RETURN TO HUB it asks first mid-run (SIGN IN?). Where
+// the bar has no room for both buttons beside the HUD, the counter makes way.
 //
 // RETURN TO HUB goes to the hub at once from the menus (title, zone select,
 // game over, ending). Mid-run (SceneRouter.inGameplay()) it asks first,
@@ -38,9 +44,15 @@ export const CHROME_MARGIN = 4;
 /** In touch mode, how far above and below itself the button takes a tap, in CSS px. */
 export const TOUCH_REACH = 14;
 
-/** What asks "EXIT TO HUB?" mid-run (the pause menu). */
+export const SIGN_IN_LABEL = 'SIGN IN';
+/** How long a notice explains itself in touch mode, in ms. */
+export const DETAIL_MS = 8000;
+
+/** What asks "EXIT TO HUB?" and "SIGN IN?" mid-run (the pause menu). */
 export interface ExitAsker {
   confirmExitToHub(): void;
+  /** Goes at once from a menu. */
+  confirmSignIn(): void;
 }
 
 /** Leaving for the hub asks first only during a run; menus go straight away. */
@@ -65,6 +77,11 @@ export function chromeInset(touch: boolean): number {
   return Math.max(0, VIEW_W - (center.x - hit)) + CHROME_MARGIN;
 }
 
+/** How wide the bar may be beside the HUD, in CSS px, on a canvas drawn at `scale`. */
+function chromeRoom(scale: number, touch: boolean): number {
+  return (VIEW_W - chromeInset(touch) - HUD_RIGHT_X) * scale;
+}
+
 /**
  * Where the bar goes, in CSS px: on the canvas's top-right corner, or above the canvas when
  * there it would reach left past the HUD (HUD_RIGHT_X) and the page has room above.
@@ -81,9 +98,8 @@ export function chromePlacement(
   const inset = chromeInset(touch);
   const right = Math.round(viewW - canvas.right + inset * scale);
   const onCanvas = Math.round(canvas.top + CHROME_MARGIN * scale);
-  const room = (VIEW_W - inset - HUD_RIGHT_X) * scale;
   const gap = Math.max(4, Math.round(CHROME_MARGIN * scale));
-  if (chromeW > room && chromeH > 0 && canvas.top >= chromeH + 2 * gap) {
+  if (chromeW > chromeRoom(scale, touch) && chromeH > 0 && canvas.top >= chromeH + 2 * gap) {
     return { top: Math.round(canvas.top - chromeH - gap), right, above: true };
   }
   return { top: onCanvas, right, above: false };
@@ -117,13 +133,33 @@ const STYLE = `
 #${CHROME_ID}[data-session='off'] .hub-tickets b {
   color: #8d8fa3;
 }
+#${CHROME_ID}[data-tight='on'] .hub-tickets {
+  display: none;
+}
 #${CHROME_ID} .hub-notice {
+  pointer-events: auto;
+  cursor: help;
   padding: 0.32em 0.55em;
   border-radius: 0.3em;
   background: rgba(70, 18, 24, 0.86);
   box-shadow: inset 0 0 0 1px rgba(255, 140, 120, 0.7);
   color: #ffd2c8;
   white-space: nowrap;
+}
+#${CHROME_ID} .hub-detail {
+  position: absolute;
+  top: calc(100% + 0.6em);
+  right: 0;
+  width: max-content;
+  max-width: 26em;
+  padding: 0.6em 0.8em;
+  border-radius: 0.3em;
+  background: rgba(18, 20, 31, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(255, 140, 120, 0.7);
+  color: #ffd2c8;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
 }
 #${CHROME_ID} button {
   pointer-events: auto;
@@ -138,9 +174,11 @@ const STYLE = `
   box-shadow: 0 0.15em 0 #a8791a;
   touch-action: manipulation;
 }
+#${CHROME_ID}[data-touch='on'] .hub-notice,
 #${CHROME_ID}[data-touch='on'] button {
   position: relative;
 }
+#${CHROME_ID}[data-touch='on'] .hub-notice::after,
 #${CHROME_ID}[data-touch='on'] button::after {
   content: '';
   position: absolute;
@@ -165,7 +203,14 @@ export class HubChrome {
   readonly button: HTMLButtonElement;
   /** NOT CONNECTED / NOT SAVING / VISIT ENDED / SAVE NOT SYNCED / ...: hidden when all is well. */
   readonly notice: HTMLElement;
+  /** What the notice means, under the bar: hidden until it is asked for. */
+  readonly detail: HTMLElement;
+  /** Hidden while there is nothing to sign in to, or no need. */
+  readonly signIn: HTMLButtonElement;
   private readonly tickets: HTMLElement;
+  /** A new notice still has to explain itself (touch mode). */
+  private unread = false;
+  private detailTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly doc: Document,
@@ -184,6 +229,15 @@ export class HubChrome {
     this.notice = doc.createElement('span');
     this.notice.className = 'hub-notice';
     this.notice.setAttribute('role', 'status');
+    this.notice.addEventListener('pointerdown', (e) => e.preventDefault());
+    this.notice.addEventListener('mousedown', (e) => e.preventDefault());
+    this.notice.addEventListener('click', () => this.showDetail(this.detail.style.display === 'none'));
+
+    this.detail = doc.createElement('div');
+    this.detail.className = 'hub-detail';
+    // The notice's accessible name already says it.
+    this.detail.setAttribute('aria-hidden', 'true');
+    this.detail.style.display = 'none';
 
     this.tickets = doc.createElement('span');
     this.tickets.className = 'hub-tickets';
@@ -192,22 +246,17 @@ export class HubChrome {
     this.value = doc.createElement('b');
     this.tickets.appendChild(this.value);
 
-    this.button = doc.createElement('button');
-    this.button.type = 'button';
-    this.button.className = 'hub-return';
-    this.button.textContent = RETURN_LABEL;
-    // A click keeps focus on the canvas, so Space and Enter still play the game afterwards.
-    this.button.addEventListener('pointerdown', (e) => e.preventDefault());
-    this.button.addEventListener('mousedown', (e) => e.preventDefault());
-    // Enter or Space on the button (reached with Tab) presses it, not the game.
-    this.button.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+    this.signIn = this.makeButton('hub-sign-in', SIGN_IN_LABEL, () => {
+      this.asker.confirmSignIn();
+      this.canvas.focus();
     });
-    this.button.addEventListener('click', () => this.press());
+    this.button = this.makeButton('hub-return', RETURN_LABEL, () => this.press());
 
     this.root.appendChild(this.notice);
     this.root.appendChild(this.tickets);
+    this.root.appendChild(this.signIn);
     this.root.appendChild(this.button);
+    this.root.appendChild(this.detail);
     doc.body.appendChild(this.root);
 
     HubClient.stateChanged.connect(() => {
@@ -216,8 +265,39 @@ export class HubChrome {
       this.place();
     });
     Display.touchModeChanged.connect(() => this.place());
+    SceneRouter.sceneChanged.connect(() => this.explain());
     this.render();
     this.place();
+  }
+
+  private makeButton(className: string, label: string, onPress: () => void): HTMLButtonElement {
+    const button = this.doc.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.textContent = label;
+    // A click keeps focus on the canvas, so Space and Enter still play the game afterwards.
+    button.addEventListener('pointerdown', (e) => e.preventDefault());
+    button.addEventListener('mousedown', (e) => e.preventDefault());
+    // Enter or Space on the button (reached with Tab) presses it, not the game.
+    button.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+    });
+    button.addEventListener('click', onPress);
+    return button;
+  }
+
+  private showDetail(on: boolean): void {
+    if (this.detailTimer) clearTimeout(this.detailTimer);
+    this.detailTimer = null;
+    this.detail.style.display = on ? '' : 'none';
+  }
+
+  /** Touch mode: a new notice opens its explanation for a while, once there is no run under it. */
+  private explain(): void {
+    if (!this.unread || SceneRouter.inGameplay()) return;
+    this.unread = false;
+    this.showDetail(true);
+    this.detailTimer = setTimeout(() => this.showDetail(false), DETAIL_MS);
   }
 
   /** The button: asks mid-run, leaves from a menu. Focus goes back to the game. */
@@ -234,11 +314,18 @@ export class HubChrome {
     this.root.dataset.session = HubClient.inSession ? 'on' : 'off';
     this.tickets.setAttribute('aria-label', text === '--' ? `${TICKETS_LABEL}: no hub session` : `${TICKETS_LABEL}: ${text}`);
     this.button.textContent = HubClient.leaving ? LEAVING_LABEL : RETURN_LABEL;
+    this.signIn.style.display = HubClient.canSignIn && !HubClient.leaving ? '' : 'none';
     const notice = HubClient.hubNotice();
     this.notice.textContent = notice.text;
     this.notice.style.display = notice.text === '' ? 'none' : '';
     this.notice.setAttribute('title', notice.detail);
     this.notice.setAttribute('aria-label', notice.detail);
+    if (this.detail.textContent !== notice.detail) {
+      this.detail.textContent = notice.detail;
+      this.unread = notice.detail !== '' && Display.isTouch;
+      this.showDetail(false);
+      this.explain();
+    }
   }
 
   /** Follows the canvas: call after every canvas refit. */
@@ -250,7 +337,13 @@ export class HubChrome {
     // Font first: the placement depends on the bar's size at that font.
     this.root.style.fontSize = `${Math.max(10, Math.round(5 * scale))}px`;
     const size = this.root as { offsetWidth?: number; offsetHeight?: number };
-    const at = chromePlacement(r, viewW, size.offsetWidth ?? 0, size.offsetHeight ?? 0, Display.isTouch);
+    const fit = () => chromePlacement(r, viewW, size.offsetWidth ?? 0, size.offsetHeight ?? 0, Display.isTouch);
+    this.root.dataset.tight = 'off';
+    let at = fit();
+    if (!at.above && this.signIn.style.display !== 'none' && (size.offsetWidth ?? 0) > chromeRoom(scale, Display.isTouch)) {
+      this.root.dataset.tight = 'on';
+      at = fit();
+    }
     this.root.style.top = `${at.top}px`;
     this.root.style.right = `${at.right}px`;
     this.root.dataset.touch = Display.isTouch ? 'on' : 'off';

@@ -1,0 +1,349 @@
+// One login (hub SDK 0.17.0, src/hub/sdk_next.ts), on SDK doubles, so these run with the vendored
+// 0.16.1 too: SIGN IN and what it asks mid-run, the four ways a session ends, and the question on the
+// title. tests/hub/one_login_mock.test.ts plays the same against the SDK's own mock hub.
+
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { HubSdk } from '@hub-sdk';
+import { GameState } from '../../src/core/game_state';
+import { SceneRouter } from '../../src/core/scene_router';
+import { Scenes } from '../../src/core/scenes';
+import { GAME_ID, HubClient } from '../../src/hub/hub_client';
+import type { ImportOffer, ImportResult, SessionState } from '../../src/hub/sdk_next';
+import { memoryStore, Storage } from '../../src/hub/storage';
+import { Input } from '../../src/runtime/input';
+import { Node } from '../../src/runtime/node';
+import { tree } from '../../src/runtime/tree';
+import { PauseMenu } from '../../src/ui/pause/pause_menu';
+import { registerUiScenes } from '../../src/ui/setup';
+import { ADD_LABEL, ImportQuestion, LATER_LABEL, NOT_MINE_LABEL, RESULT_TEXT } from '../../src/ui/zone_select/import_question';
+import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
+
+const ZONE = 'z1_retro_rush_hills';
+const PLAY_SCENE = 'test:one_login_play';
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+}
+
+/** A hub SDK with the members 0.17.0 adds. */
+function nextSdk(opts: { session?: boolean; guest?: boolean } = {}) {
+  let listener: ((s: SessionState) => void) | null = null;
+  let session = opts.session ?? true;
+  const calls: string[] = [];
+  const sdk = {
+    init: async () => ({ playerId: 'p', ranked: false, relics: [], effects: {}, ticketsCapLeft: 20, account: { name: 'kenji', guest: opts.guest ?? false } }),
+    getSession: () => (session ? { token: 't', playerId: 'p', game: GAME_ID, ranked: false, expiresAt: Date.now() + 60_000 } : null),
+    getTicketBalance: async () => ({ balance: 0 }),
+    earnTickets: async (n: number) => (calls.push(`earn ${n}`), { balance: n, capped: false }),
+    reportEvent: async (id: string) => (calls.push(`event ${id}`), {}),
+    submitScore: async () => ({ accepted: true }),
+    exit: () => void calls.push('exit'),
+    signIn: (game: string) => void calls.push(`signIn ${game}`),
+    onSessionState: (fn: (s: SessionState) => void) => {
+      listener = fn;
+      return () => (listener = null);
+    },
+  };
+  return {
+    calls,
+    sdk: sdk as unknown as HubSdk,
+    listening: () => listener !== null,
+    end(reason: 'expired' | 'superseded' | 'signed_out' | 'closed'): void {
+      const savesContinue = reason !== 'signed_out';
+      if (!savesContinue) session = false;
+      listener!({ status: 'ended', reason, savesContinue });
+    },
+  };
+}
+
+async function connect(hub: ReturnType<typeof nextSdk>): Promise<void> {
+  await HubClient.init({ sdk: hub.sdk, hubUrl: '/hub/' });
+  await settle();
+}
+
+function clearAct(tickets: number): void {
+  SceneRouter.freeScene = '';
+  SceneRouter.zoneId = ZONE;
+  SceneRouter.stage = 2;
+  GameState.startLevel(ZONE, 2);
+  GameState.addTickets(tickets);
+  GameState.attemptTime = 60;
+  GameState.completeLevel();
+}
+
+function offerOf(result: ImportResult = 'imported') {
+  return { accountName: 'kenji', summary: ['3 acts', '2 best times'], accept: vi.fn(async () => result), decline: vi.fn(async () => undefined) } satisfies ImportOffer;
+}
+
+function goto(scene: string): void {
+  SceneRouter.changeTo(scene);
+  tree.advance(2);
+}
+
+let menu: PauseMenu | null = null;
+
+beforeEach(() => {
+  Storage.use(memoryStore());
+  HubClient.shutdown();
+  registerUiScenes();
+  Scenes.register(PLAY_SCENE, () => new Node('Play'));
+  Input.releaseAll();
+  tree.paused = false;
+  tree.suspended = false;
+  GameState.resetGame();
+  goto('title');
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'info').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  menu?.free();
+  menu = null;
+  vi.restoreAllMocks();
+  HubClient.shutdown();
+  tree.paused = false;
+  tree.suspended = false;
+  SceneRouter.zoneId = '';
+  SceneRouter.stage = 1;
+});
+
+describe('SIGN IN', () => {
+  it('is offered with no session, to a guest and once a session ended, but not in an account\'s session', async () => {
+    await connect(nextSdk({ session: false }));
+    expect(HubClient.canSignIn).toBe(true);
+    await connect(nextSdk({ guest: true }));
+    expect(HubClient.canSignIn).toBe(true);
+    const named = nextSdk();
+    await connect(named);
+    expect(HubClient.canSignIn).toBe(false);
+    named.end('expired');
+    expect(HubClient.canSignIn).toBe(true);
+    HubClient.shutdown();
+    expect(HubClient.canSignIn).toBe(false);
+    expect(named.listening()).toBe(false);
+  });
+
+  it('is not offered by an SDK that cannot sign in (0.16.1), nor by a build without a hub', async () => {
+    const old = nextSdk({ session: false });
+    delete (old.sdk as { signIn?: unknown }).signIn;
+    delete (old.sdk as { onSessionState?: unknown }).onSessionState;
+    await connect(old);
+    expect(HubClient.canSignIn).toBe(false);
+    await HubClient.signIn();
+    expect(old.calls).toEqual([]);
+
+    // The page of a build with no hub key: whatever the SDK could do, there is no hub to sign in to.
+    vi.stubGlobal('window', { location: { hash: '', search: '', host: 'example.test', hostname: 'example.test', pathname: '/' } });
+    try {
+      await HubClient.init({ serverKey: '', hubUrl: '/hub/' });
+      expect(HubClient.canSignIn).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('leaves only once the last save is out, and goes to the hub when the sign-in cannot start', async () => {
+    const hub = nextSdk({ guest: true });
+    await connect(hub);
+    let saved: () => void = () => {};
+    vi.spyOn(HubClient.save, 'flush').mockImplementation(() => new Promise<void>((r) => (saved = r)));
+    const leaving = HubClient.signIn();
+    void HubClient.signIn(); // a second press joins the first
+    await settle();
+    expect(HubClient.leaving).toBe(true);
+    expect(tree.suspended).toBe(true);
+    expect(hub.calls).toEqual([]);
+    saved();
+    await leaving;
+    expect(hub.calls).toEqual(['signIn hpos10i']);
+
+    const broken = nextSdk({ guest: true });
+    (broken.sdk as { signIn?: unknown }).signIn = () => {
+      throw new Error('blocked');
+    };
+    HubClient.shutdown();
+    await connect(broken);
+    await HubClient.signIn();
+    expect(broken.calls).toEqual(['exit']);
+  });
+
+  it('mid-run asks first, and KEEP PLAYING keeps the run; from a menu it goes at once', async () => {
+    const hub = nextSdk({ guest: true });
+    await connect(hub);
+    const signIn = vi.spyOn(HubClient, 'signIn').mockResolvedValue();
+    menu = new PauseMenu();
+    tree.addAutoload(menu);
+    menu.confirmSignIn();
+    expect(signIn).toHaveBeenCalledTimes(1);
+
+    SceneRouter.openScene(PLAY_SCENE);
+    tree.advance(2);
+    menu.confirmSignIn();
+    expect(signIn).toHaveBeenCalledTimes(1);
+    expect([menu.page, menu.confirmKind, tree.paused]).toEqual(['confirm', 'signin', true]);
+    expect(menu.confirm.items.map((i) => i.label)).toEqual(['SIGN IN', 'KEEP PLAYING']);
+    // KEEP PLAYING has the focus.
+    menu.confirm.focused!.onSelect!();
+    tree.advance(4);
+    expect(menu.isOpen()).toBe(false);
+    expect(tree.paused).toBe(false);
+    expect(signIn).toHaveBeenCalledTimes(1);
+
+    menu.confirmSignIn();
+    menu.confirm.items[0]!.onSelect!();
+    expect(signIn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a hub session that ends', () => {
+  for (const reason of ['expired', 'superseded', 'closed'] as const) {
+    it(`${reason}: says so, and rewards still go to the SDK, which keeps them for the next session`, async () => {
+      const hub = nextSdk();
+      await connect(hub);
+      expect(HubClient.hubNotice().text).toBe('');
+      hub.end(reason);
+      expect(HubClient.hubNotice().text).toBe('VISIT ENDED');
+      expect(HubClient.sessionEnd).toEqual({ reason, savesContinue: true });
+      clearAct(5);
+      await settle();
+      expect(hub.calls).toContain('earn 5');
+    });
+  }
+
+  it('signed out: says so, and a clear from then on sends nothing, not even for later', async () => {
+    const hub = nextSdk();
+    await connect(hub);
+    HubClient.importOffer = offerOf();
+    hub.end('signed_out');
+    expect(HubClient.hubNotice().text).toBe('VISIT ENDED');
+    expect(HubClient.inSession).toBe(false);
+    expect(HubClient.importOffer).toBeNull();
+    clearAct(5);
+    await settle();
+    expect(hub.calls).toEqual([]);
+    expect(HubClient.save.unackedEarns()).toEqual([]);
+    expect(HubClient.isCleared(ZONE, 2)).toBe(true);
+  });
+
+  it('found signed out while the page loads: VISIT ENDED, not NOT CONNECTED', async () => {
+    const hub = nextSdk({ session: false });
+    const init = hub.sdk.init.bind(hub.sdk);
+    hub.sdk.init = (async (game: typeof GAME_ID) => {
+      hub.end('signed_out');
+      return init(game);
+    }) as typeof hub.sdk.init;
+    await HubClient.init({ sdk: hub.sdk, hubUrl: '/hub/', visitStarting: true });
+    expect(HubClient.hubNotice().text).toBe('VISIT ENDED');
+    expect(HubClient.canSignIn).toBe(true);
+  });
+});
+
+describe('the question about this browser\'s progress', () => {
+  const title = () => tree.currentScene as ZoneSelect;
+  /** Long enough for the scene change and the question's grace. */
+  const wait = () => tree.advance(60);
+  const press = (label: string) => title().question!.menu.items.find((i) => i.label === label)!.onSelect!();
+
+  it('comes up on the title only: not in an act, not on the zone select, not over the settings', () => {
+    const asked = vi.spyOn(ImportQuestion.prototype, 'step');
+    SceneRouter.openScene(PLAY_SCENE);
+    tree.advance(2);
+    asked.mockClear();
+    HubClient.importOffer = offerOf();
+    wait();
+    goto('zone_select');
+    wait();
+    expect(title().question).toBeNull();
+    expect(asked).not.toHaveBeenCalled();
+    expect(HubClient.importOffer).not.toBeNull();
+
+    const offer = HubClient.importOffer;
+    HubClient.importOffer = null;
+    goto('title');
+    title().showSettings();
+    HubClient.importOffer = offer;
+    wait();
+    expect(title().question!.isOpen()).toBe(false);
+    title().page = 'course'; // BACK
+    wait();
+    expect(title().question!.isOpen()).toBe(true);
+    expect(title().question!.text).toContain('Add progress from this device to kenji?');
+    expect(title().question!.text).toContain('3 acts, 2 best times');
+  });
+
+  it('a press meant for START answers nothing, and the title under it does not start', () => {
+    const offer = offerOf();
+    const start = vi.spyOn(SceneRouter, 'startZone').mockImplementation(() => undefined as never);
+    HubClient.importOffer = offer;
+    tree.advance(1);
+    expect(title().question!.isOpen()).toBe(true);
+    Input.actionPress('ui_accept');
+    tree.advance(2);
+    Input.actionRelease('ui_accept');
+    tree.advance(2);
+    expect(title().question!.isOpen()).toBe(true);
+    expect(HubClient.importOffer).toBe(offer);
+    // Later, the same press chooses what has the focus: the answer that stores nothing.
+    wait();
+    expect(title().question!.menu.focused!.label).toBe(LATER_LABEL);
+    Input.actionPress('ui_accept');
+    tree.advance(1);
+    Input.actionRelease('ui_accept');
+    wait();
+    expect(title().question!.isOpen()).toBe(false);
+    expect(offer.accept).not.toHaveBeenCalled();
+    expect(offer.decline).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('NOT MINE declines, and neither answer comes back on this page', async () => {
+    const offer = offerOf();
+    HubClient.importOffer = offer;
+    wait();
+    press(NOT_MINE_LABEL);
+    await settle();
+    wait();
+    expect(offer.decline).toHaveBeenCalledTimes(1);
+    expect(offer.accept).not.toHaveBeenCalled();
+    expect(title().question!.isOpen()).toBe(false);
+  });
+
+  for (const result of ['imported', 'pending', 'failed'] as const) {
+    it(`ADD IT adds once and says what became of it: ${result}`, async () => {
+      const offer = offerOf(result);
+      HubClient.importOffer = offer;
+      wait();
+      press(ADD_LABEL);
+      expect(title().question!.menu.items).toEqual([]); // nothing to press twice
+      await settle();
+      expect(offer.accept).toHaveBeenCalledTimes(1);
+      expect(title().question!.text).toBe(RESULT_TEXT[result]);
+      wait();
+      press('OK');
+      wait();
+      expect(title().question!.isOpen()).toBe(false);
+    });
+  }
+
+  it('goes away when the account signs out under it', async () => {
+    const hub = nextSdk();
+    await connect(hub);
+    HubClient.importOffer = offerOf();
+    wait();
+    expect(title().question!.isOpen()).toBe(true);
+    hub.end('signed_out');
+    wait();
+    expect(title().question!.isOpen()).toBe(false);
+  });
+});
+
+describe('the start of the page', () => {
+  it('main.ts looks at the visit before any game code can read the address', () => {
+    const imports = (file: string) =>
+      [...readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8').matchAll(/^import (?!type)[^;]*?'([^']+)';/gm)].map((m) => m[1]);
+    expect(imports('main.ts')[0]).toBe('./hub/visit');
+    expect(imports('hub/visit.ts')).toEqual(['./sdk_next']);
+    expect(imports('hub/sdk_next.ts')).toEqual(['@hub-sdk']);
+  });
+});

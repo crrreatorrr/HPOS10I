@@ -18,6 +18,7 @@ import { countLine } from '../../story/lines';
 import { COURSE_ART, COURSE_HEIGHT, drawStamp, focusMarks, footer, machine, machineEvent, pressArt, print, TicketSheet, type SheetView } from '../ticket_press/press';
 import { settingHint, settingItems } from '../ticket_press/settings';
 import { BOSS_REPLAY_NOTE, firstTicket, isStageUnlocked, skinLabel, UNLOCK_HINT } from './course';
+import { ImportQuestion } from './import_question';
 
 export { BOSS_REPLAY_NOTE, isActUnlocked, isBossUnlocked, skinLabel, UNLOCK_HINT } from './course';
 export const INPUT_GRACE = 0.25;
@@ -46,12 +47,16 @@ export class ZoneSelect extends Node {
   /** The player chose a ticket: progress that arrives later leaves it alone. */
   private browsed = false;
   private busy = false;
-  private controlsWasOpen = false;
+  /** CONTROLS or the import question was over the menu. */
+  private covered = false;
+  /** On the title only: whether this browser's progress goes into the account. */
+  readonly question: ImportQuestion | null;
   page: 'course' | 'settings' = 'course';
 
   constructor(private readonly title = false) {
     super(title ? 'TitleScreen' : 'ZoneSelect');
     this.addChild(new PressLayer(this));
+    this.question = title ? this.addChild(new ImportQuestion()) : null;
     this.tickets = ZoneRegistry.allZones().flatMap((zone) =>
       [...zone.acts, ...(zone.boss ? [zone.boss] : [])].map((_, i) => ({ zone, act: i + 1, boss: i === zone.acts.length })),
     );
@@ -107,11 +112,11 @@ export class ZoneSelect extends Node {
 
   override process(delta: number): void {
     if (this.busy || this.tree.currentScene !== this) return;
-    if (ControlsScreen.blocking()) { this.controlsWasOpen = true; return; }
+    if (ControlsScreen.blocking() || this.question?.step(delta, this.page === 'course')) { this.covered = true; return; }
     this.skin.visible = RelicLoadout.resolve().body_choices.length >= 2;
     const menu = this.activeMenu();
     if (!menu.isUsable(menu.focus)) menu.setFocus(menu.firstUsable(), true);
-    if (this.controlsWasOpen) { this.controlsWasOpen = false; menu.reset(menu.focus); }
+    if (this.covered) { this.covered = false; menu.reset(menu.focus); }
     if (this.page === 'course' && this.title && !menu.isSettling() && Input.isActionJustPressed('pause')
       && !Input.isActionJustPressed('ui_cancel') && !Input.isActionJustPressed('ui_accept')) {
       menu.activate();
@@ -122,6 +127,7 @@ export class ZoneSelect extends Node {
 
   override input(ev: InputEventLike): void {
     if (this.busy || this.tree.currentScene !== this || ControlsScreen.blocking()) return;
+    if (this.question?.isOpen()) { this.question.handleEvent(ev); return; }
     if (this.page === 'course') this.menu.handleEvent(machineEvent(ev, COURSE_HEIGHT));
     else this.sheet.input(ev, this.settingsView());
   }
