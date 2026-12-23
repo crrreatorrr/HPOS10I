@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Input, InputEvent } from '../../src/runtime/input';
 import { tree } from '../../src/runtime/tree';
+import { Display } from '../../src/ui/display';
 import { AWAY, wirePointer } from '../../src/ui/pointer_input';
 
 /** An event with a target of our choosing (a real one is set by the dispatcher). */
@@ -38,17 +39,23 @@ function page() {
 }
 
 let seen: { phase: string | null; x: number; y: number; id: number }[] = [];
+/** Whether each of them came from a finger. */
+let fingers: boolean[] = [];
 const original = Input.pointerEvent.bind(Input);
 
 beforeEach(() => {
   seen = [];
-  Input.pointerEvent = (pos, phase, id = 0) => {
+  fingers = [];
+  Display.reset(true);
+  Input.pointerEvent = (pos, phase, id = 0, touch = false) => {
+    fingers.push(touch);
     seen.push({ phase, x: Math.round(pos.x), y: Math.round(pos.y), id });
   };
 });
 afterEach(() => {
   Input.pointerEvent = original;
   tree.suspended = false;
+  Display.reset(false);
 });
 const away = (id: number) => ({ phase: 'up', x: AWAY.x, y: AWAY.y, id });
 
@@ -89,6 +96,51 @@ describe('wirePointer', () => {
     p.on(p.canvas, 'pointerdown', { pointerType: 'mouse' });
     p.on(p.canvas, 'pointermove', { pointerType: 'mouse', buttons: 0 });
     expect(seen.slice(1)).toEqual([away(1)]);
+  });
+
+  it('a mouse counts on the canvas only: beside it a click leaves touch mode and does nothing else', () => {
+    const p = page();
+    for (const target of [p.body, p.root]) {
+      Display.setTouch(true);
+      const down = p.on(target, 'pointerdown', { pointerType: 'mouse', clientX: 10, clientY: 300 });
+      p.on(target, 'pointermove', { pointerType: 'mouse', clientX: 200, clientY: 100 });
+      p.on(p.canvas, 'pointerup', { pointerType: 'mouse', clientX: 200, clientY: 100 });
+      expect(seen).toEqual([]);
+      expect(down.defaultPrevented).toBe(false);
+      expect(Display.isTouch).toBe(false);
+    }
+    p.on(p.canvas, 'pointerdown', { pointerType: 'mouse', clientX: 52 + 318, clientY: 180 });
+    expect(seen).toEqual([{ phase: 'down', x: 212, y: 120, id: 1 }]);
+    expect(fingers).toEqual([false]);
+  });
+
+  it('while the game stands still (feedback window) a click beside the canvas changes nothing', () => {
+    const p = page();
+    tree.suspended = true;
+    p.on(p.body, 'pointerdown', { pointerType: 'mouse' });
+    expect(Display.isTouch).toBe(true);
+  });
+
+  it('the mouse events a browser makes up after a tap are nobody\'s click', () => {
+    const p = page();
+    p.on(p.canvas, 'pointerdown', { clientX: 200, clientY: 100 });
+    p.on(p.canvas, 'pointerup', { clientX: 200, clientY: 100 });
+    for (const type of ['mousemove', 'mousedown', 'mouseup', 'click']) {
+      p.on(p.canvas, type, { pointerType: type === 'click' ? 'touch' : undefined });
+      p.on(p.body, type, { pointerType: type === 'click' ? 'touch' : undefined });
+    }
+    expect(seen.map((e) => e.phase)).toEqual(['down', 'up']);
+    expect(fingers).toEqual([true, true]);
+    expect(Display.isTouch).toBe(true);
+  });
+
+  it('with ?touch the mouse is a finger, beside the canvas too', () => {
+    Display.mouseIsFinger = true;
+    const p = page();
+    p.on(p.body, 'pointerdown', { pointerType: 'mouse', clientX: 10, clientY: 300 });
+    expect(seen).toEqual([{ phase: 'down', x: -28, y: 200, id: 1 }]);
+    expect(fingers).toEqual([true]);
+    expect(Display.isTouch).toBe(true);
   });
 
   it('works for a pointer that can no longer be captured', () => {

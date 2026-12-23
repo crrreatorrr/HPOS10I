@@ -112,7 +112,7 @@ export function machine(g: Gfx, height: number, draw: () => void): void {
 export function machineEvent(ev: InputEventLike, height: number): InputEventLike {
   if (!ev.pointer) return ev;
   const p = new Vec2(ev.pointer.x, ev.pointer.y * 240 / height);
-  if (ev instanceof InputEvent) return new InputEvent(ev.kind, ev.actions, ev.pressed, ev.echo, ev.code, p, ev.pointerId, ev.pointerPhase);
+  if (ev instanceof InputEvent) return new InputEvent(ev.kind, ev.actions, ev.pressed, ev.echo, ev.code, p, ev.pointerId, ev.pointerPhase, ev.touch);
   return { ...ev, pointer: p };
 }
 

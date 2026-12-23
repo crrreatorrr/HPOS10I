@@ -303,6 +303,8 @@ export interface InputEventLike {
   readonly code: string | null;
   /** Pointer position in viewport pixels for pointer events. */
   readonly pointer: Vec2 | null;
+  /** Pointer events: a finger or a pen, not a mouse. */
+  readonly touch?: boolean;
   readonly kind: 'key' | 'pad' | 'pointer' | 'virtual';
 }
 

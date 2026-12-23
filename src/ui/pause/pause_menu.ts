@@ -163,9 +163,9 @@ export class PauseMenu extends UiLayer {
     );
   }
 
-  /** The first touch after a key or a pad moves the rows into boxes under the finger: it chooses nothing. */
-  private readonly onTouchMode = (touch: boolean): void => {
-    if (!this.open || !touch) return;
+  /** The first touch after a key or a pad moves the rows into boxes under the finger, a click moves them back: it chooses nothing. */
+  private readonly onTouchMode = (_touch: boolean, pointed: boolean): void => {
+    if (!this.open || !pointed) return;
     this.layout();
     this.activeMenu().reset(this.activeMenu().focus);
   };

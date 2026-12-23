@@ -1,6 +1,8 @@
 // Touches that must not choose anything by surprise: the first one after a key or a pad (it moves
 // the rows into boxes under the finger), and any on the "turn your device" picture (the pause menu
-// is under it). Everything goes in as real pointer events, through the overlays that see them first.
+// is under it). And a computer with a touch screen, where a mouse click brings back the menus and
+// controls of a computer. Everything goes in as real pointer events, through the overlays that see
+// them first.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameState } from '../../src/core/game_state';
@@ -12,6 +14,7 @@ import { Node } from '../../src/runtime/node';
 import { tree } from '../../src/runtime/tree';
 import { Vec2 } from '../../src/runtime/vec2';
 import { labelOf, type MenuList } from '../../src/ui/common/menu';
+import { controlsScreen, openControls } from '../../src/ui/controls/controls_screen';
 import { Display } from '../../src/ui/display';
 import { GameOverScreen } from '../../src/ui/game_over/game_over';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
@@ -27,9 +30,14 @@ function overlay<T extends Node>(node: T): T {
   return node;
 }
 
-function finger(x: number, y: number, phase: 'down' | 'up'): void {
-  Input.pointerEvent(new Vec2(x, y), phase, 1, true);
+function finger(x: number, y: number, phase: 'down' | 'up', touch = true): void {
+  Input.pointerEvent(new Vec2(x, y), phase, 1, touch);
   tree.advance(1);
+}
+/** A mouse click. */
+function click(x: number, y: number): void {
+  finger(x, y, 'down', false);
+  finger(x, y, 'up', false);
 }
 function tap(x: number, y: number): void {
   finger(x, y, 'down');
@@ -136,6 +144,123 @@ describe('the first touch after a key', () => {
     const retry = over.menu!.items[0]!.rect.center;
     tap(retry.x, retry.y);
     expect(log).toEqual(['RETRY STAGE']);
+  });
+});
+
+describe('a mouse on a computer with a touch screen', () => {
+  /** Last, as in the game: it sees a press before the menus do. */
+  const hint = (upright = false): RotateHint => {
+    const node = overlay(new RotateHint());
+    node.portraitOverride = upright;
+    tree.advance(2);
+    return node;
+  };
+  beforeEach(() => Display.reset(true));
+
+  it('a click leaves touch mode, for the prompts too; a tap brings it back; moving the mouse does neither', () => {
+    hint();
+    tap(200, 100);
+    expect(Input.lastDevice).toBe('touch');
+    Input.pointerEvent(new Vec2(200, 100), 'move', 1, false);
+    tree.advance(1);
+    expect(Display.isTouch).toBe(true);
+    click(200, 100);
+    expect(Display.isTouch).toBe(false);
+    expect(Input.lastDevice).toBe('keyboard');
+    tap(200, 100);
+    expect(Display.isTouch).toBe(true);
+    expect(Input.lastDevice).toBe('touch');
+  });
+
+  it('the click that brings the rows back chooses nothing on the pause menu; the next one does', () => {
+    const pause = overlay(new PauseMenu());
+    hint();
+    const log: string[] = [];
+    spyOnItems(pause.main, log);
+    pause.openMenu();
+    for (const { x, y } of POINTS) {
+      Display.setTouch(true);
+      tree.advance(2);
+      click(x, y);
+      expect(Display.isTouch).toBe(false);
+      expect(log, `${x}, ${y}`).toEqual([]);
+    }
+    pause.main.setFocus(0, true);
+    tree.advance(2);
+    const row = target(pause, 'RESUME');
+    click(row.x, row.y);
+    expect(log).toEqual(['RESUME']);
+  });
+
+  it('nor in the settings of the zone select, nor on game over', () => {
+    const screen = tree.changeSceneNow(() => new ZoneSelect()) as ZoneSelect;
+    hint();
+    (screen as unknown as { showSettings(): void }).showSettings();
+    const log: string[] = [];
+    spyOnItems(screen.options, log);
+    const points = POINTS.filter((p) => p.y < 170);
+    for (const { x, y } of points) {
+      Display.setTouch(true);
+      tree.advance(2);
+      log.length = 0;
+      click(x, y);
+      expect(log, `settings ${x}, ${y}`).toEqual([]);
+    }
+    const over = tree.changeSceneNow(() => new GameOverScreen()) as GameOverScreen;
+    tree.advance(120);
+    log.length = 0;
+    spyOnItems(over.menu!, log);
+    for (const { x, y } of POINTS) {
+      Display.setTouch(true);
+      tree.advance(2);
+      click(x, y);
+      expect(log, `game over ${x}, ${y}`).toEqual([]);
+    }
+    const retry = over.menu!.items[0]!.rect.center;
+    click(retry.x, retry.y);
+    expect(log).toEqual(['RETRY STAGE']);
+  });
+
+  it('CONTROLS shows the table of keys after a click, without a key press', () => {
+    openControls({});
+    hint();
+    expect(controlsScreen().labels()).not.toContain('JUMP KEY');
+    click(200, 100);
+    expect(controlsScreen().labels()).toContain('JUMP KEY');
+    expect(controlsScreen().binding).toBeNull();
+    controlsScreen().close();
+  });
+
+  it('a key after a touch still counts at once', () => {
+    const pause = overlay(new PauseMenu());
+    hint();
+    const log: string[] = [];
+    spyOnItems(pause.main, log);
+    pause.openMenu();
+    tree.advance(30);
+    key('Enter');
+    expect(Display.isTouch).toBe(false);
+    expect(log).toEqual(['RESUME']);
+  });
+
+  it('in a tall window the first click puts the hint away, and the menu under it works', () => {
+    const pause = overlay(new PauseMenu());
+    const turn = hint(true);
+    expect(turn.visible).toBe(true);
+    expect(pause.isOpen()).toBe(true);
+    const log: string[] = [];
+    spyOnItems(pause.main, log);
+    const under = target(pause, 'RESUME');
+    click(under.x, under.y);
+    expect(log).toEqual([]);
+    expect(turn.visible).toBe(false);
+    const row = target(pause, 'RESUME');
+    click(row.x, row.y);
+    expect(log).toEqual(['RESUME']);
+    // A finger brings the hint back.
+    tap(200, 100);
+    tree.advance(1);
+    expect(turn.visible).toBe(true);
   });
 });
 

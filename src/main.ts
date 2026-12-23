@@ -159,7 +159,10 @@ async function boot(): Promise<void> {
     Audio.director.softTension = !!Settings.data.comfortMotion;
   });
   wirePointer(canvas);
-  if (Dev.args.touch) Display.setTouch(true);
+  if (Dev.args.touch) {
+    Display.setTouch(true);
+    Display.mouseIsFinger = true;
+  }
   // The hub Ticket balance and RETURN TO HUB, over the canvas on every screen.
   const chrome = new HubChrome(document, canvas, ui.pause);
   Viewport.changed.connect(() => chrome.place());

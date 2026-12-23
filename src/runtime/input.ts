@@ -182,6 +182,8 @@ export class InputEvent implements InputEventLike {
     readonly pointerId: number = -1,
     /** Pointer events: 'down', 'move' or 'up'. */
     readonly pointerPhase: 'down' | 'move' | 'up' | null = null,
+    /** Pointer events: a finger or a pen, not a mouse. */
+    readonly touch = false,
   ) {}
 
   get action(): string | null {
@@ -351,10 +353,14 @@ export class InputManager {
     return true;
   }
 
-  /** A pointer (mouse, finger, pen) in game pixels. Touch marks the device as touch. */
+  /**
+   * A pointer (mouse, finger, pen) in game pixels. Touch marks the device as touch; a mouse press
+   * after that means the player is back at the computer: mouse and keyboard.
+   */
   pointerEvent(pos: Vec2, phase: 'down' | 'move' | 'up', pointerId = 0, touch = false): void {
     if (touch) this.lastDevice = 'touch';
-    this.eventQueue.push(new InputEvent('pointer', [], phase !== 'up', phase === 'move', null, pos, pointerId, phase));
+    else if (phase === 'down' && this.lastDevice === 'touch') this.lastDevice = 'keyboard';
+    this.eventQueue.push(new InputEvent('pointer', [], phase !== 'up', phase === 'move', null, pos, pointerId, phase, touch));
   }
 
   private setSource(action: Action, source: Source, down: boolean, eventKind: InputEvent['kind'] | null): void {

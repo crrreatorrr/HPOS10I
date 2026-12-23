@@ -1,9 +1,10 @@
 // Mouse, finger and pen events from the page to the game (Input.pointerEvent),
-// in game pixels. The whole page counts, not only the canvas: on a phone the
-// thumbs rest on the bars beside it, where the touch controls sit, so a point
-// can lie outside 0..424 x 0..240. What lands on a DOM control (the hub
-// chrome's button, the crash panel, the feedback window) is that control's
-// and never reaches the game.
+// in game pixels. For a finger the whole page counts, not only the canvas: on
+// a phone the thumbs rest on the bars beside it, where the touch controls sit,
+// so a point can lie outside 0..424 x 0..240. A mouse press counts on the
+// canvas only: beside it, it leaves touch mode and does nothing else. What
+// lands on a DOM control (the hub chrome's button, the crash panel, the
+// feedback window) is that control's and never reaches the game.
 //
 // A finger belongs to the game from the moment it lands until it lifts. It
 // also ends, as if it had lifted away from everything, when the browser takes
@@ -14,6 +15,7 @@
 import { Input } from '../runtime/input';
 import { tree, VIEW_H, VIEW_W } from '../runtime/tree';
 import { Vec2 } from '../runtime/vec2';
+import { Display } from './display';
 
 /** Where a finger that did not really lift "lifts": on no button of any screen. */
 export const AWAY = new Vec2(-10000, -10000);
@@ -40,6 +42,11 @@ export function wirePointer(canvas: HTMLCanvasElement, win: Window = window): vo
 
   win.addEventListener('pointerdown', (e) => {
     if (!isGame(e.target)) return;
+    const touch = e.pointerType === 'touch' || e.pointerType === 'pen' || Display.mouseIsFinger;
+    if (!touch && e.target !== canvas) {
+      if (!tree.suspended) Display.setTouch(false, true);
+      return;
+    }
     e.preventDefault();
     // Nobody is there to take it, and it must not wait in the queue until the game goes on.
     if (tree.suspended) return;
@@ -49,7 +56,6 @@ export function wirePointer(canvas: HTMLCanvasElement, win: Window = window): vo
       // The pointer is gone already. Its events still reach the page.
     }
     canvas.focus();
-    const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
     down.set(e.pointerId, touch);
     Input.pointerEvent(toGame(e), 'down', e.pointerId, touch);
   });

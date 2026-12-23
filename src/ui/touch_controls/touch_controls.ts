@@ -1,8 +1,8 @@
 // On-screen controls for phones and tablets. installUi() returns it as a
 // global overlay; it shows itself only in touch mode, during gameplay, with
 // the device held sideways. Display.touchModeChanged hides it on the first
-// key or gamepad press and shows it again on the next touch (touch laptops).
-// In touch mode a mouse acts as one finger (desktop testing with ?touch).
+// key, gamepad or mouse press and shows it again on the next touch (touch
+// laptops). With ?touch a mouse is one finger instead (testing on a computer).
 //
 // Left: a D-pad (left/right run, down rolls/crouches/spin dashes, up looks).
 // Right: one big JUMP button; above it TIME FOCUS, only while the Duelist
