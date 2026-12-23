@@ -126,7 +126,8 @@ export class ImportQuestion extends UiLayer {
     g.rect(0, 0, VIEW_W, VIEW_H, BACKDROP);
     drawPanel(g, PANEL);
     drawCentered(g, 'YOUR PROGRESS', PANEL.y + 8, 'title');
-    Fonts.small.wrap(this.text, PANEL.w - 32).forEach((line, i) => {
+    // Capitals: the small font's lower-case x is a times sign.
+    Fonts.small.wrap(this.text.toUpperCase(), PANEL.w - 32).forEach((line, i) => {
       drawText(g, line, PANEL.x, TEXT_Y + i * LINE, 'label', { align: 'center', width: PANEL.w });
     });
     this.menu.draw(g);
