@@ -6,7 +6,7 @@
 // idempotency keys) and the local Relic slot choice. Anything already saved by
 // the new build wins; the old database is left untouched. Old progress lands in
 // the legacy progress key, which src/hub/progress.ts reads into the device copy
-// only: it never moves into a hub account.
+// only: it reaches a hub account only through the question on the title.
 
 import { SAVE_KEYS, Storage } from './storage';
 
