@@ -13,7 +13,8 @@ game engine.
 ## Play
 
 - **In your browser:** https://crrreatorrr.github.io/HPOS10I/
-  - Phones: hold the phone sideways; on-screen touch controls appear on touch.
+  - Phones: hold the phone sideways; on-screen touch controls appear on touch
+    (on a computer with a touch screen, a key or a mouse click puts them away).
   - Every push to `main` redeploys automatically once every check passes
     (typecheck, tests, originality scan, web build check, browser smoke test).
 - **From source:** install [Node 22](https://nodejs.org/), then:

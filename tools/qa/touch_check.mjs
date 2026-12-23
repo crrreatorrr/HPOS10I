@@ -8,7 +8,8 @@
 // On each size: the title and the pause menu by taps, run + jump with two fingers, a finger that
 // slides over the pad, spin dash, Time Focus with a third finger, a cancelled touch, lost focus,
 // turning the phone, and pinches and drags that must not move the page. Then, on two sizes, the
-// ghost: one run to the goal, and the next one beside it.
+// ghost: one run to the goal, and the next one beside it. And a computer with a touch screen,
+// where a mouse click puts the touch controls away and a tap brings them back.
 //
 // TOUCH_SHOTS=<dir> also saves a screenshot per step. CHROMIUM_PATH picks a browser binary.
 // Exit: 0 all passed, 1 any FAIL, 2 usage error.
@@ -140,6 +141,7 @@ function installProbe() {
       if (scene.page === 'settings') return scene.sheet.targets(scene.settingsView()).map((t) => ({ name: t.name, at: middle(t.rect) }));
       return scene.menu.items.map((it) => ({ name: typeof it.label === 'function' ? it.label() : it.label, at: middle(it.rect, 219 / 240) }));
     },
+    turnHint: () => tree.root.findChildren((n) => n.name === 'RotateHint')[0]?.visible === true,
     ghost: () => {
       const g = tree.currentScene?.findChildren((n) => n.name === 'Ghost')[0];
       return g ? { visible: g.visible, presence: g.presence(), x: g.globalPosition.x } : null;
@@ -149,7 +151,7 @@ function installProbe() {
 
 async function open(browser, size, query) {
   const context = await browser.newContext({
-    viewport: { width: size.width, height: size.height }, deviceScaleFactor: size.dpr, isMobile: true, hasTouch: true,
+    viewport: { width: size.width, height: size.height }, deviceScaleFactor: size.dpr, isMobile: !size.desktop, hasTouch: true,
   });
   const page = await context.newPage();
   page.setDefaultTimeout(WAIT);
@@ -419,6 +421,50 @@ async function raceGhost(browser, size) {
   await k.context.close();
 }
 
+/** A computer with a touch screen: fingers get the phone's controls, a mouse click the computer's. */
+async function mouseAndFinger(browser) {
+  const size = { name: 'touch PC', width: 1280, height: 600, dpr: 1, desktop: true };
+  const k = await open(browser, size, `zone=${ACT}&stage=1&mute`);
+  const { page, hand } = k;
+  const touchMode = () => page.evaluate(() => document.querySelector('[data-touch]')?.dataset.touch === 'on');
+  const tapSky = async () => {
+    await hand.tap({ x: 640, y: 200 });
+    await k.frames(5);
+  };
+  const click = async (p) => {
+    await page.mouse.click(p.x, p.y, { delay: 60 });
+    await k.frames(5);
+  };
+  const resumeRow = () => page.evaluate(() => window.probe.targets().find((t) => t.name === 'RESUME').at);
+  try {
+    await k.until(() => window.hpos.router.inGameplay() && window.probe.player().ground);
+    await tapSky();
+    k.check('a tap keeps the touch controls', await touchMode());
+    await click({ x: 20, y: 300 });
+    k.check('a click beside the picture puts them away, and does nothing else', !(await touchMode()) && !(await k.paused()));
+    await tapSky();
+    k.check('a tap brings them back', await touchMode());
+    await hand.tap(await k.at('pause'));
+    await k.until(() => window.hpos.tree.paused);
+    await k.frames(20);
+    await click(await resumeRow());
+    k.check('the click that brings back the rows chooses nothing', !(await touchMode()) && (await k.paused()));
+    await k.frames(20);
+    await click(await resumeRow());
+    k.check('the next click does', await k.until(() => !window.hpos.tree.paused, undefined, 10_000));
+    await page.setViewportSize({ width: 600, height: 900 });
+    await tapSky();
+    const hinted = await page.evaluate(() => window.probe.turnHint());
+    await click({ x: 300, y: 450 });
+    k.check('in a tall window a click puts the "turn your device" hint away', hinted && !(await page.evaluate(() => window.probe.turnHint())));
+  } catch (e) {
+    k.check('played through', false, String(e).split('\n')[0]);
+    await k.shot('failed');
+  }
+  k.check('no page errors', k.errors.length === 0, k.errors.slice(0, 3).join(' | '));
+  await k.context.close();
+}
+
 /** The same pinch on a page that allows it does zoom: the "no page zoom" check can fail. */
 async function pinchZoomsPlainPage(browser) {
   const context = await browser.newContext({ viewport: { width: 740, height: 360 }, isMobile: true, hasTouch: true });
@@ -441,6 +487,7 @@ async function pinchZoomsPlainPage(browser) {
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 await Promise.all([
   pinchZoomsPlainPage(browser),
+  mouseAndFinger(browser),
   ...SIZES.map((size) => playByTouch(browser, size)),
   ...SIZES.filter((size) => size.ghost).map((size) => raceGhost(browser, size)),
 ]);

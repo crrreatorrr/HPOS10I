@@ -35,11 +35,15 @@ function quietly(fn: () => void): void {
   }
 }
 
-function startAttempt(): void {
-  // The level being left may run for a tick or more: it must not record into the next attempt.
+/** The attempt is over: the level being left may run for a tick or more, and must not record into the next one. */
+function leaveAttempt(): void {
   if (run) run.closed = true;
   run = null;
   node = null;
+}
+
+function startAttempt(): void {
+  leaveAttempt();
   if (!Storage.saving) GhostStore.makeRoom();
 }
 
@@ -65,6 +69,10 @@ export function installGhost(): void {
   Storage.spare = GhostStore.clear;
   GameState.levelStarted.connect(() => quietly(startAttempt));
   GameState.levelCompleted.connect(() => quietly(reachGoal));
+  // Through its player the node holds the whole level and its pictures: menus must not keep them.
+  SceneRouter.sceneChanged.connect(() => {
+    if (!SceneRouter.inGameplay()) leaveAttempt();
+  });
   Settings.changed.connect(() => quietly(() => node?.refresh()));
   LevelHooks.afterReady.push((root) => quietly(() => enterLevel(root)));
 }

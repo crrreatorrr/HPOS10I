@@ -92,9 +92,10 @@ export class ZoneSelect extends Node {
     HubClient.stateChanged.connect(() => {
       if (!this.browsed && !this.busy) this.index = firstTicket(this.tickets);
     }, { owner: this });
-    // The first touch after a key or a pad moves the settings rows into boxes under the finger: it chooses nothing.
-    Display.touchModeChanged.connect((touch) => {
-      if (!touch || this.page !== 'settings') return;
+    // The first touch after a key or a pad moves the settings rows into boxes under the finger, a click moves
+    // them back: it chooses nothing.
+    Display.touchModeChanged.connect((_touch, pointed) => {
+      if (!pointed || this.page !== 'settings') return;
       this.sheet.reset();
       this.options.reset(this.options.focus);
     }, { owner: this });
