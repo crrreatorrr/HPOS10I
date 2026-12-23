@@ -155,6 +155,8 @@ export class ScoreTally extends UiLayer {
   private done = false;
   /** A press acted: the next one counts only after jump and every finger are up again. */
   private awaitQuiet = false;
+  /** A pointer landed since the last frame. */
+  private justTapped = false;
   /** Pointers (fingers, mouse) the tally saw go down and not yet up. */
   private readonly pointersDown = new Set<number>();
   private mode: EmeraldMode = 'none';
@@ -306,9 +308,11 @@ export class ScoreTally extends UiLayer {
     if (this.done) return;
     this.clock += delta;
     this.phaseClock += delta;
-    // A tap on JUMP is a tap and a jump press, even when it came and went within one frame.
+    // A finger on JUMP is a tap and, one frame later, a jump press: a tap that came and went
+    // within this frame is not over yet.
     const jumping = Input.isActionHeldNow('jump') || Input.isActionJustPressed('jump');
-    if (this.awaitQuiet && this.pointersDown.size === 0 && !jumping) this.awaitQuiet = false;
+    if (this.awaitQuiet && this.pointersDown.size === 0 && !jumping && !this.justTapped) this.awaitQuiet = false;
+    this.justTapped = false;
     if (this.clock >= INPUT_GRACE && Input.isActionJustPressed('jump')) {
       this.press();
       if (this.done) return;
@@ -345,6 +349,7 @@ export class ScoreTally extends UiLayer {
     if (phase !== undefined && phase !== null && phase !== 'down') return;
     if (this.clock < INPUT_GRACE) return;
     this.pointersDown.add(id);
+    this.justTapped = true;
     this.press();
   }
 

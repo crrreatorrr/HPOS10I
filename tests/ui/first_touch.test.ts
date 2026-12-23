@@ -92,9 +92,9 @@ describe('the first touch after a key', () => {
       expect(Display.isTouch).toBe(true);
       expect(log, `${x}, ${y}`).toEqual([]);
     }
-    const box = pause.main.items[0]!.rect.center;
     pause.main.setFocus(0, true);
-    tree.advance(1);
+    tree.advance(2);
+    const box = pause.main.items[0]!.rect.center;
     tap(box.x, box.y * 0.9);
     expect(log).toEqual(['RESUME']);
   });

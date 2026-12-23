@@ -436,6 +436,19 @@ describe('on a page', () => {
     controls.close();
     frames(2);
     expect(canvas.style.display).toBe('block');
+    // Standing still without the menu (the next act waits for the hub): nothing to resume, no button.
+    finger(at('pause'), 'down');
+    frames(2);
+    finger(at('pause'), 'up');
+    frames(2);
+    expect(pm.isOpen()).toBe(false);
+    expect(canvas.style.display).toBe('block');
+    tree.paused = true;
+    frames(2);
+    expect(canvas.style.display).toBe('none');
+    tree.paused = false;
+    frames(2);
+    expect(canvas.style.display).toBe('block');
     SceneRouter.changeTo('title');
     frames(3);
     expect(canvas.style.display).toBe('none');
