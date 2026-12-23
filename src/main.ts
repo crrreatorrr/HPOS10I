@@ -28,7 +28,7 @@ import { Fonts } from './runtime/font';
 import { Input } from './runtime/input';
 import { Node, ProcessMode } from './runtime/node';
 import { tree, VIEW_H, VIEW_W } from './runtime/tree';
-import { Vec2 } from './runtime/vec2';
+import { installGhost } from './ghost/install';
 import { installStory } from './story/present';
 import { installUi } from './ui/setup';
 import { COURSE_ART, SHEET_ART, STAMP_ART } from './ui/ticket_press/press';
@@ -38,6 +38,8 @@ import { Feedback } from './ui/feedback';
 import { FullScreen } from './ui/fullscreen';
 import { HubChrome } from './ui/hub_chrome';
 import { LoadingSign } from './ui/loading_sign';
+import { wirePointer } from './ui/pointer_input';
+import { Viewport } from './ui/viewport';
 
 /** Ticks the run clock (GameState.levelTime) on physics ticks; pauses with the game. */
 class GameClock extends Node {
@@ -82,52 +84,6 @@ class AudioDriver extends Node {
  * never answers. Long enough for the biggest image (about 230 KB) on a very slow connection.
  */
 const BOOT_STALL_MS = 30_000;
-
-/** Integer scaling only when it fills at least this much of the fractional fit. */
-const FILL_FOR_INTEGER = 0.97;
-
-function fitCanvas(canvas: HTMLCanvasElement): void {
-  const dpr = window.devicePixelRatio || 1;
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  const fractional = Math.min(w / VIEW_W, h / VIEW_H);
-  // The game fills the window: one axis edge to edge, the page colour in the
-  // spare bars, never stretched or cropped. Integer scaling in device pixels
-  // keeps every game pixel the same size, so it is used when it fills nearly
-  // as much (1280x720 is exactly 3x); otherwise the fractional fit wins.
-  const deviceScale = Math.floor(Math.min((w * dpr) / VIEW_W, (h * dpr) / VIEW_H));
-  const integerCss = deviceScale / dpr;
-  const useInteger = !Display.isTouch && deviceScale >= 2 && integerCss / fractional >= FILL_FOR_INTEGER;
-  const scale = useInteger ? integerCss : fractional;
-  canvas.style.width = `${Math.floor(VIEW_W * scale)}px`;
-  canvas.style.height = `${Math.floor(VIEW_H * scale)}px`;
-}
-
-function wirePointer(canvas: HTMLCanvasElement): void {
-  const toGame = (e: PointerEvent): Vec2 => {
-    const r = canvas.getBoundingClientRect();
-    return new Vec2(((e.clientX - r.left) / r.width) * VIEW_W, ((e.clientY - r.top) / r.height) * VIEW_H);
-  };
-  const touch = (e: PointerEvent) => e.pointerType === 'touch' || e.pointerType === 'pen';
-  canvas.addEventListener('pointerdown', (e) => {
-    canvas.setPointerCapture(e.pointerId);
-    canvas.focus();
-    Input.pointerEvent(toGame(e), 'down', e.pointerId, touch(e));
-    e.preventDefault();
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    if (e.buttons === 0 && e.pointerType === 'mouse') return;
-    Input.pointerEvent(toGame(e), 'move', e.pointerId, touch(e));
-  });
-  const up = (e: PointerEvent) => {
-    Input.pointerEvent(toGame(e), 'up', e.pointerId, touch(e));
-  };
-  canvas.addEventListener('pointerup', up);
-  // Release a cancelled finger outside every control. Its last coordinates can
-  // still be on a button if the browser interrupted the gesture.
-  canvas.addEventListener('pointercancel', (e) => Input.pointerEvent(new Vec2(-1, -1), 'up', e.pointerId, touch(e)));
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-}
 
 /**
  * Crash safety net: uncaught errors and rejections feed the crash guard, and when it halts
@@ -186,6 +142,7 @@ async function boot(): Promise<void> {
   tree.addAutoload(new AudioDriver());
   for (const overlay of ui.overlays) tree.addAutoload(overlay);
   installStory();
+  installGhost();
   tree.addAutoload(new LoadingSign());
 
   Input.attach(window);
@@ -203,10 +160,8 @@ async function boot(): Promise<void> {
   if (Dev.args.touch) Display.setTouch(true);
   // The hub Ticket balance and RETURN TO HUB, over the canvas on every screen.
   const chrome = new HubChrome(document, canvas, ui.pause);
-  const refit = () => {
-    fitCanvas(canvas);
-    chrome.place();
-  };
+  Viewport.changed.connect(() => chrome.place());
+  const refit = () => Viewport.refit();
   window.addEventListener('resize', refit);
   Display.touchModeChanged.connect(refit);
   // Entering or leaving full screen (a menu's FULL SCREEN, Esc, F11) refits at once too.
@@ -215,7 +170,7 @@ async function boot(): Promise<void> {
     canvas.focus();
   });
   FullScreen.use(document as unknown as Parameters<typeof FullScreen.use>[0]);
-  refit();
+  Viewport.attach(canvas);
 
   // Respawns reuse the last level's tile geometry, merged edges and chunk pictures; a menu
   // means no respawn is coming, so they go (tens of MB for the big acts).

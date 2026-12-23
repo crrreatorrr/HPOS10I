@@ -14,6 +14,7 @@
         padding: 0;
         width: 100%;
         height: 100%;
+        box-sizing: border-box;
         background: #12141f;
         overflow: hidden;
         touch-action: none;
@@ -22,6 +23,8 @@
         -webkit-tap-highlight-color: transparent;
       }
       body {
+        /* The canvas keeps clear of the notch, the corners and the home bar (src/ui/viewport.ts). */
+        padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
         display: flex;
         align-items: center;
         justify-content: center;

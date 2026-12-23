@@ -112,5 +112,7 @@ export const SAVE_KEYS = {
   controls: 'hpos10i/controls.json',
   /** One-shot story flags (opening, door, secrets). Not part of hub progress. */
   story: 'hpos10i/story.json',
+  /** Best-run ghosts, one key per act: `${ghost}<zone>:<act>` (src/ghost). This device only, safe to lose. */
+  ghost: 'hpos10i/ghost/',
   migrated: 'hpos10i/migrated_from_godot',
 } as const;

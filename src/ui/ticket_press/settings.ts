@@ -1,5 +1,5 @@
 import { Audio } from '../../core/audio';
-import { clampVolumeStep, Settings, VOLUME_STEPS, type SettingsData, type SettingsValues, type VolumeKey } from '../../core/settings';
+import { clampVolumeStep, GRAPHICS_MODES, Settings, VOLUME_STEPS, type SettingsData, type SettingsValues, type VolumeKey } from '../../core/settings';
 import { RelicLoadout } from '../../hub/relic_loadout';
 import { Rect2 } from '../../runtime/vec2';
 import { fullScreenItem } from '../common/standard_items';
@@ -9,8 +9,8 @@ import { FullScreen } from '../fullscreen';
 export interface OptionRow {
   key: keyof SettingsValues;
   label: string;
-  /** 'toggle' (default): ON/OFF. 'level': a volume step 0–10, shown as `8/10`. */
-  kind?: 'toggle' | 'level';
+  /** 'toggle' (default): ON/OFF. 'level': a volume step 0–10, shown as `8/10`. 'choice': the graphics mode. */
+  kind?: 'toggle' | 'level' | 'choice';
   /** Shown as OFF IN RANKED while the session is ranked. */
   rankedOff: boolean;
   /** Sound is stored as `muted`: the row shows the opposite. */
@@ -27,6 +27,8 @@ export const OPTION_ROWS: readonly OptionRow[] = [
   { key: 'screenShake', label: 'SCREEN SHAKE', rankedOff: false, help: 'SHAKE AND HIT-STOP ON BIG IMPACTS' },
   { key: 'comfortMotion', label: 'COMFORT MOTION', rankedOff: false, help: 'SLOWER PLAY AND GENTLER CAMERA MOTION' },
   { key: 'speedEffects', label: 'SPEED EFFECTS', rankedOff: false, help: 'SPEED LINES AND THE AFTERIMAGE TRAIL' },
+  { key: 'graphics', label: 'GRAPHICS', kind: 'choice', rankedOff: false, help: 'LIGHT DRAWS LESS, FOR SLOWER PHONES' },
+  { key: 'ghost', label: 'GHOST', rankedOff: false, help: 'RACE YOUR BEST RUN ON THIS DEVICE' },
   { key: 'extraMoves', label: 'EXTRA MOVES', rankedOff: true, help: 'DROP DASH, CHARGE RUN, SHIELD BOUNCE, JUMP ASSIST' },
   { key: 'itemBoxes', label: 'ITEM BOXES', rankedOff: true, help: 'SHIELDS, SPEED SHOES AND INVINCIBILITY' },
 ];
@@ -48,6 +50,7 @@ function soundOff(): boolean {
 /** Whether an option row reads ON (a level row: above 0). */
 export function optionOn(row: OptionRow): boolean {
   if (isLevel(row)) return levelOf(row) > 0;
+  if (row.kind === 'choice') return true;
   if (row.key === 'muted') return !soundOff();
   if (row.key === 'screenShake') return Settings.screenShakeEnabled;
   if (row.key === 'speedEffects') return Settings.speedEffectsEnabled;
@@ -55,9 +58,16 @@ export function optionOn(row: OptionRow): boolean {
   return row.inverted ? !v : v;
 }
 
-/** Flips an option and applies it (sound goes to Audio at once). Level rows are left alone. */
+/** Moves GRAPHICS to the next mode (AUTO, FULL, LIGHT and round again), or back with a negative step. */
+export function stepGraphics(step: number): void {
+  const n = GRAPHICS_MODES.length;
+  const at = GRAPHICS_MODES.indexOf(Settings.data.graphics);
+  Settings.set('graphics', GRAPHICS_MODES[(at + Math.sign(step) + n) % n]!);
+}
+
+/** Flips an option and applies it (sound goes to Audio at once). Level and choice rows are left alone. */
 export function toggleOption(row: OptionRow): void {
-  if (isLevel(row)) return;
+  if (isLevel(row) || row.kind === 'choice') return;
   if (Settings.data.comfortMotion && (row.key === 'screenShake' || row.key === 'speedEffects')) {
     Audio.play('ui_error');
     return;
@@ -93,6 +103,13 @@ export function settingItems(): MenuItem[] {
         onStep: (step) => { stepLevel(row, step); return true; },
       };
     }
+    if (row.kind === 'choice') {
+      return {
+        label: row.label, data: row, rect: new Rect2(),
+        onSelect: () => stepGraphics(1),
+        onStep: (step) => { stepGraphics(step); return true; },
+      };
+    }
     // A toggle plays ui_settings_toggle (or ui_error when blocked) itself.
     return {
       label: row.label, data: row, rect: new Rect2(), sound: null, stepSound: null,
@@ -113,6 +130,7 @@ export function settingValue(item: MenuItem): string {
   const row = item.data as OptionRow | undefined;
   if (!row?.key) return '';
   if (isLevel(row)) return `${levelOf(row)}/${VOLUME_STEPS}`;
+  if (row.kind === 'choice') return Settings.data.graphics.toUpperCase();
   if (row.rankedOff && RelicLoadout.resolve().ranked) return 'OFF IN RANKED';
   if ((row.key === 'screenShake' || row.key === 'speedEffects') && Settings.data.comfortMotion) return 'OFF / COMFORT';
   return optionOn(row) ? 'ON' : 'OFF';
