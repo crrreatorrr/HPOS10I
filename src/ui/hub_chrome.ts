@@ -11,9 +11,11 @@
 // through the pause menu's EXIT TO HUB? page, because the act's tickets are
 // banked only when it is cleared.
 //
-// CSS and DOM only (no art). It follows the canvas size and position, and in
-// touch mode it sits left of the touch pause button, and the button takes taps
-// from a little around it (TOUCH_REACH), never as far as the pause button. When the canvas is so
+// CSS and DOM only (no art). It follows the canvas size and position. In touch
+// mode it keeps left of the touch pause button (which sits beside the canvas
+// where there is room, so the bar can go right up to the corner), and the
+// button takes taps from a little around it (TOUCH_REACH), never as far as the
+// pause button. When the canvas is so
 // narrow that the bar (its font never goes under 10 px) would reach over the
 // HUD's top rows, it moves into the page above the canvas if there is room. A mouse click or tap
 // never moves keyboard focus off the canvas; Tab can still reach the button.
@@ -23,7 +25,7 @@ import { HubClient } from '../hub/hub_client';
 import { VIEW_W } from '../runtime/tree';
 import { Display } from './display';
 import { HUD_RIGHT_X } from './hud/hud';
-import { PAUSE_CENTER, PAUSE_HIT_RADIUS } from './touch_controls/touch_controls';
+import { touchLayout } from './touch_controls/layout';
 
 export const CHROME_ID = 'hub-chrome';
 export const RETURN_LABEL = 'RETURN TO HUB';
@@ -59,7 +61,8 @@ export function requestHubExit(asker: ExitAsker): 'asked' | 'left' {
 /** Right inset in game pixels: clear of the touch pause button in touch mode. */
 export function chromeInset(touch: boolean): number {
   if (!touch) return CHROME_MARGIN;
-  return VIEW_W - (PAUSE_CENTER.x - PAUSE_HIT_RADIUS) + CHROME_MARGIN;
+  const { center, hit } = touchLayout().pause;
+  return Math.max(0, VIEW_W - (center.x - hit)) + CHROME_MARGIN;
 }
 
 /**

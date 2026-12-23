@@ -37,7 +37,8 @@ import { installUi, registerUiScenes } from '../../src/ui/setup';
 import { SoundHint } from '../../src/ui/sound_hint/sound_hint';
 import { ScoreTally } from '../../src/ui/tally/score_tally';
 import { DISCLAIMER, TitleScreen } from '../../src/ui/title/title_screen';
-import { JUMP_CENTER, PAD_CENTER, TouchControls, padActions } from '../../src/ui/touch_controls/touch_controls';
+import { touchLayout } from '../../src/ui/touch_controls/layout';
+import { TouchControls, padActions } from '../../src/ui/touch_controls/touch_controls';
 import { BOSS_REPLAY_NOTE, isActUnlocked, isBossUnlocked, UNLOCK_HINT, ZoneSelect } from '../../src/ui/zone_select/zone_select';
 import { formatActTime } from '../../src/ui/common/act_time';
 import { buildMiniLevel } from '../levels/level_world';
@@ -706,8 +707,10 @@ describe('PauseMenu', () => {
     tapAction('ui_down');
     tapAction('ui_accept'); // SETTINGS
     expect(pm.page).toBe('options');
-    // The toggles, then CONTROLS, EXIT TO HUB, MAIN MENU and BACK (FULL SCREEN too where the browser has it).
-    expect(pm.options.items.length).toBe(OPTION_ROWS.length + 5);
+    // The toggles, then CONTROLS, MOVE GUIDE, EXIT TO HUB, MAIN MENU and BACK (FULL SCREEN too where the browser has it)...
+    expect(pm.options.items.filter((it) => it.visible !== false).length).toBe(OPTION_ROWS.length + 5);
+    // ...and SKIN and DEBUG OVERLAY, hidden here: no Relic skins, no player in the scene.
+    expect(pm.options.items.length).toBe(OPTION_ROWS.length + 7);
     const focusOption = (key: string) => pm.options.setFocus(OPTION_ROWS.findIndex(row => row.key === key), true);
     focusOption('extraMoves');
     expect(Settings.data.extraMoves).toBe(true);
@@ -1305,6 +1308,9 @@ describe('EmeraldIcon', () => {
 });
 
 describe('TouchControls', () => {
+  const PAD_CENTER = touchLayout().pad.center;
+  const JUMP_CENTER = touchLayout().jump.center;
+
   function setup(): TouchControls {
     Display.reset(true);
     const tc = addOverlay(new TouchControls());

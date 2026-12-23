@@ -3,7 +3,9 @@
 // overlays the boot code adds with tree.addAutoload(), in this order (later
 // overlays see input first and draw by their layer): sound hint (99), pause
 // menu (101), the CONTROLS screen (103, opened from any menu), touch controls
-// (102), rotate hint / display watcher (110).
+// (102 in tests; in a browser they draw on a canvas of their own above the
+// game's, touch_controls/overlay.ts, and hide under menus), rotate hint /
+// display watcher (110).
 // The pause menu is also returned on its own: the hub chrome (a DOM bar the
 // boot code adds, src/ui/hub_chrome.ts) asks its EXIT TO HUB? question mid-run.
 

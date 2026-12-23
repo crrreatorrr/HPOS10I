@@ -17,7 +17,8 @@ import { CHROME_ID, CHROME_MARGIN, chromeInset, chromePlacement, exitNeedsConfir
 import { HUD_RIGHT_X } from '../../src/ui/hud/hud';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
-import { PAUSE_CENTER, PAUSE_HIT_RADIUS } from '../../src/ui/touch_controls/touch_controls';
+import { touchLayout } from '../../src/ui/touch_controls/layout';
+import { computeMetrics, NO_INSETS, Viewport } from '../../src/ui/viewport';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
 const PLAY_SCENE = 'test:hub_chrome_play';
@@ -323,7 +324,8 @@ describe('placement', () => {
 
   it('follows the canvas and clears the touch pause button', () => {
     expect(chromeInset(false)).toBe(4);
-    expect(VIEW_W - chromeInset(true)).toBeLessThan(PAUSE_CENTER.x - PAUSE_HIT_RADIUS);
+    const { center, hit } = touchLayout().pause;
+    expect(VIEW_W - chromeInset(true)).toBeLessThan(center.x - hit);
     const { root, chrome } = makeChrome();
     expect(root.style.top).toBe('8px'); // 4 game px at 2x
     expect(root.style.right).toBe('8px');
@@ -331,6 +333,22 @@ describe('placement', () => {
     chrome.place();
     expect(root.style.right).toBe(`${chromeInset(true) * 2}px`);
   });
+
+  it('with bars beside the canvas the pause button leaves it, and the bar moves towards the corner', () => {
+    const before = Viewport.metrics;
+    const inset = chromeInset(true);
+    try {
+      Viewport.use(computeMetrics(932, 430, NO_INSETS, 3, true));
+      const { center, hit } = touchLayout().pause;
+      expect(VIEW_W - chromeInset(true)).toBeLessThan(center.x - hit);
+      expect(chromeInset(true)).toBeLessThan(inset);
+      expect(chromeInset(true)).toBeGreaterThanOrEqual(CHROME_MARGIN);
+      expect(chromeInset(false)).toBe(CHROME_MARGIN);
+    } finally {
+      Viewport.use(before);
+    }
+  });
+
   it('on a narrow window (300 x 900) it moves above the canvas instead of covering the HUD', () => {
     Display.setTouch(false);
     // 300 px wide: the canvas is 300 x 170, centred, with 365 px of page above it.

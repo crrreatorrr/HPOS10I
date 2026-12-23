@@ -1,5 +1,7 @@
 // Small pixel-art effects for dust puffs and ticket sparkles. Purely visual: they never read input or touch physics.
 // Anyone may call them: Effects.ticketSparkle(globalPosition, parent).
+// LIGHT graphics (ui/graphics.ts) raise one puff where FULL raises several, and leave out a
+// sparkle's flying specks. Neither uses random numbers, so the game plays the same.
 
 import { drawPropSprite, PropSprite } from '../levels/objects/prop_sprite';
 import { Color } from '../runtime/color';
@@ -7,6 +9,7 @@ import type { Gfx } from '../runtime/gfx';
 import { Node, Node2D } from '../runtime/node';
 import { tree } from '../runtime/tree';
 import { Rect2, Vec2 } from '../runtime/vec2';
+import { Graphics } from '../ui/graphics';
 
 const DUST = new Color(0.94, 0.9, 0.82);
 const DUST_SHADE = new Color(0.72, 0.66, 0.58);
@@ -55,6 +58,7 @@ class Sparkle extends Node2D {
       g.line(new Vec2(0, -arm), new Vec2(0, arm), SPARKLE);
       g.rect(-1, -1, 2, 2, SPARKLE_CORE);
     }
+    if (Graphics.light) return;
     const reach = 3 + t * 10;
     for (let i = 0; i < 4; i++) {
       const dir = Vec2.fromAngle(Math.PI / 4 + (i * Math.PI) / 2);
@@ -71,9 +75,10 @@ export const Effects = {
   /** A few dust puffs at `at` (world), drifting along `direction` (-1, 0 or 1). */
   dust(parent: Node | null, at: Vec2, direction = 0, count = 3, size = 1): void {
     if (!Effects.enabled) return;
-    for (let i = 0; i < count; i++) {
+    const puffs = Graphics.light ? Math.min(count, 1) : count;
+    for (let i = 0; i < puffs; i++) {
       const puff = new Puff();
-      const spread = i - (count - 1) / 2;
+      const spread = i - (puffs - 1) / 2;
       puff.velocity = new Vec2(direction * (0.6 + 0.3 * i) + spread * 0.35, -0.25 - 0.1 * i);
       puff.radius = (1.5 + 0.5 * (i % 2)) * size;
       spawn(parent, puff, at.add(new Vec2(spread * 3, 0)));

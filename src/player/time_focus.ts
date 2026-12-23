@@ -19,6 +19,9 @@ function nowMs(): number {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
 
+/** 'off': not to be had (no cape on, Ranked, or a hub visit still being settled). */
+export type FocusState = 'off' | 'ready' | 'active' | 'used';
+
 class TimeFocusNode extends Node {
   private usesLeft = USES_PER_LEVEL;
   private active = false;
@@ -48,6 +51,13 @@ class TimeFocusNode extends Node {
 
   isActive(): boolean {
     return this.active;
+  }
+
+  /** What a button for it should show. Reads only. */
+  state(): FocusState {
+    if (this.active) return 'active';
+    if (!RelicLoadout.resolve().time_focus) return 'off';
+    return this.usesLeft > 0 ? 'ready' : 'used';
   }
 
   tryStart(): boolean {

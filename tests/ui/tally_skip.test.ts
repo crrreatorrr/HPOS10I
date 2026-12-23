@@ -14,9 +14,11 @@ import { Vec2 } from '../../src/runtime/vec2';
 import { Display } from '../../src/ui/display';
 import { registerUiScenes } from '../../src/ui/setup';
 import { HOLD_SECONDS, ScoreTally } from '../../src/ui/tally/score_tally';
-import { JUMP_CENTER, TouchControls } from '../../src/ui/touch_controls/touch_controls';
+import { touchLayout } from '../../src/ui/touch_controls/layout';
+import { TouchControls } from '../../src/ui/touch_controls/touch_controls';
 
 const PLAY_SCENE = 'test:tally_skip_play';
+const JUMP_CENTER = touchLayout().jump.center;
 let overlays: Node[] = [];
 const frames = (n: number) => tree.advance(n);
 const finger = (x: number, y: number, phase: 'down' | 'up', id = 1) => Input.pointerEvent(new Vec2(x, y), phase, id, true);

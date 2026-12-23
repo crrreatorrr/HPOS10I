@@ -1,10 +1,14 @@
+// The settings every menu shows: one row per option (what it is called, what it
+// is set to, one line of help) and what choosing or stepping it does.
+
 import { Audio } from '../../core/audio';
-import { clampVolumeStep, GRAPHICS_MODES, Settings, VOLUME_STEPS, type SettingsData, type SettingsValues, type VolumeKey } from '../../core/settings';
+import { clampVolumeStep, GRAPHICS_MODES, Settings, VOLUME_STEPS, type GraphicsMode, type SettingsData, type SettingsValues, type VolumeKey } from '../../core/settings';
 import { RelicLoadout } from '../../hub/relic_loadout';
 import { Rect2 } from '../../runtime/vec2';
 import { fullScreenItem } from '../common/standard_items';
 import type { MenuItem } from '../common/menu';
 import { FullScreen } from '../fullscreen';
+import { Graphics } from '../graphics';
 
 export interface OptionRow {
   key: keyof SettingsValues;
@@ -33,8 +37,20 @@ export const OPTION_ROWS: readonly OptionRow[] = [
   { key: 'itemBoxes', label: 'ITEM BOXES', rankedOff: true, help: 'SHIELDS, SPEED SHOES AND INVINCIBILITY' },
 ];
 
+/** The help line for each GRAPHICS mode. */
+export const GRAPHICS_HELP: Record<GraphicsMode, string> = {
+  auto: 'PICKS WHAT RUNS WELL ON THIS DEVICE',
+  full: 'EVERY EFFECT AND ALL OF THE SCENERY',
+  light: 'LESS SCENERY AND FEWER EFFECTS, FOR SLOWER PHONES',
+};
+
 function isLevel(row: OptionRow): boolean {
   return row.kind === 'level';
+}
+
+/** Whether a menu item is a volume row: in touch mode it gets a minus and a plus (press.ts). */
+export function isLevelItem(item: MenuItem): boolean {
+  return OPTION_ROWS.some((row) => row === item.data && isLevel(row));
 }
 
 /** A level row's step, 0–10. */
@@ -130,7 +146,7 @@ export function settingValue(item: MenuItem): string {
   const row = item.data as OptionRow | undefined;
   if (!row?.key) return '';
   if (isLevel(row)) return `${levelOf(row)}/${VOLUME_STEPS}`;
-  if (row.kind === 'choice') return Settings.data.graphics.toUpperCase();
+  if (row.kind === 'choice') return Graphics.label();
   if (row.rankedOff && RelicLoadout.resolve().ranked) return 'OFF IN RANKED';
   if ((row.key === 'screenShake' || row.key === 'speedEffects') && Settings.data.comfortMotion) return 'OFF / COMFORT';
   return optionOn(row) ? 'ON' : 'OFF';
@@ -144,5 +160,6 @@ export function settingHint(item: MenuItem | null): string {
   if (isLevel(row) && soundOff()) return 'SOUND IS OFF';
   if ((row.key === 'screenShake' || row.key === 'speedEffects') && Settings.data.comfortMotion) return 'TURN OFF COMFORT MOTION TO USE THIS EFFECT';
   if (row.key === 'comfortMotion' && RelicLoadout.resolve().ranked) return 'RANKED REDUCES CAMERA MOTION AT FULL SPEED';
+  if (row.key === 'graphics') return GRAPHICS_HELP[Settings.data.graphics];
   return row.help;
 }

@@ -11,7 +11,8 @@
 // the clock stops and TIME OVER shows in the middle of the screen. In touch mode the
 // lives box moves under the counters so the on-screen pad does not cover it.
 // Under the counters it draws the speed lines (speed_lines.ts), and near the
-// bottom of the screen the teaching prompt a PromptZone asked for (Prompts).
+// bottom of the screen the teaching prompt a PromptZone asked for (Prompts);
+// in touch mode it keeps between the pad and JUMP, on two lines if need be.
 //
 // Sound: `ui_hurry` once as the act clock enters its last minute (9:00) and
 // every second from 9:50 (hurryTick), and a quieter, higher one each second a
@@ -22,14 +23,16 @@ import { Audio } from '../../core/audio';
 import { GameState, TIME_LIMIT } from '../../core/game_state';
 import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
+import { VIEW_W } from '../../runtime/tree';
 import { Vec2 } from '../../runtime/vec2';
 import type { Player } from '../../player/player';
 import { PixelArt } from '../common/pixel_art';
-import { COLORS, drawText, UiLayer } from '../common/theme';
+import { COLORS, drawText, fontFor, lineHeight, UiLayer } from '../common/theme';
 import { Display } from '../display';
 import { Prompts } from '../../core/prompts';
 import { Input } from '../../runtime/input';
 import { drawCentered } from '../common/theme';
+import { touchLayout } from '../touch_controls/layout';
 import { promptLine } from './prompt_line';
 import { SpeedLines } from './speed_lines';
 
@@ -46,7 +49,7 @@ export const POWER_UPS_POSITION = new Vec2(142, 18);
 const POWER_UP_STEP = 30;
 /** Right edge of the HUD's top rows (counters, then up to three power-ups): overlays keep right of it. */
 export const HUD_RIGHT_X = POWER_UPS_POSITION.x + 3 * POWER_UP_STEP;
-/** The teaching prompt's line. */
+/** The teaching prompt's line (the last one, when it takes two). */
 export const PROMPT_Y = 196;
 /** The TIME counter flashes for the last minute before time over. */
 export const TIME_WARN_SECONDS = 60;
@@ -172,6 +175,15 @@ export class Hud extends UiLayer {
     return promptLine(Prompts.current, Display.isTouch ? 'touch' : Input.lastDevice);
   }
 
+  /** Where the teaching prompt goes: its lines, the box they are centred in, and the first line's y. */
+  promptBox(): { lines: string[]; x: number; width: number; y: number } {
+    const text = this.promptText();
+    if (!Display.isTouch) return { lines: [text], x: 0, width: VIEW_W, y: PROMPT_Y };
+    const [left, right] = touchLayout().clear;
+    const lines = fontFor('outline').wrap(text, right - left);
+    return { lines, x: left, width: right - left, y: PROMPT_Y - (lines.length - 1) * lineHeight('outline') };
+  }
+
   /** True while the TICKETS counter is drawn in the warning colour. */
   isWarningLit(): boolean {
     return this.warningLit;
@@ -260,11 +272,11 @@ export class Hud extends UiLayer {
     drawText(g, this.livesText, l.x + 19, l.y + 8, 'hudValue');
     this.paintPowerUps(g);
     if (GameState.timeOver) drawCentered(g, 'TIME OVER', TIME_OVER_Y, 'title');
-    const prompt = this.promptText();
-    if (prompt !== '') {
-      // Fades out over its last half second; above the touch pad and the lives box.
+    if (this.promptText() !== '') {
+      // Fades out over its last half second.
       const alpha = Math.min(1, Prompts.secondsLeft / 0.5);
-      drawCentered(g, prompt, PROMPT_Y, 'outline', { alpha });
+      const { lines, x, width, y } = this.promptBox();
+      lines.forEach((line, i) => drawText(g, line, x, y + i * lineHeight('outline'), 'outline', { align: 'center', width, alpha }));
     }
   }
 

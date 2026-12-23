@@ -11,13 +11,14 @@ import type { Gfx } from '../../runtime/gfx';
 import { fontFor, COLORS, drawText, lineHeight, drawPanel, UiLayer } from '../common/theme';
 import type { StoryLine } from '../../story/lines';
 import { Display } from '../display';
+import { touchLayout } from '../touch_controls/layout';
 import { VIEW_H } from '../../runtime/tree';
 import { Rect2 } from '../../runtime/vec2';
 
 const WIDTH = 390;
 const TOP = 46;
-/** The low panel, left to right: beside the lives box, or between the touch D-pad and JUMP. */
-const LOW_X = { desktop: [70, 420], touch: [88, 336] } as const;
+/** The low panel, left to right: beside the lives box (in touch mode: between the pad and JUMP). */
+const LOW_X = [70, 420] as const;
 const PAD_X = 6;
 const PAD_Y = 4;
 /** Where the low panel starts: just under the arena floor (y 192); a tall one keeps to the screen. */
@@ -132,14 +133,18 @@ export class StoryOverlay extends UiLayer {
   panel(): Rect2 {
     const h = this.wrapped().length * lineHeight('outline') + (this.low ? LOW_PAD_Y : PAD_Y) * 2;
     const w = this.textWidth() + PAD_X * 2;
-    if (this.low) return new Rect2(LOW_X[Display.isTouch ? 'touch' : 'desktop'][0], Math.min(LOW_TOP, VIEW_H - h), w, h);
+    if (this.low) return new Rect2(this.lowSpan()[0], Math.min(LOW_TOP, VIEW_H - h), w, h);
     return new Rect2(Math.floor((424 - WIDTH) / 2) - PAD_X, TOP, w, h);
   }
 
   private textWidth(): number {
     if (!this.low) return WIDTH;
-    const [left, right] = LOW_X[Display.isTouch ? 'touch' : 'desktop'];
+    const [left, right] = this.lowSpan();
     return right - left - PAD_X * 2;
+  }
+
+  private lowSpan(): readonly [number, number] {
+    return Display.isTouch ? touchLayout().clear : LOW_X;
   }
 
   private wrapped(): { speaker: boolean; text: string }[] {

@@ -19,6 +19,7 @@ import { StoryFlags } from '../../story/flags';
 import { beatSeconds, beatsFor, cardLines, INPUT_GRACE, type StoryLine } from '../../story/lines';
 import { MenuBackdrop } from '../common/menu_backdrop';
 import { PressGate } from '../common/press_gate';
+import { Display } from '../display';
 import { LOADING_TEXT } from '../loading_sign';
 import { COLORS, drawCentered, lineHeight, UiLayer, type TextStyle } from '../common/theme';
 import { playBlip } from './story_overlay';
@@ -98,7 +99,7 @@ export class StoryScreen extends Node {
   /** The line at the bottom: how to skip, or that the stage is still on its way. */
   hintText(): string {
     if (this.leaving) return LOADING_TEXT;
-    return (this.gate ? this.gate.isOpen() : this.clock >= INPUT_GRACE) ? 'JUMP OR TAP TO SKIP' : '';
+    return (this.gate ? this.gate.isOpen() : this.clock >= INPUT_GRACE) ? (Display.isTouch ? 'TAP TO SKIP' : 'JUMP OR TAP TO SKIP') : '';
   }
 
   /** Skip leaves at once. Watching the opening through still offers the zone card. */

@@ -51,6 +51,7 @@ import { Signal } from '../../runtime/signal';
 import { Rect2, Vec2 } from '../../runtime/vec2';
 import { formatActTime } from '../common/act_time';
 import { COLORS, drawPanel, drawText, lineHeight, measure, PANEL_MARGIN_X, PANEL_MARGIN_Y, UiLayer } from '../common/theme';
+import { Display } from '../display';
 import { BIG_SIZE, EmeraldIcon } from '../emerald/emerald_icon';
 import { emeraldBark } from '../../story/lines';
 
@@ -587,7 +588,7 @@ export class ScoreTally extends UiLayer {
           drawText(g, this.bankedLine(), x, row.y, 'outline', { align: 'center', width: w });
           break;
         case 'continue':
-          if (this.continueAlpha > 0) drawText(g, 'JUMP OR TAP TO CONTINUE', x, row.y, 'outline', { align: 'center', width: w });
+          if (this.continueAlpha > 0) drawText(g, Display.isTouch ? 'TAP TO CONTINUE' : 'JUMP OR TAP TO CONTINUE', x, row.y, 'outline', { align: 'center', width: w });
           break;
       }
     }

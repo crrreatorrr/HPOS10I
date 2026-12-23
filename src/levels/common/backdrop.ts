@@ -14,6 +14,9 @@
 // the camera is at its lowest. Below each layer its bottom row's colour
 // continues, so the sky never shows through between it and the ground.
 //
+// LIGHT graphics (ui/graphics.ts) draw the sky and the middle layer only: every
+// layer is a blit as wide as the screen, and none of them is part of the level.
+//
 // The node lives in the world at z -100 (absolute), like the Godot holder.
 // draw() reads the camera from its own draw transform (the renderer's
 // rounded, interpolated view for this frame), so the backdrop never lags the
@@ -27,11 +30,14 @@ import { fposmod, Rng, TAU } from '../../runtime/math';
 import { Node2D } from '../../runtime/node';
 import { VIEW_H, VIEW_W } from '../../runtime/tree';
 import { Vec2 } from '../../runtime/vec2';
+import { Graphics } from '../../ui/graphics';
 import { LevelHooks, type LevelRoot } from './level_root';
 
 const BACKGROUND_DIR = 'assets/backgrounds';
 export const BACKGROUND_FILES = ['1_far.png', '2_distant.png', '3_mid.png', '4_near.png'];
 export const BACKGROUND_SCROLL = [0.1, 0.3, 0.6, 0.9];
+/** The layers LIGHT graphics leave out: 2 distant and 4 near. */
+export const LIGHT_SKIPS: readonly number[] = [1, 3];
 /** Backdrop layers sit this far behind everything else. */
 export const BACKGROUND_Z = -100;
 
@@ -439,6 +445,7 @@ export class Backdrop extends Node2D {
     const camera = new Vec2(-t.tx, -t.ty);
     g.setTransform(camera); // screen space from here on
     const comfort = Settings.data.comfortMotion;
+    const light = Graphics.light;
     for (const layer of this.layers) {
       if (comfort !== this.comfort) {
         // Change the scroll rate without shifting the scenery at this camera position.
@@ -446,6 +453,7 @@ export class Backdrop extends Node2D {
         const after = this.layerOrigin(layer.index, camera, Vec2.ZERO, comfort);
         layer.phaseOffset = layer.phaseOffset.add(before.sub(after));
       }
+      if (light && LIGHT_SKIPS.includes(layer.index)) continue;
       const tex = layer.texture();
       if (!tex || tex.width <= 0) continue;
       if (layer.fill === undefined) layer.fill = bottomColor(tex);
