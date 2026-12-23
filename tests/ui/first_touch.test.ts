@@ -17,6 +17,7 @@ import { GameOverScreen } from '../../src/ui/game_over/game_over';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { RotateHint } from '../../src/ui/rotate_hint';
 import { registerUiScenes } from '../../src/ui/setup';
+import type { SheetView, TicketSheet } from '../../src/ui/ticket_press/press';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
 let overlays: Node[] = [];
@@ -47,6 +48,12 @@ function spyOnItems(menu: MenuList, log: string[]): void {
     it.onSelect = () => void log.push(labelOf(it));
     if (it.onStep) it.onStep = () => (log.push(`step ${labelOf(it)}`), true);
   }
+}
+
+/** Where the pause menu's sheet has this item now. */
+function target(pause: PauseMenu, name: string): Vec2 {
+  const { sheet, view } = pause as unknown as { sheet: TicketSheet; view(): SheetView };
+  return sheet.targets(view.call(pause)).find((t) => t.name === name)!.rect.center;
 }
 
 /** Points all over the picture, row by row. */
@@ -94,8 +101,8 @@ describe('the first touch after a key', () => {
     }
     pause.main.setFocus(0, true);
     tree.advance(2);
-    const box = pause.main.items[0]!.rect.center;
-    tap(box.x, box.y * 0.9);
+    const box = target(pause, 'RESUME');
+    tap(box.x, box.y);
     expect(log).toEqual(['RESUME']);
   });
 
@@ -147,8 +154,8 @@ describe('a phone held upright', () => {
     expect(pause.page).toBe('main');
     hint.portraitOverride = false;
     tree.advance(2);
-    const box = pause.main.items[0]!.rect.center;
-    tap(box.x, box.y * 0.9);
+    const box = target(pause, 'RESUME');
+    tap(box.x, box.y);
     expect(log).toEqual(['RESUME']);
   });
 });
