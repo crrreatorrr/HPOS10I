@@ -9,31 +9,41 @@
 // document.fullscreenElement, so they are right whichever way it changed.
 
 import { Signal } from '../runtime/signal';
+import { Display } from './display';
 
 /** The parts of Document this uses (a fake in tests). */
 export interface FullscreenDoc {
   readonly fullscreenEnabled?: boolean;
   readonly fullscreenElement?: Element | null;
-  readonly documentElement: { requestFullscreen?: () => Promise<void> };
+  readonly documentElement: { requestFullscreen?: (options?: { navigationUI?: 'hide' }) => Promise<void> };
   exitFullscreen?: () => Promise<void>;
   addEventListener(type: 'fullscreenchange', fn: () => void): void;
+}
+
+/** The part of screen.orientation this uses (missing or refusing on many browsers). */
+export interface OrientationLock {
+  lock?: (orientation: 'landscape') => Promise<void>;
 }
 
 export const FULL_SCREEN_LABEL = 'FULL SCREEN';
 /** Shown for a moment when the browser refused (a gamepad press is not a gesture to it). */
 export const FULL_SCREEN_REFUSED = 'USE A KEY OR A CLICK FOR FULL SCREEN';
+/** The same in touch mode. */
+export const FULL_SCREEN_REFUSED_TOUCH = 'FULL SCREEN DID NOT START. TAP IT AGAIN';
 const REFUSED_SECONDS = 3;
 
 class FullScreenImpl {
   /** Emitted when the page enters or leaves full screen. */
   readonly changed = new Signal<[boolean]>();
   private doc: FullscreenDoc | null = typeof document === 'undefined' ? null : (document as unknown as FullscreenDoc);
+  private orientation: OrientationLock | null = typeof screen === 'undefined' ? null : ((screen.orientation as OrientationLock | undefined) ?? null);
   private wired = false;
   private refusedAt = -Infinity;
 
-  /** Uses another document (tests); null turns the option off. */
-  use(doc: FullscreenDoc | null): void {
+  /** Uses another document, and another screen.orientation (tests); a null document turns the option off. */
+  use(doc: FullscreenDoc | null, orientation: OrientationLock | null = this.orientation): void {
     this.doc = doc;
+    this.orientation = orientation;
     this.wired = false;
     this.refusedAt = -Infinity;
     this.wire();
@@ -69,16 +79,31 @@ class FullScreenImpl {
       this.refusedAt = now();
     };
     try {
-      const p = this.isOn() ? d.exitFullscreen?.() : d.documentElement.requestFullscreen?.();
-      if (p && typeof p.catch === 'function') p.catch(refused);
+      const entering = !this.isOn();
+      const p = entering ? d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) : d.exitFullscreen?.();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          if (entering && Display.isTouch) this.holdSideways();
+        }, refused);
+      }
     } catch {
       refused();
     }
   }
 
+  /** Asks for the screen to stay sideways. Only allowed in full screen; a refusal changes nothing. */
+  private holdSideways(): void {
+    try {
+      this.orientation?.lock?.('landscape')?.catch(() => undefined);
+    } catch {
+      // Some browsers throw instead.
+    }
+  }
+
   /** The refusal line while it shows, else ''. */
   notice(): string {
-    return now() - this.refusedAt < REFUSED_SECONDS ? FULL_SCREEN_REFUSED : '';
+    if (now() - this.refusedAt >= REFUSED_SECONDS) return '';
+    return Display.isTouch ? FULL_SCREEN_REFUSED_TOUCH : FULL_SCREEN_REFUSED;
   }
 }
 

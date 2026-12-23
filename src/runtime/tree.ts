@@ -27,6 +27,14 @@ export interface ViewProvider extends Node {
   viewTopLeft(alpha: number): Vec2;
 }
 
+/** Paces the main loop's drawing and hears how each frame went (the GRAPHICS option, ui/graphics.ts). */
+export interface FramePacer {
+  /** The most pictures to draw in a second (Infinity: one per frame). Ticks and process passes never wait for it. */
+  maxFps(): number;
+  /** After every frame: seconds since the frame before it, and seconds of work in it. */
+  frameDone(interval: number, work: number): void;
+}
+
 type DrawItem = { node: Node2D; t: Transform2D; z: number; alpha: number; order: number };
 
 export class SceneTree {
@@ -45,6 +53,8 @@ export class SceneTree {
   timeScale = 1;
   /** Base gameplay pace, independent of temporary slow-motion effects. */
   playbackRate = (): number => 1;
+  /** Null (tests, before boot): every frame is drawn and nobody listens. */
+  pacer: FramePacer | null = null;
   physicsFrames = 0;
   processFrames = 0;
   /** Seconds the game clock has run. */
@@ -69,6 +79,7 @@ export class SceneTree {
   private groupCache = new Map<string, Node[]>();
   private accumulator = 0;
   private lastTime = -1;
+  private lastDraw = -Infinity;
   private running = false;
   private gfx: Gfx | null = null;
   /** Debug: physics ticks run in the last frame. */
@@ -278,6 +289,8 @@ export class SceneTree {
   private frame(now: number): number {
     const t = now / 1000;
     let real = this.lastTime < 0 ? PHYSICS_DT : t - this.lastTime;
+    const interval = real;
+    const began = performance.now();
     this.lastTime = t;
     // Suspended: the clock keeps moving (no catch-up afterwards), the game does not.
     if (this.suspended) return 0;
@@ -298,8 +311,26 @@ export class SceneTree {
     if (ticks === 8) this.accumulator = 0;
     this.lastTicks = ticks;
     this.processStep(real);
-    this.render(Math.min(1, this.accumulator / PHYSICS_DT));
+    if (this.drawDue(t)) this.render(Math.min(1, this.accumulator / PHYSICS_DT));
+    this.pacer?.frameDone(interval, (performance.now() - began) / 1000);
     return steps;
+  }
+
+  /** The next frame is drawn whatever the pacer says (a screenshot of it is about to be taken). */
+  drawNext(): void {
+    this.lastDraw = -Infinity;
+  }
+
+  /**
+   * Whether this frame is drawn under the pacer's cap. Refreshes come at a fixed beat, so a frame is
+   * left out only when it is clearly early: a 120 Hz screen draws every other one, a 60 or 90 Hz
+   * screen draws them all (skipping there would stutter).
+   */
+  private drawDue(t: number): boolean {
+    const cap = this.pacer?.maxFps() ?? Infinity;
+    if (t - this.lastDraw < 0.6 / cap && t >= this.lastDraw) return false;
+    this.lastDraw = t;
+    return true;
   }
 
   stop(): void {
@@ -323,7 +354,6 @@ export class SceneTree {
     const camX = Math.round(cam.x);
     const camY = Math.round(cam.y);
     const view = new Transform2D(1, 0, 0, 1, -camX, -camY);
-    const viewRect = new Rect2(camX, camY, VIEW_W, VIEW_H);
 
     // World canvas and canvas layers.
     const layers: { layer: number; root: CanvasLayer }[] = [];
@@ -355,12 +385,11 @@ export class SceneTree {
         z = n.zAsRelative && !n.topLevel ? parentZ + n.zIndex : n.zIndex;
         a = parentAlpha * n.modulate.a;
         if (a <= 0) return;
-        const item: DrawItem = { node: n, t, z, alpha: a * n.selfModulate.a, order: 0 };
         for (const c of n.children) {
           if (c instanceof Node2D && c.showBehindParent) collect(c, t, z, a, out, interp);
         }
-        item.order = order++;
-        out.push(item);
+        // An act has thousands of tickets and tiles: those off screen are left out before the sort.
+        if (!interp || onScreen(n, t)) out.push({ node: n, t, z, alpha: a * n.selfModulate.a, order: order++ });
         for (const c of n.children) {
           if (!(c instanceof Node2D && c.showBehindParent)) collect(c, t, z, a, out, interp);
         }
@@ -370,20 +399,12 @@ export class SceneTree {
     };
     for (const c of this.root.children) collect(c, view, 0, 1, world, true);
 
-    const drawList = (items: DrawItem[], cull: Rect2 | null) => {
+    const drawList = (items: DrawItem[]) => {
       items.sort((p, q) => p.z - q.z || p.order - q.order);
       for (const it of items) {
         const n = it.node;
         let t = it.t;
         if (n.snapToPixel) t = t.withOrigin(new Vec2(Math.round(t.tx), Math.round(t.ty)));
-        if (cull) {
-          const r = (n as Node2D & { cullRect?: () => Rect2 | null }).cullRect?.();
-          if (r) {
-            const x = t.tx + r.x - (-camX);
-            const y = t.ty + r.y - (-camY);
-            if (x + r.w < camX || y + r.h < camY || x > camX + VIEW_W || y > camY + VIEW_H) continue;
-          }
-        }
         g._begin(t, it.alpha);
         n.draw(g);
       }
@@ -394,9 +415,9 @@ export class SceneTree {
     const setBase = (t: Transform2D) => {
       viewBase = t;
     };
-    for (const l of below) drawList(this.collectLayer(l.root, collect, setBase), null);
-    drawList(world, viewRect);
-    for (const l of above) drawList(this.collectLayer(l.root, collect, setBase), null);
+    for (const l of below) drawList(this.collectLayer(l.root, collect, setBase));
+    drawList(world);
+    for (const l of above) drawList(this.collectLayer(l.root, collect, setBase));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
   }
@@ -412,6 +433,15 @@ export class SceneTree {
     for (const c of layer.children) collect(c, t, 0, 1, out, false);
     return out;
   }
+}
+
+/** Whether a world node that says how big it is (cullRect) can be seen; `t` places it on the screen. */
+function onScreen(n: Node2D & { cullRect?: () => Rect2 | null }, t: Transform2D): boolean {
+  const r = n.cullRect?.();
+  if (!r) return true;
+  const x = (n.snapToPixel ? Math.round(t.tx) : t.tx) + r.x;
+  const y = (n.snapToPixel ? Math.round(t.ty) : t.ty) + r.y;
+  return x + r.w >= 0 && y + r.h >= 0 && x <= VIEW_W && y <= VIEW_H;
 }
 
 export const tree = new SceneTree();

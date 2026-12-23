@@ -15,8 +15,14 @@ export interface SettingsData {
   screenShake: boolean;
   /** Speed lines and the afterimage trail. */
   speedEffects: boolean;
+  /** The translucent ghost of the best run on this device (src/ghost). */
+  ghost: boolean;
   muted: boolean;
 }
+
+/** How much decoration is drawn (src/ui/graphics.ts): by the device, all of it, or less. */
+export type GraphicsMode = 'auto' | 'full' | 'light';
+export const GRAPHICS_MODES: readonly GraphicsMode[] = ['auto', 'full', 'light'];
 
 /** Volume levels, integer steps 0–10 (10 = full). Ambience and UI follow volSfx. */
 export interface VolumeSettings {
@@ -29,8 +35,8 @@ export type VolumeKey = keyof VolumeSettings;
 export const VOLUME_KEYS: readonly VolumeKey[] = ['volMaster', 'volMusic', 'volSfx'];
 export const VOLUME_STEPS = 10;
 
-/** Everything saved: the toggles and the volume levels. */
-export type SettingsValues = SettingsData & VolumeSettings;
+/** Everything saved: the toggles, the graphics mode and the volume levels. */
+export type SettingsValues = SettingsData & VolumeSettings & { graphics: GraphicsMode };
 
 const DEFAULTS: SettingsValues = {
   extraMoves: true,
@@ -38,6 +44,8 @@ const DEFAULTS: SettingsValues = {
   comfortMotion: true,
   screenShake: true,
   speedEffects: true,
+  ghost: true,
+  graphics: 'auto',
   muted: false,
   volMaster: VOLUME_STEPS,
   volMusic: VOLUME_STEPS,
@@ -69,12 +77,13 @@ class SettingsStore {
   /** Keeps each saved value whose type matches the default; numbers must be finite (then rounded, 0–10). */
   load(): void {
     const raw = Storage.readJson(SAVE_KEYS.settings) as Record<string, unknown>;
-    const next: Record<string, boolean | number> = { ...DEFAULTS };
+    const next: Record<string, boolean | number | string> = { ...DEFAULTS };
     for (const key of Object.keys(DEFAULTS) as (keyof SettingsValues)[]) {
       const v = raw[key];
       const def = DEFAULTS[key];
       if (typeof def === 'boolean' && typeof v === 'boolean') next[key] = v;
       else if (typeof def === 'number' && typeof v === 'number' && Number.isFinite(v)) next[key] = clampVolumeStep(v);
+      else if (key === 'graphics' && (GRAPHICS_MODES as readonly unknown[]).includes(v)) next[key] = v as GraphicsMode;
     }
     this.data = next as unknown as SettingsValues;
   }

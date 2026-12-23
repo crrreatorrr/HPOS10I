@@ -9,6 +9,7 @@ import { clamp } from '../runtime/math';
 import { Node, Node2D } from '../runtime/node';
 import { Rect2, Vec2 } from '../runtime/vec2';
 import { Effects } from '../player/effects';
+import { Graphics } from '../ui/graphics';
 import { drawBossExplosion } from './boss_sprites';
 
 export const OUTLINE = new Color(0.12, 0.1, 0.18);
@@ -41,6 +42,7 @@ class Explosion extends Node2D {
     g.circle(Vec2.ZERO, r, new Color(0.95, 0.35, 0.12, fade * 0.9));
     g.circle(Vec2.ZERO, r * 0.7, new Color(1.0, 0.7, 0.2, fade));
     g.circle(Vec2.ZERO, r * 0.4 * (1 - t), new Color(1, 1, 0.85, fade));
+    if (Graphics.light) return;
     for (let k = 0; k < 6; k++) {
       const dir = Vec2.fromAngle((TAU * k) / 6 + this.age * 0.05);
       g.circle(dir.mul(r * 1.1), 2.5 * this.size * (1 - t), new Color(1, 0.9, 0.5, fade));

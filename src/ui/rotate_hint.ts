@@ -3,19 +3,28 @@
 // (processMode ALWAYS) and feeds input to Display so touch mode follows the
 // device the player is using. While the hint covers a running act the pause
 // menu opens under it, so the act waits; turning back shows that menu.
+// Upright, a phone shows the game at less than its own size, so the words are
+// large.
 
 import { SceneRouter } from '../core/scene_router';
 import { Color } from '../runtime/color';
 import type { Gfx } from '../runtime/gfx';
 import { ProcessMode, type InputEventLike } from '../runtime/node';
 import { tree, VIEW_H, VIEW_W } from '../runtime/tree';
-import { drawText, UiLayer } from './common/theme';
+import { Rect2 } from '../runtime/vec2';
+import { COLORS, drawCentered, UiLayer } from './common/theme';
 import { Display } from './display';
 import type { PauseMenu } from './pause/pause_menu';
 
 const OVERLAY_LAYER = 100;
 const SHADE = new Color(0.07, 0.08, 0.12, 0.92);
-export const ROTATE_TEXT = 'Turn your device sideways to play';
+const SCREEN = new Color(0.12, 0.15, 0.3);
+export const ROTATE_LINES: readonly string[] = ['TURN YOUR DEVICE', 'SIDEWAYS TO PLAY'];
+const TEXT_SCALE = 3;
+const TEXT_Y = 128;
+const LINE_STEP = 40;
+/** The picture of a phone lying on its side, over the words. */
+const PHONE = new Rect2(160, 48, 104, 56);
 
 export class RotateHint extends UiLayer {
   /** Tests (and the boot code) can force the orientation; null = read the window. */
@@ -37,10 +46,17 @@ export class RotateHint extends UiLayer {
 
   override input(ev: InputEventLike): void {
     Display.noteEvent(ev);
+    // The menu under the hint can't be read, so a finger does not reach it. Lifting still does.
+    const phase = (ev as { pointerPhase?: string | null }).pointerPhase ?? 'down';
+    if (this.visible && ev.kind === 'pointer' && ev.pressed && phase === 'down') ev.handled = true;
   }
 
   protected override paint(g: Gfx): void {
     g.rect(0, 0, VIEW_W, VIEW_H, SHADE);
-    drawText(g, ROTATE_TEXT, 0, Math.floor((VIEW_H - 11) / 2), 'hudValue', { align: 'center', width: VIEW_W });
+    g.rect(PHONE.x, PHONE.y, PHONE.w, PHONE.h, COLORS.gold);
+    const glass = PHONE.grow(-5);
+    g.rect(glass.x, glass.y, glass.w, glass.h, SCREEN);
+    g.rect(PHONE.right - 4, PHONE.center.y - 6, 2, 12, SCREEN);
+    ROTATE_LINES.forEach((line, i) => drawCentered(g, line, TEXT_Y + i * LINE_STEP, 'hudValue', { scale: TEXT_SCALE }));
   }
 }

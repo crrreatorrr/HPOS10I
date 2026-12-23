@@ -2,13 +2,14 @@
 // any roll down a hill, a spin dash or a booster). Draws fading
 // copies of the current look in world space: the sprite frame when a sprite
 // sheet exists, else simple silhouettes. Purely visual; off when the speed
-// effects option is off.
+// effects option is off and in LIGHT graphics.
 
 import { Settings } from '../core/settings';
 import { Color } from '../runtime/color';
 import type { Gfx } from '../runtime/gfx';
 import { Node2D } from '../runtime/node';
 import { Vec2 } from '../runtime/vec2';
+import { Graphics } from '../ui/graphics';
 import { Effects } from './effects';
 import type { Player } from './player';
 import { isBallState, PlayerVisual } from './player_visual';
@@ -51,7 +52,7 @@ export class Afterimage extends Node2D {
   }
 
   override physicsProcess(): void {
-    if (!Settings.speedEffectsEnabled) {
+    if (!Settings.speedEffectsEnabled || Graphics.light) {
       this.copies.length = 0;
       return;
     }

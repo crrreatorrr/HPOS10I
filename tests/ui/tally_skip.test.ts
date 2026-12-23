@@ -14,9 +14,11 @@ import { Vec2 } from '../../src/runtime/vec2';
 import { Display } from '../../src/ui/display';
 import { registerUiScenes } from '../../src/ui/setup';
 import { HOLD_SECONDS, ScoreTally } from '../../src/ui/tally/score_tally';
-import { JUMP_CENTER, TouchControls } from '../../src/ui/touch_controls/touch_controls';
+import { touchLayout } from '../../src/ui/touch_controls/layout';
+import { TouchControls } from '../../src/ui/touch_controls/touch_controls';
 
 const PLAY_SCENE = 'test:tally_skip_play';
+const JUMP_CENTER = touchLayout().jump.center;
 let overlays: Node[] = [];
 const frames = (n: number) => tree.advance(n);
 const finger = (x: number, y: number, phase: 'down' | 'up', id = 1) => Input.pointerEvent(new Vec2(x, y), phase, id, true);
@@ -80,6 +82,23 @@ describe('ScoreTally skip and continue', () => {
     frames(2);
     finger(JUMP_CENTER.x, JUMP_CENTER.y, 'up');
     frames(1);
+    expect(finished()).toBe(1);
+  });
+
+  it('a tap on JUMP that comes and goes within one frame counts once', () => {
+    Display.reset(true);
+    const touch = new TouchControls();
+    tree.addAutoload(touch);
+    overlays.push(touch);
+    const { tally, finished } = countingTally();
+    finger(JUMP_CENTER.x, JUMP_CENTER.y, 'down');
+    finger(JUMP_CENTER.x, JUMP_CENTER.y, 'up');
+    frames(4);
+    expect(tally.isCountingDone()).toBe(true);
+    expect(finished()).toBe(0);
+    finger(JUMP_CENTER.x, JUMP_CENTER.y, 'down');
+    finger(JUMP_CENTER.x, JUMP_CENTER.y, 'up');
+    frames(2);
     expect(finished()).toBe(1);
   });
 

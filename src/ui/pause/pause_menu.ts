@@ -6,6 +6,7 @@ import { Audio } from '../../core/audio';
 import { SceneRouter } from '../../core/scene_router';
 import { HubClient, type ClearedTickets } from '../../hub/hub_client';
 import { LevelRoot } from '../../levels/common/level_root';
+import { DebugOverlay } from '../../player/debug_overlay';
 import { Moves } from '../../player/moves';
 import { RelicLoadout } from '../../hub/relic_loadout';
 import type { Gfx } from '../../runtime/gfx';
@@ -48,6 +49,13 @@ export const EXIT_HUB_INDEX = 4;
 export const MOVES_LINE = 'DOWN: ROLL   HOLD DOWN + JUMP: SPIN DASH   UP: LOOK';
 /** Shown under it only while the extra moves are on (Moves.extrasOn()). One line is wider than the screen. */
 export const EXTRA_MOVES_LINES: readonly string[] = ['JUMP TWICE AND HOLD: DROP DASH   HOLD UP + JUMP: CHARGE RUN', 'JUMP WITH A SHIELD: BOUNCE'];
+/** The same lines while the player is on the touch controls. */
+export const TOUCH_MOVES_LINE = 'PAD DOWN: ROLL   HOLD PAD DOWN + JUMP: SPIN DASH   PAD UP: LOOK';
+export const TOUCH_EXTRA_MOVES_LINES: readonly string[] = ['JUMP TWICE AND HOLD: DROP DASH   HOLD PAD UP + JUMP: CHARGE RUN', 'JUMP WITH A SHIELD: BOUNCE'];
+/** After the TIME FOCUS binding in the move guide while Time Focus can't be had. */
+export const FOCUS_NEEDS_CAPE = '   (NEEDS THE DUELIST CAPE)';
+export const SKIN_HINT = 'WHAT SPROTO WEARS, FROM YOUR RELICS';
+export const DEBUG_OVERLAY_HINT = 'SENSOR LINES AND SPEED NUMBERS OVER THE GAME';
 /** Under the list while RESTART is greyed out: dying (or the respawn is on its way)... */
 export const RESTART_HINT_DYING = 'WAIT FOR RESPAWN';
 /** ...or the act is being cleared. */
@@ -74,6 +82,9 @@ export class PauseMenu extends UiLayer {
   /** What the confirm page asks about: leaving for the hub or for the main menu. */
   confirmKind: 'hub' | 'title' = 'hub';
 
+  /** SETTINGS rows for what left/right on the pause list and F1 do, so a tap reaches them too. */
+  private readonly skinRow: MenuItem;
+  private readonly debugRow: MenuItem;
   private readonly sheet = new TicketSheet();
   private open = false;
   /** KEEP PLAYING goes back to the pause list, or (asked from the hub chrome) straight back to the game. */
@@ -125,9 +136,19 @@ export class PauseMenu extends UiLayer {
     if (fs) items.push(fs);
     for (const it of items) it.onStep = (step) => this.cycleSkin(step);
     this.main = new MenuList(items, { onCancel: () => this.requestResume(), repeatHorizontal: false, links: (i, d) => this.mainLink(i, d) });
+    this.skinRow = {
+      label: () => `SKIN: ${skinLabel(RelicLoadout.resolve().body)}`,
+      rect: new Rect2(), visible: false, onSelect: () => this.cycleSkin(1), onStep: (step) => this.cycleSkin(step),
+    };
+    this.debugRow = {
+      label: () => `DEBUG OVERLAY: ${debugOverlay()?.visible ? 'ON' : 'OFF'}`,
+      rect: new Rect2(), visible: false, onSelect: () => toggleDebugOverlay(), onStep: () => toggleDebugOverlay(),
+    };
     const rows = settingItems();
+    rows.push(this.skinRow);
     rows.push({ label: CONTROLS_LABEL, rect: new Rect2(), onSelect: () => this.showControls('options') });
     rows.push({ label: 'MOVE GUIDE', rect: new Rect2(), onSelect: () => this.showGuide() });
+    rows.push(this.debugRow);
     rows.push({ label: 'EXIT TO HUB', rect: new Rect2(), onSelect: () => this.showConfirm('options', 'hub') });
     rows.push({ label: MAIN_MENU_LABEL, rect: new Rect2(), onSelect: () => this.showConfirm('options', 'title') });
     rows.push({ label: 'BACK', rect: new Rect2(), sound: null, onSelect: () => this.showMain() });
@@ -142,7 +163,15 @@ export class PauseMenu extends UiLayer {
     );
   }
 
+  /** The first touch after a key or a pad moves the rows into boxes under the finger: it chooses nothing. */
+  private readonly onTouchMode = (touch: boolean): void => {
+    if (!this.open || !touch) return;
+    this.layout();
+    this.activeMenu().reset(this.activeMenu().focus);
+  };
+
   override enterTree(): void {
+    Display.touchModeChanged.connect(this.onTouchMode, { owner: this });
     if (!this.domWired && typeof window !== 'undefined') {
       this.domWired = true;
       window.addEventListener('blur', this.onBlur);
@@ -151,6 +180,7 @@ export class PauseMenu extends UiLayer {
   }
 
   override exitTree(): void {
+    Display.touchModeChanged.disconnect(this.onTouchMode);
     if (this.domWired && typeof window !== 'undefined') {
       this.domWired = false;
       window.removeEventListener('blur', this.onBlur);
@@ -200,6 +230,7 @@ export class PauseMenu extends UiLayer {
       this.activeMenu().reset(this.activeMenu().focus);
     }
     this.refreshRestart();
+    this.refreshRows();
     const menu = this.activeMenu();
     // Enter is pause and accept: in the menu it chooses, it doesn't close it.
     if (jp('pause') && !jp('ui_accept') && !menu.isSettling() && !(this.page !== 'main' && Input.isActionJustPressed('ui_cancel'))) {
@@ -418,8 +449,16 @@ export class PauseMenu extends UiLayer {
     Audio.play('ui_menu_back');
   }
 
+  /** SKIN shows only with a choice of skins, DEBUG OVERLAY only where a player has one. */
+  private refreshRows(): void {
+    this.skinRow.visible = RelicLoadout.resolve().body_choices.length >= 2;
+    this.debugRow.visible = debugOverlay() !== null;
+    if (!this.options.isUsable(this.options.focus)) this.options.setFocus(this.options.firstUsable(), true);
+  }
+
   private showOptions(): void {
     this.page = 'options';
+    this.refreshRows();
     this.layout();
     this.options.reset(0);
   }
@@ -430,7 +469,7 @@ export class PauseMenu extends UiLayer {
       label, data: help, rect: new Rect2(), sound: null, onSelect: () => this.closeGuide(),
     });
     this.guide.items = bindRows.map((binding) =>
-      row(binding[0]!, () => binding[this.activeColumn()]!),
+      row(binding[0]!, () => binding[this.activeColumn()]! + (binding[0] === 'TIME FOCUS' && !RelicLoadout.resolve().time_focus ? FOCUS_NEEDS_CAPE : '')),
     );
     const moves = ['ROLL / SPIN DASH / LOOK', 'DROP DASH / CHARGE RUN', 'SHIELD BOUNCE'];
     this.movesLines().forEach((line, i) => this.guide.items.push(row(moves[i]!, () => line)));
@@ -475,9 +514,10 @@ export class PauseMenu extends UiLayer {
     if (state.cape) parts.push('CAPE DUELIST');
     if (state.time_focus) {
       const key = InputHints.keysForDevice('focus', Input.lastDevice);
-      if (key !== '') parts.push(`FOCUS ${key}`);
+      if (Display.isTouch) parts.push('TIME FOCUS BUTTON');
+      else if (key !== '') parts.push(`FOCUS ${key}`);
     }
-    if (choices.length >= 2) parts.push('LEFT RIGHT');
+    if (choices.length >= 2) parts.push(Display.isTouch ? 'SKIN IN SETTINGS' : 'LEFT RIGHT');
     this.relicText = parts.join('  ');
   }
 
@@ -489,15 +529,17 @@ export class PauseMenu extends UiLayer {
   controlsRows(): string[][] {
     return [
       ['', 'KEYS', 'GAMEPAD', 'TOUCH'],
-      ['MOVE', InputHints.moveKeys(), 'D-PAD / STICK', 'LEFT PAD'],
-      ['JUMP', InputHints.actionKeys('jump'), InputHints.padKeys('jump'), 'JUMP BUTTON'],
-      ['PAUSE', InputHints.actionKeys('pause', ' / '), InputHints.padKeys('pause', ' / '), 'II BUTTON'],
+      ['MOVE', InputHints.moveKeys(), 'D-PAD / STICK', 'THE PAD, BOTTOM LEFT'],
+      ['JUMP', InputHints.actionKeys('jump'), InputHints.padKeys('jump'), 'THE JUMP BUTTON, BOTTOM RIGHT'],
+      ['PAUSE', InputHints.actionKeys('pause', ' / '), InputHints.padKeys('pause', ' / '), 'THE II BUTTON, TOP RIGHT'],
+      ['TIME FOCUS', InputHints.actionKeys('focus', ' / '), InputHints.padKeys('focus', ' / '), 'THE TIME FOCUS BUTTON, ABOVE JUMP'],
     ];
   }
 
   /** The moves lines under the controls table (the second only with the extra moves on). */
   movesLines(): string[] {
-    return Moves.extrasOn() ? [MOVES_LINE, ...EXTRA_MOVES_LINES] : [MOVES_LINE];
+    const [line, extra] = Display.isTouch ? [TOUCH_MOVES_LINE, TOUCH_EXTRA_MOVES_LINES] : [MOVES_LINE, EXTRA_MOVES_LINES];
+    return Moves.extrasOn() ? [line, ...extra] : [line];
   }
 
   /** The device column to highlight: the one the player used last. */
@@ -518,7 +560,7 @@ export class PauseMenu extends UiLayer {
       menu: this.activeMenu(), order: this.page === 'main' ? this.mainOrder() : undefined,
       title: confirm ? (this.confirmKind === 'title' ? 'LEAVE ACT?' : 'EXIT TO HUB?') : settings ? 'SETTINGS' : guide ? 'MOVE GUIDE' : 'PAUSED',
       context, stamp: zone ? { zoneId: zone.id, act: SceneRouter.stage } : undefined, lever: settings || guide ? 'BACK' : 'SELECT',
-      hint: guide && typeof help === 'function' ? help() : confirm ? this.confirmNote() : settings ? settingHint(this.options.focused) : FullScreen.notice() || this.restartText,
+      hint: guide && typeof help === 'function' ? help() : confirm ? this.confirmNote() : settings ? this.optionHint() : FullScreen.notice() || this.restartText,
       note: !confirm && !settings ? this.relicText : '',
       action: (key) => {
         if (key === 'lever') { if (guide) this.closeGuide(); else if (settings) this.showMain(); else this.activeMenu().activate(); }
@@ -534,6 +576,13 @@ export class PauseMenu extends UiLayer {
     };
   }
 
+  private optionHint(): string {
+    const row = this.options.focused;
+    if (row === this.skinRow) return SKIN_HINT;
+    if (row === this.debugRow) return DEBUG_OVERLAY_HINT;
+    return settingHint(row);
+  }
+
   private layout(): void {
     this.sheet.reset();
     this.sheet.layout(this.view());
@@ -542,4 +591,16 @@ export class PauseMenu extends UiLayer {
   protected override paint(g: Gfx): void {
     if (this.open && !Feedback.hidesMenus) this.sheet.draw(g, this.view());
   }
+}
+
+/** The F1 overlay of the player in the level now (null in a scene without one). It ships in every build. */
+function debugOverlay(): DebugOverlay | null {
+  const player = tree.getFirstNodeInGroup('player');
+  return player?.children.find((c): c is DebugOverlay => c instanceof DebugOverlay) ?? null;
+}
+
+function toggleDebugOverlay(): boolean {
+  const overlay = debugOverlay();
+  overlay?.setOverlayVisible(!overlay.visible);
+  return overlay !== null;
 }

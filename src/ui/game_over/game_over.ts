@@ -5,8 +5,9 @@
 // the last life went, SceneRouter.retryStage()), MAIN MENU
 // (GameState.resetGame(), then the title), HUB (the run is already over, so
 // it goes at once), CONTROLS (the controller settings overlay) and FULL
-// SCREEN (where the browser allows it). Up/down move, jump, accept or a
-// tap chooses. When there is no stage to retry (a sandbox scene) the screen
+// SCREEN (where the browser allows it). In touch mode RETRY STAGE is one big
+// button and the others stand two by two under it. Up/down move, jump, accept
+// or a tap chooses. When there is no stage to retry (a sandbox scene) the screen
 // shows one prompt and any of jump, accept, pause, a tap or a click goes to
 // the title. Only the first choice counts, and only while it is the current
 // scene. A narrator blip marks the moment the choices (or the prompt) appear.
@@ -18,12 +19,14 @@ import { SceneRouter } from '../../core/scene_router';
 import type { Gfx } from '../../runtime/gfx';
 import { Input } from '../../runtime/input';
 import { Node, type InputEventLike } from '../../runtime/node';
+import { VIEW_W } from '../../runtime/tree';
 import { Rect2 } from '../../runtime/vec2';
 import { MenuBackdrop } from '../common/menu_backdrop';
 import { MenuList, type MenuItem } from '../common/menu';
 import { CONTROLS_LABEL, fullScreenItem, HUB_LABEL, MAIN_MENU_LABEL } from '../common/standard_items';
 import { drawCentered, UiLayer } from '../common/theme';
 import { ControlsScreen, openControls } from '../controls/controls_screen';
+import { Display } from '../display';
 import { FullScreen } from '../fullscreen';
 
 /** Presses before this are ignored (the jump still held when the last life went). */
@@ -33,6 +36,12 @@ const BUTTON_W = 132;
 const BUTTON_H = 18;
 const BUTTON_SEP = 4;
 const MENU_Y = 112;
+/** Touch mode: RETRY STAGE over a grid of the others. */
+const TOUCH_RETRY = new Rect2(98, 92, 228, 36);
+const TOUCH_W = 140;
+const TOUCH_H = 30;
+const TOUCH_GAP = 8;
+const TOUCH_GRID_Y = 138;
 
 class GameOverText extends UiLayer {
   constructor(private readonly screen: GameOverScreen) {
@@ -41,7 +50,7 @@ class GameOverText extends UiLayer {
 
   protected override paint(g: Gfx): void {
     // Higher with the menu, so all its items fit.
-    const top = this.screen.menu ? 50 : 70;
+    const top = !this.screen.menu ? 70 : Display.isTouch ? 24 : 50;
     drawCentered(g, 'GAME OVER', top, 'title', { scale: 3 });
     drawCentered(g, `SCORE ${this.screen.finalScore}`, top + 42, 'hudValue');
     if (!this.screen.canContinue()) return;
@@ -49,7 +58,7 @@ class GameOverText extends UiLayer {
       this.screen.menu.draw(g);
       const notice = FullScreen.notice();
       if (notice !== '') drawCentered(g, notice, 226, 'outline');
-    } else if (this.screen.promptVisible()) drawCentered(g, 'PRESS JUMP OR TAP TO CONTINUE', 150, 'outline');
+    } else if (this.screen.promptVisible()) drawCentered(g, Display.isTouch ? 'TAP TO CONTINUE' : 'PRESS JUMP OR TAP TO CONTINUE', 150, 'outline');
   }
 }
 
@@ -67,7 +76,6 @@ export class GameOverScreen extends Node {
     super('GameOver');
     this.addChild(new MenuBackdrop(196, 0.6));
     this.addChild(new GameOverText(this));
-    const x = Math.floor((424 - BUTTON_W) / 2);
     if (SceneRouter.canRetryStage()) {
       const items: MenuItem[] = [
         { label: 'RETRY STAGE', rect: new Rect2(), onSelect: () => this.retryStage() },
@@ -77,15 +85,33 @@ export class GameOverScreen extends Node {
       ];
       const fs = fullScreenItem();
       if (fs) items.push(fs);
-      items.forEach((it, i) => (it.rect = new Rect2(x, MENU_Y + i * (BUTTON_H + BUTTON_SEP), BUTTON_W, BUTTON_H)));
       this.menu = new MenuList(items, { selectSound: false });
+      this.layout();
     } else {
       this.menu = null;
     }
   }
 
+  /** Places the choices for the controls in use now. */
+  private layout(): void {
+    this.menu?.items.forEach((it, i) => {
+      if (!Display.isTouch) it.rect = new Rect2(Math.floor((VIEW_W - BUTTON_W) / 2), MENU_Y + i * (BUTTON_H + BUTTON_SEP), BUTTON_W, BUTTON_H);
+      else if (i === 0) it.rect = TOUCH_RETRY;
+      else {
+        const col = (i - 1) % 2;
+        const row = Math.floor((i - 1) / 2);
+        it.rect = new Rect2(VIEW_W / 2 + (col === 0 ? -TOUCH_W - TOUCH_GAP / 2 : TOUCH_GAP / 2), TOUCH_GRID_Y + row * (TOUCH_H + TOUCH_GAP), TOUCH_W, TOUCH_H);
+      }
+    });
+  }
+
   override ready(): void {
     Audio.playMusic('game_over');
+    Display.touchModeChanged.connect((touch) => {
+      this.layout();
+      // The touch that moved the choices chooses none of them.
+      if (touch) this.menu?.reset(this.menu.focus);
+    }, { owner: this });
     if (this.menu) this.menu.enabled = false;
   }
 

@@ -15,8 +15,15 @@
 // once. Arrows / WASD / D-pad / stick move (left/right also between the
 // keyboard and gamepad columns), Enter, Space or A chooses, Esc or B goes
 // back, a click or tap chooses.
+//
+// In touch mode there is nothing to remap, and the table's boxes are too small
+// for a finger: the screen lists what each on-screen control does instead, with
+// the standard options as big buttons. The first press on a keyboard or gamepad
+// brings the table (Display.touchModeChanged), the next touch the list.
 
 import { Audio } from '../../core/audio';
+import { RelicLoadout } from '../../hub/relic_loadout';
+import { Moves } from '../../player/moves';
 import { ACTION_LABELS, Controls, DEADZONE_MAX, DEADZONE_MIN, REMAP_ACTIONS, type RemapAction } from '../../core/controls';
 import type { Gfx } from '../../runtime/gfx';
 import { PAD_BUTTON_LABELS } from '../../runtime/gamepad';
@@ -47,6 +54,16 @@ const KEY_W = 150;
 const PAD_X = 272;
 const PAD_W = 136;
 const SMALL_H = 16;
+/** Touch mode: the list, the line under it and the row of big buttons. */
+const TOUCH_ROW_Y = 33;
+const TOUCH_ROW_STEP = 13;
+const TOUCH_LABEL_X = 28;
+const TOUCH_TEXT_X = 192;
+const TOUCH_NOTE_Y = 168;
+export const TOUCH_NOTE = 'PRESS A KEY OR A GAMEPAD BUTTON TO CHANGE ITS CONTROLS';
+const TOUCH_BUTTON_Y = 184;
+const TOUCH_BUTTON_H = 30;
+const TOUCH_BUTTON_GAP = 8;
 
 /** What the menu that opened the screen offers on it. */
 export interface ControlsHost {
@@ -81,6 +98,25 @@ export function padText(action: RemapAction): string {
 
 export function padLabel(button: number): string {
   return PAD_BUTTON_LABELS[button] ?? `BUTTON ${button}`;
+}
+
+/** What each on-screen control does: [control, what it does]. */
+export function touchLines(): [string, string][] {
+  const lines: [string, string][] = [
+    ['PAD LEFT / RIGHT', 'RUN'],
+    ['PAD DOWN', 'ROLL, OR CROUCH STANDING'],
+    ['PAD UP', 'LOOK UP'],
+    ['JUMP', 'JUMP: HOLD IT TO GO HIGHER'],
+    ['HOLD PAD DOWN + JUMP', 'SPIN DASH: LET GO TO LAUNCH'],
+  ];
+  if (Moves.extrasOn()) {
+    lines.push(['HOLD PAD UP + JUMP', 'CHARGE RUN: LET GO TO BURST']);
+    lines.push(['JUMP TWICE AND HOLD', 'DROP DASH']);
+    lines.push(['JUMP WITH A SHIELD', 'BOUNCE']);
+  }
+  if (RelicLoadout.resolve().time_focus) lines.push(['TIME FOCUS', 'SLOW TIME FOR A MOMENT']);
+  lines.push(['II, TOP RIGHT', 'PAUSE MENU']);
+  return lines;
 }
 
 let instance: ControlsScreen | null = null;
@@ -119,6 +155,7 @@ export class ControlsScreen extends UiLayer {
     this.processMode = ProcessMode.ALWAYS;
     this.processPriority = -110;
     this.visible = false;
+    Display.touchModeChanged.connect(this.onTouchMode, { owner: this });
     instance = this;
   }
 
@@ -148,6 +185,15 @@ export class ControlsScreen extends UiLayer {
     this.closedFrame = tree.processFrames;
   }
 
+  /** The other kind of controls is in use: the other layout, with nothing chosen by the press that switched. */
+  private readonly onTouchMode = (): void => {
+    if (!this.opened) return;
+    this.stopBinding();
+    this.message = '';
+    this.build();
+    this.menu.reset(0);
+  };
+
   /** The visible option labels (tests). */
   labels(): string[] {
     return this.menu.items.map((i) => (typeof i.label === 'function' ? i.label() : i.label));
@@ -156,6 +202,13 @@ export class ControlsScreen extends UiLayer {
   private build(): void {
     const items: MenuItem[] = [];
     this.grid = [];
+    if (Display.isTouch) {
+      const row = this.standardItems();
+      const widths = row.map((b) => (b.data === 'fullscreen' ? 140 : b.label === 'BACK' ? 80 : b.label === HUB_LABEL ? 64 : 96));
+      this.placeRow(row, widths, TOUCH_BUTTON_Y, TOUCH_BUTTON_H, TOUCH_BUTTON_GAP);
+      this.setItems(row, [row.map((_, i) => i)]);
+      return;
+    }
     REMAP_ACTIONS.forEach((action, i) => {
       const y = ROW_Y + i * ROW_STEP;
       const k = items.length;
@@ -183,23 +236,34 @@ export class ControlsScreen extends UiLayer {
       },
     });
     this.grid.push([dz, dz + 1]);
-    const bottom: MenuItem[] = [{ label: 'BACK', rect: new Rect2(), sound: null, onSelect: () => this.back() }];
-    if (this.host.mainMenu) bottom.push({ label: MAIN_MENU_LABEL, rect: new Rect2(), onSelect: () => this.leave(this.host.mainMenu) });
-    if (this.host.hub) bottom.push({ label: HUB_LABEL, rect: new Rect2(), onSelect: () => this.leave(this.host.hub) });
-    const fs = fullScreenItem();
-    if (fs) bottom.push(fs);
+    const bottom = this.standardItems();
     const widths = bottom.map((b) => (b.data === 'fullscreen' ? 132 : b.label === 'BACK' ? 52 : b.label === HUB_LABEL ? 44 : 84));
-    const total = widths.reduce((a, b) => a + b, 0) + (bottom.length - 1) * 4;
+    this.placeRow(bottom, widths, y1 + SMALL_H + 5, SMALL_H, 4);
+    this.setItems([...items, ...bottom], [...this.grid, bottom.map((_, i) => items.length + i)]);
+  }
+
+  /** BACK, and what the menu that opened the screen offers. */
+  private standardItems(): MenuItem[] {
+    const out: MenuItem[] = [{ label: 'BACK', rect: new Rect2(), sound: null, onSelect: () => this.back() }];
+    if (this.host.mainMenu) out.push({ label: MAIN_MENU_LABEL, rect: new Rect2(), onSelect: () => this.leave(this.host.mainMenu) });
+    if (this.host.hub) out.push({ label: HUB_LABEL, rect: new Rect2(), onSelect: () => this.leave(this.host.hub) });
+    const fs = fullScreenItem();
+    if (fs) out.push(fs);
+    return out;
+  }
+
+  /** Lays buttons side by side, centred on the screen. */
+  private placeRow(row: MenuItem[], widths: number[], y: number, h: number, gap: number): void {
+    const total = widths.reduce((a, b) => a + b, 0) + (row.length - 1) * gap;
     let x = Math.floor((VIEW_W - total) / 2);
-    const y2 = y1 + SMALL_H + 5;
-    const row: number[] = [];
-    bottom.forEach((b, i) => {
-      b.rect = new Rect2(x, y2, widths[i]!, SMALL_H);
-      x += widths[i]! + 4;
-      row.push(items.length);
-      items.push(b);
+    row.forEach((b, i) => {
+      b.rect = new Rect2(x, y, widths[i]!, h);
+      x += widths[i]! + gap;
     });
-    this.grid.push(row);
+  }
+
+  private setItems(items: MenuItem[], grid: number[][]): void {
+    this.grid = grid;
     this.menu = new MenuList(items, { onCancel: () => this.back(), links: (i, d) => this.link(i, d), repeatHorizontal: false });
   }
 
@@ -338,8 +402,12 @@ export class ControlsScreen extends UiLayer {
     // SEND FEEDBACK's screenshot shows the game, as under the pause menu.
     if (!this.opened || Feedback.hidesMenus) return;
     g.rect(0, 0, VIEW_W, VIEW_H, BACKDROP);
+    if (Display.isTouch) {
+      this.paintTouch(g);
+      return;
+    }
     drawCentered(g, CONTROLS_LABEL, 6, 'title');
-    const device = Display.isTouch ? 'touch' : Input.lastDevice;
+    const device = Input.lastDevice;
     drawText(g, 'ACTION', LABEL_X, 30, 'label', { color: COLORS.idle });
     drawText(g, 'KEYBOARD', KEY_X, 30, 'label', { align: 'center', width: KEY_W, color: device === 'keyboard' ? COLORS.gold : COLORS.idle });
     drawText(g, 'GAMEPAD', PAD_X, 30, 'label', { align: 'center', width: PAD_W, color: device === 'pad' ? COLORS.gold : COLORS.idle });
@@ -349,6 +417,19 @@ export class ControlsScreen extends UiLayer {
     const bottom = this.menu.items[this.menu.items.length - 1]!.rect.bottom;
     const line = FullScreen.notice() || this.message || this.helpLine();
     drawCentered(g, line, bottom + 5, 'outline');
+  }
+
+  private paintTouch(g: Gfx): void {
+    // On the left: in touch mode the hub chrome's bar reaches in to the middle of the top edge.
+    drawText(g, CONTROLS_LABEL, TOUCH_LABEL_X, 6, 'title');
+    touchLines().forEach(([control, does], i) => {
+      const y = TOUCH_ROW_Y + i * TOUCH_ROW_STEP;
+      drawText(g, control, TOUCH_LABEL_X, y, 'hudValue', { color: COLORS.gold });
+      drawText(g, does, TOUCH_TEXT_X, y, 'hudValue');
+    });
+    drawCentered(g, TOUCH_NOTE, TOUCH_NOTE_Y, 'outline', { color: COLORS.soft });
+    this.menu.draw(g);
+    drawCentered(g, FullScreen.notice(), TOUCH_BUTTON_Y + TOUCH_BUTTON_H + 6, 'outline');
   }
 
   /** The line under the buttons when there is no message. */

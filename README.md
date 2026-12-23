@@ -29,24 +29,25 @@ game engine.
 
 | Action | Keyboard | Gamepad | Touch |
 |---|---|---|---|
-| Move | Arrow keys / WASD | D-pad / left stick | On-screen pad |
-| Jump | Z, X, C, Space or K | A / B / X / Y | Jump button |
+| Move | Arrow keys / WASD | D-pad / left stick | On-screen pad, bottom left |
+| Jump | Z, X, C, Space or K | A / B / X / Y | JUMP button, bottom right |
 | Roll | Down while running | Down | Pad down |
 | Spin dash | Hold Down, tap Jump, release Down | Same | Same |
 | Charge run | Hold Up, tap Jump, keep Up, release Up | Same | Same |
 | Drop dash | Jump, then press and hold Jump again; land | Same | Same |
 | Shield bounce | Jump, then Jump again with a shield | Same | Same |
 | Look up/down | Hold Up/Down while standing | Same | Same |
-| Time Focus (Duelist cape) | F | LB or RB | |
-| Pause / resume | P or Enter (Esc too, outside fullscreen) | Start | Pause button |
+| Time Focus (Duelist cape) | F | LB or RB | TIME FOCUS button above JUMP (shown while the cape is on) |
+| Pause / resume | P or Enter (Esc too, outside fullscreen) | Start | Pause button, top right |
 | Menus: move | Arrow keys / WASD | D-pad / left stick (held: repeats) | Tap |
 | Menus: choose | Enter, Space or Jump | A (also X / Y, and Start on the zone select) | Tap |
 | Menus: back | Esc (P on the zone select) | B (on the pause list: resume) | BACK or MAIN MENU button |
 | Return to hub | HUB on the title, zone select and game over; pause EXIT TO HUB | Same | Same |
-| Remap keys and buttons | CONTROLS in any menu | Same | |
+| Change skin (two or more Relic skins) | Left / Right on the pause list, or SKIN on the zone select | Same | SKIN on the zone select, or in the pause SETTINGS |
+| Remap keys and buttons | CONTROLS in any menu | Same | CONTROLS lists the touch controls; press a key or gamepad button there to remap |
 | Full screen | FULL SCREEN in any menu (Esc or F11 leaves it) | Use a key or click | Same |
 | Send feedback | N twice (or pause, SEND FEEDBACK) | Pause, SEND FEEDBACK | Pause, SEND FEEDBACK |
-| Debug overlay | F1 | | |
+| Debug overlay | F1, or DEBUG OVERLAY in the pause SETTINGS | The SETTINGS row | The SETTINGS row |
 
 Any standard controller works with no setup: plug it in (or bring it from the
 hub) and press a button. Jump is on all four face buttons, as on the pads this
@@ -57,6 +58,11 @@ it has a 0.2 radial deadzone, counts left/right from 0.45 and up/down only
 from 0.75, so a 45-degree push runs instead of rolling or looking up. A button
 already held when the controller appears (the press that chose the hub
 portal) is ignored until it is released. View and the stick clicks are unused.
+
+On a phone, hold the device sideways. The touch controls sit in the bars beside
+the picture where the screen is wide enough to leave some, and over its lower
+corners where it is not. Any number of fingers work at once, and the pad steers
+while a thumb slides over it.
 
 On a keyboard, WASD and the arrow keys both move and steer every menu,
 Space (or Z, X, C, K) jumps, and there is no run key: speed comes from slopes,

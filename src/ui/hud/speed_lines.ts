@@ -1,7 +1,8 @@
 // Speed lines: a few 1 px horizontal streaks along the top and bottom edges
 // of the screen that fade in above top running speed (6 px/frame) and are
 // fully lit at 12. They slide against the direction of travel. Drawn by the
-// HUD under its counters. Purely visual; off with the speed effects option.
+// HUD under its counters. Purely visual; off with the speed effects option and
+// in LIGHT graphics.
 
 import { Settings } from '../../core/settings';
 import type { Player } from '../../player/player';
@@ -9,6 +10,7 @@ import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
 import { clamp } from '../../runtime/math';
 import { VIEW_H, VIEW_W } from '../../runtime/tree';
+import { Graphics } from '../graphics';
 
 /** Streaks start to show above this speed (px/frame)... */
 export const LINES_START_SPEED = 6;
@@ -48,7 +50,7 @@ export class SpeedLines {
 
   /** Call once per rendered frame with the player (or null). */
   update(delta: number, player: Player | null): void {
-    if (!player || player.state === 'dead' || !Settings.speedEffectsEnabled) {
+    if (!player || player.state === 'dead' || !Settings.speedEffectsEnabled || Graphics.light) {
       this.strength = 0;
       return;
     }

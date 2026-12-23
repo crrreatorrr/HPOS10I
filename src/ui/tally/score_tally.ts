@@ -51,6 +51,7 @@ import { Signal } from '../../runtime/signal';
 import { Rect2, Vec2 } from '../../runtime/vec2';
 import { formatActTime } from '../common/act_time';
 import { COLORS, drawPanel, drawText, lineHeight, measure, PANEL_MARGIN_X, PANEL_MARGIN_Y, UiLayer } from '../common/theme';
+import { Display } from '../display';
 import { BIG_SIZE, EmeraldIcon } from '../emerald/emerald_icon';
 import { emeraldBark } from '../../story/lines';
 
@@ -154,6 +155,8 @@ export class ScoreTally extends UiLayer {
   private done = false;
   /** A press acted: the next one counts only after jump and every finger are up again. */
   private awaitQuiet = false;
+  /** A pointer landed since the last frame. */
+  private justTapped = false;
   /** Pointers (fingers, mouse) the tally saw go down and not yet up. */
   private readonly pointersDown = new Set<number>();
   private mode: EmeraldMode = 'none';
@@ -305,7 +308,11 @@ export class ScoreTally extends UiLayer {
     if (this.done) return;
     this.clock += delta;
     this.phaseClock += delta;
-    if (this.awaitQuiet && this.pointersDown.size === 0 && !Input.isActionHeldNow('jump')) this.awaitQuiet = false;
+    // A finger on JUMP is a tap and, one frame later, a jump press: a tap that came and went
+    // within this frame is not over yet.
+    const jumping = Input.isActionHeldNow('jump') || Input.isActionJustPressed('jump');
+    if (this.awaitQuiet && this.pointersDown.size === 0 && !jumping && !this.justTapped) this.awaitQuiet = false;
+    this.justTapped = false;
     if (this.clock >= INPUT_GRACE && Input.isActionJustPressed('jump')) {
       this.press();
       if (this.done) return;
@@ -342,6 +349,7 @@ export class ScoreTally extends UiLayer {
     if (phase !== undefined && phase !== null && phase !== 'down') return;
     if (this.clock < INPUT_GRACE) return;
     this.pointersDown.add(id);
+    this.justTapped = true;
     this.press();
   }
 
@@ -587,7 +595,7 @@ export class ScoreTally extends UiLayer {
           drawText(g, this.bankedLine(), x, row.y, 'outline', { align: 'center', width: w });
           break;
         case 'continue':
-          if (this.continueAlpha > 0) drawText(g, 'JUMP OR TAP TO CONTINUE', x, row.y, 'outline', { align: 'center', width: w });
+          if (this.continueAlpha > 0) drawText(g, Display.isTouch ? 'TAP TO CONTINUE' : 'JUMP OR TAP TO CONTINUE', x, row.y, 'outline', { align: 'center', width: w });
           break;
       }
     }
