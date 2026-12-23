@@ -109,6 +109,7 @@ function installProbe() {
     return { x: r.left + (x * r.width) / 424, y: r.top + (y * r.height) / 240 };
   };
   window.probe = {
+    /** Speeds in px a tick. */
     player: () => {
       const p = group('player');
       return { x: p.globalPosition.x, y: p.globalPosition.y, vx: p.velocity.x, vy: p.velocity.y, ground: p.grounded, state: p.state };
@@ -262,8 +263,8 @@ async function playByTouch(browser, size) {
     await k.frames(3);
     k.check('lifting lets go', (await k.held()) === '', await k.held());
 
-    // Spin dash: hold down, tap JUMP, let go of down.
-    await k.until(() => window.probe.player().ground && Math.abs(window.probe.player().vx) < 1);
+    // Spin dash: from a standstill hold down, tap JUMP, let go of down.
+    await k.until(() => window.probe.player().ground && window.probe.player().vx === 0);
     await hand.press(1, down);
     await k.ticks(8);
     for (let i = 0; i < 3; i++) {
@@ -276,7 +277,7 @@ async function playByTouch(browser, size) {
     await hand.lift(1);
     await k.ticks(6);
     const dashed = await k.player();
-    k.check('spin dash', charged === 'spindash' && Math.abs(dashed.vx) > 200, `${charged}, ${Math.round(dashed.vx)} px/s`);
+    k.check('spin dash', charged === 'spindash' && Math.abs(dashed.vx) > 5, `${charged}, ${dashed.vx.toFixed(1)} px a tick`);
 
     // Time Focus: there only with the cape, and reachable while running and jumping.
     const without = (await page.evaluate(() => window.probe.boxes())).some((b) => b.name === 'focus');
