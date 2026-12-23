@@ -1599,6 +1599,7 @@ describe('screens', () => {
     expect(menu.menu.focus).toBe(menu.entries.length - 1);
     pointer(400, 20, 'down');
     pointer(400, 20, 'up');
+    frames(1);
     expect(menu.menu.focus).toBe(menu.entries.length - 6);
     expect(start).not.toHaveBeenCalled();
   });
