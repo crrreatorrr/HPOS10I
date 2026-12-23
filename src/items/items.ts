@@ -40,6 +40,8 @@ export function competitiveNow(): boolean {
 class ItemsImpl {
   /** What is worn, the inventory or how loading it goes has changed. */
   readonly changed = new Signal();
+  /** Bumped with it, for a page that looks once a frame. */
+  revision = 0;
   /** The last inventory that did load, kept when a later one does not. */
   inventory: Inventory | null = null;
   state: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
@@ -84,6 +86,12 @@ class ItemsImpl {
     if (this.worn(slot) !== id) return false;
     const def = this.inventory?.defs.get(id);
     return !def || (usableHere(def, GAME_ID, competitiveNow()) !== null && this.mayShow(def));
+  }
+
+  /** The title worn with the player's name ('' for none, and before the inventory is here: init only has its id). */
+  get title(): string {
+    const def = this.inventory?.defs.get(this.worn(SLOT_TITLE));
+    return def && this.mayShow(def) ? def.name : '';
   }
 
   owns(id: string): boolean {
@@ -138,7 +146,7 @@ class ItemsImpl {
       return inventory && result === 'no_answer' && this.worn(slot) === (id ?? '') ? 'saved' : result;
     }
     this.saving = null;
-    this.changed.emit();
+    this.tell();
     return result;
   }
 
@@ -191,6 +199,11 @@ class ItemsImpl {
 
   private set(state: ItemsImpl['state']): void {
     this.state = state;
+    this.tell();
+  }
+
+  private tell(): void {
+    this.revision++;
     this.changed.emit();
   }
 }

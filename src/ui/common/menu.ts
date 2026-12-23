@@ -54,6 +54,8 @@ export interface MenuItem {
   stepSound?: string | null;
   /** Custom drawing instead of the theme button. */
   draw?: (g: Gfx, item: MenuItem, state: ButtonState) => void;
+  /** What the option is set to, beside or under its label on the Ticket Press sheet. */
+  value?: () => string;
   /** Free data for the screen (zone/act for the zone select...). */
   data?: unknown;
 }

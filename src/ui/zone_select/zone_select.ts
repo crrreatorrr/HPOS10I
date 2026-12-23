@@ -4,6 +4,7 @@ import { SceneRouter } from '../../core/scene_router';
 import { ZoneRegistry, type Zone } from '../../core/zone_registry';
 import { HubClient } from '../../hub/hub_client';
 import { RelicLoadout } from '../../hub/relic_loadout';
+import { Items } from '../../items/items';
 import type { Gfx } from '../../runtime/gfx';
 import { Input } from '../../runtime/input';
 import { Node, type InputEventLike } from '../../runtime/node';
@@ -14,6 +15,7 @@ import { MenuList, type MenuItem } from '../common/menu';
 import { UiLayer } from '../common/theme';
 import { ControlsScreen, openControls } from '../controls/controls_screen';
 import { Display } from '../display';
+import { ITEMS_LABEL, ItemsPage } from '../items/items_page';
 import { countLine } from '../../story/lines';
 import { COURSE_ART, COURSE_HEIGHT, drawStamp, focusMarks, footer, machine, machineEvent, pressArt, print, TicketSheet, type SheetView } from '../ticket_press/press';
 import { settingHint, settingItems } from '../ticket_press/settings';
@@ -42,12 +44,15 @@ export class ZoneSelect extends Node {
   readonly tickets: Ticket[];
   private readonly sheet = new TicketSheet();
   private readonly skin: MenuItem;
+  /** The player's items from other games, a page of the settings while the hub has them. */
+  readonly items = new ItemsPage(() => this.closeItems());
+  private readonly itemsRow: MenuItem;
   private index = 0;
   /** The player chose a ticket: progress that arrives later leaves it alone. */
   private browsed = false;
   private busy = false;
   private controlsWasOpen = false;
-  page: 'course' | 'settings' = 'course';
+  page: 'course' | 'settings' | 'items' = 'course';
 
   constructor(private readonly title = false) {
     super(title ? 'TitleScreen' : 'ZoneSelect');
@@ -82,6 +87,8 @@ export class ZoneSelect extends Node {
     rows.push(this.skin);
     rows.push(item('CONTROLS', new Rect2(), () => this.showControls()));
     if (!title) rows.push(item('MAIN MENU', new Rect2(), () => this.back()));
+    this.itemsRow = { ...item(ITEMS_LABEL, new Rect2(), () => this.showItems()), visible: Items.available };
+    rows.push(this.itemsRow);
     rows.push({ ...item('BACK', new Rect2(), () => this.closeSettings()), sound: null });
     this.options = new MenuList(rows, { onCancel: () => this.closeSettings(), repeatHorizontal: false });
   }
@@ -95,20 +102,25 @@ export class ZoneSelect extends Node {
     // The first touch after a key or a pad moves the settings rows into boxes under the finger, a click moves
     // them back: it chooses nothing.
     Display.touchModeChanged.connect((_touch, pointed) => {
-      if (!pointed || this.page !== 'settings') return;
+      if (!pointed || this.page === 'course') return;
       this.sheet.reset();
-      this.options.reset(this.options.focus);
+      this.activeMenu().reset(this.activeMenu().focus);
     }, { owner: this });
     Audio.playMusic(this.title ? 'title' : 'zone_select');
     this.menu.reset(START);
   }
 
-  private activeMenu(): MenuList { return this.page === 'course' ? this.menu : this.options; }
+  private activeMenu(): MenuList {
+    if (this.page === 'items') return this.items.menu;
+    return this.page === 'course' ? this.menu : this.options;
+  }
 
   override process(delta: number): void {
     if (this.busy || this.tree.currentScene !== this) return;
     if (ControlsScreen.blocking()) { this.controlsWasOpen = true; return; }
     this.skin.visible = RelicLoadout.resolve().body_choices.length >= 2;
+    this.itemsRow.visible = Items.available;
+    if (this.page === 'items') this.items.refresh();
     const menu = this.activeMenu();
     if (!menu.isUsable(menu.focus)) menu.setFocus(menu.firstUsable(), true);
     if (this.controlsWasOpen) { this.controlsWasOpen = false; menu.reset(menu.focus); }
@@ -123,7 +135,7 @@ export class ZoneSelect extends Node {
   override input(ev: InputEventLike): void {
     if (this.busy || this.tree.currentScene !== this || ControlsScreen.blocking()) return;
     if (this.page === 'course') this.menu.handleEvent(machineEvent(ev, COURSE_HEIGHT));
-    else this.sheet.input(ev, this.settingsView());
+    else this.sheet.input(ev, this.sheetView());
   }
 
   selected(): Ticket { return this.tickets[this.index]!; }
@@ -186,7 +198,28 @@ export class ZoneSelect extends Node {
     this.menu.reset(SETTINGS);
   }
 
+  private showItems(): void {
+    this.page = 'items';
+    this.sheet.reset();
+    this.items.open();
+  }
+
+  private closeItems(): void {
+    Audio.play('ui_menu_back');
+    this.page = 'settings';
+    this.sheet.reset();
+    this.options.reset(this.options.items.indexOf(this.itemsRow));
+  }
+
   private stageLabel(): string { const t = this.selected(); return t.boss ? 'BOSS' : `ACT ${t.act}`; }
+
+  private sheetView(): SheetView {
+    if (this.page !== 'items') return this.settingsView();
+    return this.items.view({
+      stamp: { zoneId: this.selected().zone.id, act: this.selected().act },
+      action: (k) => { if (k === 'hub') this.toHub(); else this.closeItems(); },
+    });
+  }
 
   private settingsView(): SheetView {
     return { menu: this.options, title: 'SETTINGS', lever: 'BACK',
@@ -211,7 +244,7 @@ export class ZoneSelect extends Node {
   }
 
   paint(g: Gfx): void {
-    if (this.page === 'settings') { this.sheet.draw(g, this.settingsView()); return; }
+    if (this.page !== 'course') { this.sheet.draw(g, this.sheetView()); return; }
     machine(g, COURSE_HEIGHT, () => this.drawMachine(g));
     footer(g, COURSE_HEIGHT, this.infoText(), this.hintText(), this.title ? DISCLAIMER : countLine());
   }

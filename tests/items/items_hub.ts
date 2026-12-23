@@ -23,7 +23,7 @@ export const CATALOG: readonly ItemDef[] = [
   def({ id: 'test_soon', name: 'Soon', sort: 270, howTo: 'Nobody knows.', status: 'unreleased', uses: { hpos10i: look('feet', 'New shoes.') } }),
   def({ id: 'test_gone', name: 'Gone', sort: 271, howTo: 'Too late.', status: 'retired', uses: { hpos10i: look('feet', 'Old shoes.') } }),
   // Changes play, so it is off whenever a time counts.
-  def({ id: 'test_perk', name: 'Springs', sort: 280, howTo: 'Try.', uses: { hpos10i: { slot: 'feet', kind: 'perk', text: 'Higher jumps.' } } }),
+  def({ id: 'test_perk', name: 'Springs', sort: 280, howTo: `Try${' and try again'.repeat(12)}.`, uses: { hpos10i: { slot: 'feet', kind: 'perk', text: 'Higher jumps.' } } }),
 ];
 
 export type Trouble = 'offline' | 'lost_answer' | { code: string };

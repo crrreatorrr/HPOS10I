@@ -8,6 +8,7 @@ import { REMAP_ACTIONS } from '../../src/core/controls';
 import { GameState } from '../../src/core/game_state';
 import { SceneRouter } from '../../src/core/scene_router';
 import { Settings } from '../../src/core/settings';
+import { HubClient } from '../../src/hub/hub_client';
 import { memoryStore, Storage } from '../../src/hub/storage';
 import { Fonts } from '../../src/runtime/font';
 import { Gfx } from '../../src/runtime/gfx';
@@ -27,6 +28,7 @@ import { StoryScreen } from '../../src/ui/story/story_screen';
 import { COURSE_HEIGHT, type SheetView, type TicketSheet } from '../../src/ui/ticket_press/press';
 import { computeMetrics, NO_INSETS, Viewport, type Insets } from '../../src/ui/viewport';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
+import { enter, richHub, settle } from '../items/items_hub';
 
 const PHONES: readonly [string, number, number, Insets][] = [
   ['667x375', 667, 375, NO_INSETS],
@@ -64,8 +66,8 @@ const itemTargets = (menu: MenuList): Target[] => menu.items.filter((it) => it.v
 /** A sheet and what it shows, out of a screen. */
 interface Sheeted { sheet: TicketSheet; view: () => SheetView; }
 const sheetOf = (screen: ZoneSelect | PauseMenu): Sheeted => {
-  const s = screen as unknown as { sheet: TicketSheet; view?: () => SheetView; settingsView?: () => SheetView };
-  return { sheet: s.sheet, view: () => (s.settingsView ? s.settingsView() : s.view!()) };
+  const s = screen as unknown as { sheet: TicketSheet; view?: () => SheetView; sheetView?: () => SheetView };
+  return { sheet: s.sheet, view: () => (s.sheetView ? s.sheetView() : s.view!()) };
 };
 
 /** Turns through every page of a sheet: `each` sees its targets. Returns the options met, in order. */
@@ -93,6 +95,7 @@ function touch(x: number, y: number): void {
 }
 const tap = (r: Rect2) => touch(r.center.x, r.center.y);
 
+const scene = SceneRouter.currentId;
 let overlays: Node[] = [];
 function overlay<T extends Node>(node: T): T {
   tree.addAutoload(node);
@@ -118,6 +121,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   controlsScreen().close();
+  HubClient.shutdown();
+  SceneRouter.currentId = scene;
   for (const o of overlays) o.free();
   overlays = [];
   FullScreen.use(null, null);
@@ -162,6 +167,42 @@ for (const [name, w, h, insets] of PHONES) {
       expect(everyPage(sheet, (t) => expectTargets(t, 'leave act?'))).toEqual(visible(pause.confirm));
       pages.showGuide();
       expect(everyPage(sheet, (t) => expectTargets(t, 'move guide')).length).toBeGreaterThan(4);
+    });
+
+    it('ITEMS, from the title settings and the pause menu: its row, its list, and a tap puts an item on and takes it off', async () => {
+      SceneRouter.currentId = 'gameplay';
+      const hub = richHub();
+      await enter(hub);
+      const title = tree.changeSceneNow(() => new ZoneSelect(true)) as ZoneSelect;
+      title.showSettings();
+      const pause = overlay(new PauseMenu());
+      for (const screen of [title, pause] as const) {
+        if (screen === pause) pause.openMenu();
+        const { sheet, view } = sheetOf(screen);
+        const find = (label: string) => sheet.targets(view()).find((t) => t.name === label)?.rect;
+        // Its box, some pages on.
+        for (let i = 0; i < 8 && !find('ITEMS'); i++) sheet.turn(view(), 1);
+        tree.advance(2);
+        tap(find('ITEMS')!);
+        await settle();
+        tree.advance(2);
+        expect(screen.page).toBe('items');
+        const page = screen.items;
+        expect(everyPage({ sheet, view }, (t, i) => expectTargets(t, `items page ${i + 1}`))).toEqual(visible(page.menu));
+        page.menu.reset(0);
+        tree.advance(2);
+        for (const worn of ['pet_scrapjaw', null]) {
+          tap(find('SCRAPJAW')!);
+          await settle();
+          tree.advance(2);
+          expect(hub.row.pet).toBe(worn);
+        }
+        // The lever goes back.
+        const lever = sheet.targets(view()).find((t) => t.name === 'lever')!.rect;
+        tap(lever);
+        expect(screen.page).toBe(screen === pause ? 'main' : 'settings');
+        if (screen === title) tree.changeSceneNow(() => new Node('Empty'));
+      }
     });
 
     it('CONTROLS and game over', () => {

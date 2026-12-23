@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GameState } from '../../src/core/game_state';
 import { SceneRouter } from '../../src/core/scene_router';
+import { HubClient } from '../../src/hub/hub_client';
+import { memoryStore, Storage } from '../../src/hub/storage';
 import { Fonts } from '../../src/runtime/font';
 import { Gfx } from '../../src/runtime/gfx';
 import type { Node } from '../../src/runtime/node';
 import { tree } from '../../src/runtime/tree';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
+import { Display } from '../../src/ui/display';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
+import { enter, richHub, settle } from '../items/items_hub';
 
 // The Ticket Press art is squeezed upright to leave room for the footer. Its words are pixel
 // art: drawn squeezed they lose whole rows of pixels ("EXIT TO HUB" read "FXTT TN HUR").
@@ -96,4 +100,29 @@ it('the title and its settings print whole letters', () => {
   title.page = 'settings';
   expectWhole(printed(title), 'SETTINGS');
   title.queueFree();
+});
+
+it('ITEMS prints whole letters, and every name and state fits its row and its box', async () => {
+  Storage.use(memoryStore());
+  const hub = richHub({ pet: 'pet_scrapjaw' });
+  hub.owned.delete('racer_racing_stripes');
+  await enter(hub);
+  const title = tree.root.addChild(new ZoneSelect(true));
+  title.page = 'items';
+  title.items.open();
+  await settle();
+  title.items.refresh();
+  for (const touch of [false, true]) {
+    Display.reset(touch);
+    for (const [i, name, state] of [[0, 'SCRAPJAW', 'WORN'], [1, 'RACING STRIPES', 'LOCKED'], [2, 'TITLE: DUELIST', 'OWNED']] as const) {
+      title.items.menu.setFocus(i);
+      const lines = printed(title);
+      expectWhole(lines, name);
+      expect(lines.map((l) => l.text)).toContain(state);
+      expect(Fonts.ink.measure(name) + (touch ? 0 : Fonts.ink.measure(state))).toBeLessThanOrEqual(touch ? 113 : 209);
+    }
+  }
+  Display.reset(false);
+  title.queueFree();
+  HubClient.shutdown();
 });
