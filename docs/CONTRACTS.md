@@ -437,6 +437,7 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
 | Zone select (`zone_select`) | Uses the same press. Each of the four zones has two act tickets and a boss ticket. Locked tickets show their unlock condition. The lever calls `SceneRouter.startZone()` only for a released, available, unlocked stage. The paper and footer show the selected stage, best time, rank and emerald status. Existing progress, legacy unlocks and boss practice rules apply. Settings includes the available Relic skins. Cancel returns to the title. |
 | HUD | Score, time, tickets, lives, power-ups; speed lines; the teaching prompt line |
 | Pause menu | During gameplay, pause freezes the simulation and opens a three-row paper strip. Resume, Settings and Leave Act appear first. Further pages offer checkpoint restart, full act restart, hub exit, controls, feedback and browser fullscreen. Leaving the run requires confirmation; the note under the question says the act's tickets are not banked, or, once the stage is cleared, what became of them (`HubClient.clearedTickets()`). Settings shares the paper and machine controls with Pause and includes a move guide for the active input device. SETTINGS also has SKIN (with two or more Relic skins; left/right on the pause list does the same) and DEBUG OVERLAY (F1), so touch reaches them. |
+| Items (`items/items_page.ts`) | ITEMS, the last row of the pause list and a row of the title's and zone select's settings, only while `Items.available`. One page for all of them: each item with a use in this game and the titles, as WORN, OWNED, LOCKED or, for a perk while the time counts, OFF NOW; the footer says what it does or how to get it. Choosing an owned item puts it on or takes it off once the hub has saved it (SAVING); a refusal gets one line. Titles are chosen in the plaza. A list that did not load offers TRY AGAIN and never looks empty |
 | Controls (`controls/controls_screen.ts`) | Global overlay any menu opens over itself (title, zone select, pause, game over): per action, its keys and pad buttons; choose one and press the new key or button (Esc, B, a tap or 8 s cancel); stick deadzone; RESET TO DEFAULTS; BACK, plus MAIN MENU / HUB as the menu under it offers them, and FULL SCREEN. In touch mode it lists what each on-screen control does (`touchLines()`) over the same standard options as big buttons; the first key or pad press brings the table, the next touch the list. The menu under it takes no input while it is open. Bindings live in `src/core/controls.ts` |
 | Feedback (`feedback.ts`) | N twice, or SEND FEEDBACK in the pause menu, opens the hub SDK's feedback window (a DOM overlay; `installFeedback`, hub repo `docs/feedback.md`). `Feedback.install(canvas)` runs at boot before any other key listener, so the game never sees N or the keys typed in the window. The screenshot is the whole page: `#game` (which draws the menus, HUD and pause menu) with the page's HTML, the hub chrome bar, drawn over it (SDK 0.7.2). While it is open `tree.suspended` freezes everything and closing restores the exact state. Sends the scene id, mode, player position and state, level time, build id, crash-guard errors and breadcrumbs (act start, checkpoint, death, act clear, boss start/phase/defeat, scene changes). Signed-in hub players only; standalone shows a one-line toast |
 | Hub chrome (`hub_chrome.ts`) | DOM bar over the canvas's top-right on every screen: hub Ticket balance (`HubClient.ticketText()`, `--` with no session; display only) and RETURN TO HUB (straight away from menus, asks through the pause menu mid-run). Before them, only when something went wrong, a notice (`HubClient.hubNotice()`): NOT CONNECTED (this page load was starting a hub visit and it ended without a session: a used ticket, a hub that did not answer; standalone play never shows it), NOT SAVING (browser storage is full or blocked, so progress is lost when the page closes; not shown to an account whose cloud save works), VISIT ENDED (the hub answered a write with a closed session), SAVE NOT SYNCED (a stale cloud save was refused, `save_conflict`), SAVE OFFLINE (the hub can't be reached; retried) or SAVE FAILED; its tooltip and accessible name say what it means. In touch mode the bar keeps left of the touch pause button's reach (`chromeInset`, from `touchLayout()`), and its button takes taps 14 CSS px above and below itself (`TOUCH_REACH`); while the game leaves it reads LEAVING... |
@@ -607,6 +608,41 @@ and runs are recorded either way.
   clears every ghost and is tried once more (`Storage.spare`). An unusable ghost
   of ours is removed; one from a newer build and anything that is not a ghost
   are left alone.
+
+## Items from other games (`src/items`)
+
+What the player won in the other games of the hub and wears here: the pet
+Scrapjaw (`pet`), Racing Stripes on Sproto's shoes (`feet`), and the title shown
+with his name on the ITEMS page (`title`). Needs hub SDK 0.17.0 or later
+(`supports('items.v1')`) and a live session. With an older SDK or hub, offline,
+or after the session, nothing is worn and no menu has an ITEMS row.
+
+- **They only look.** No body, area or group, no shared random numbers, no sound
+  in play, no write to `GameState` or the player, and nothing waits for them.
+  The same inputs give the same run, bit for bit, with items on, off, changing or
+  broken (`tests/items/same_run.test.ts`). A fault in one switches it off for the
+  level. They stay on in Ranked. An item that changes play must read
+  `usableHere(def, GAME_ID, competitiveNow())`: off in Ranked, while a visit is
+  pending, and in Zone 1 Act 1.
+- **State** (`items.ts`): `Items.worn(slot)` comes from `init().worn`, so a level
+  never waits. The inventory is asked for only when the ITEMS page opens. One
+  that did not load is `failed`, never empty. Never put `worn` into
+  `HubClient.serverLoadout`: that switches the player's own skins off.
+- **18+ items** are listed and drawn only when `account.matureOk` is `true`. Before
+  the page was opened only the item's id is known, so the game draws just the two
+  ids it knows, which are not 18+.
+- **Pet** (`scrapjaw.ts`, put into each level by `installItems()` through
+  `LevelHooks.afterReady`): walks Sproto's own last steps `GAP` px behind him,
+  drawn before `Objects`, `Enemies` and the player, so it hides no danger. A menu
+  scene lets go of it, as of the ghost (`tests/items/memory.test.ts`).
+- **Shoes** (`racing_stripes.ts`, a child of `PlayerVisual`): `FEET` says where the
+  shoes are in each frame of the sheets, and which parts are in view. A frame
+  that is not in it, and every ball, gets no stripes. New or changed player art
+  needs that table checked: `tests/items/racing_stripes.test.ts` reads all four
+  sheets and fails for a stripe that is not on a shoe.
+- **Drawings** are placeholders made in code until art is approved.
+- `sdk_items.ts` has the types and `usableHere` of SDK 0.17.0 for as long as
+  `vendor/hub-sdk` is older. Take the SDK's own once it is vendored.
 
 ## Merge gate
 
