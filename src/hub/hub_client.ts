@@ -228,6 +228,8 @@ class HubClientImpl {
   grantedItems: string[] = [];
   ranked = false;
   serverLoadout: Record<string, unknown> = {};
+  /** All that init answered, for what an SDK newer than the vendored one adds (src/items). Empty without a visit. */
+  initAnswer: Readonly<Record<string, unknown>> = {};
   /** Bumped on every state change (RelicLoadout caches on it). */
   revision = 0;
   /**
@@ -372,6 +374,7 @@ class HubClientImpl {
     this.grantedItems = [];
     this.ranked = false;
     this.serverLoadout = {};
+    this.initAnswer = {};
     this.ticketBalance = 0;
     this.balanceKnown = false;
     this.balanceStamp++;
@@ -518,6 +521,11 @@ class HubClientImpl {
     this.inFlight.add(done);
   }
 
+  /** The SDK while this visit's session is live, else null: src/items asks it for the player's items. */
+  liveSdk(): HubSdk | null {
+    return this.sdk && this.inSession && this.hasLiveSession(this.sdk) ? this.sdk : null;
+  }
+
   private hasLiveSession(sdk: HubSdk): boolean {
     try {
       return !!sdk.getSession?.();
@@ -659,6 +667,7 @@ class HubClientImpl {
       this.relics = [];
       this.ranked = false;
       this.serverLoadout = {};
+      this.initAnswer = {};
       this.changed();
       return;
     }
@@ -667,6 +676,7 @@ class HubClientImpl {
     this.relics = stringList([...listOf(payload.relics), ...listOf(payload.otherRelics)]);
     this.ranked = payload.ranked === true;
     this.serverLoadout = loadoutFrom(payload);
+    this.initAnswer = payload;
     this.ticketsCapLeft = Number(payload.ticketsCapLeft ?? 0);
     this.inSession = this.readSession();
     // Only a live session's account owns progress: a standalone init also answers a profile.
