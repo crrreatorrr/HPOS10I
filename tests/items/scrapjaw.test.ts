@@ -168,6 +168,8 @@ describe('at rest', () => {
     expect(feetY(player)).toBeCloseTo(-164, 0);
     expect(pet.position.y).toBeCloseTo(-164, 0);
     expect(pet.position.x - player.globalPosition.x).toBeGreaterThan(18);
+    // It walked away from him to get there, and then looks at him.
+    expect(pet.scale.x).toBe(-1);
   });
 
   it('rides the ground that carries him', () => {
