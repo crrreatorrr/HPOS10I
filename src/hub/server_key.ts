@@ -8,8 +8,11 @@
 // this machine: the dev hub serves game builds from its public/play/<slug>/, and
 // metaverse-hub's local stack keeps the stock key. A build served from any other host
 // never falls back to it.
+//
+// A build that has its own key must not contain the stock key at all (the hub refuses to
+// publish it), so the choice is made here, where the bundler can drop the text.
 
-export const LOCAL_SERVER_KEY = 'defaultkey';
+export const LOCAL_SERVER_KEY = __NAKAMA_SERVER_KEY__ ? '' : 'defaultkey';
 
 const LOOPBACK_HOST = /^(localhost|[\w-]+\.localhost|127(?:\.\d{1,3}){3}|\[::1\]|::1)$/i;
 

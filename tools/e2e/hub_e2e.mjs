@@ -57,9 +57,11 @@ const check = (ok, label) => {
 };
 
 // 1. Build the game with the local server key, and the test hooks (window.hpos) this check drives.
+// The local hub's usual key is Nakama's stock one. A build refuses that as its own key (vite.config.ts),
+// and one without a key already uses it on this machine.
 const out = mkdtempSync(join(tmpdir(), 'hpos-e2e-'));
 const build = spawnSync('npx', ['vite', 'build', '--outDir', out, '--emptyOutDir'], {
-  env: { ...process.env, HPOS_NAKAMA_SERVER_KEY: SERVER_KEY, HPOS_HUB_URL: '/hub/', HPOS_TEST_BUILD: '1' },
+  env: { ...process.env, HPOS_NAKAMA_SERVER_KEY: SERVER_KEY === 'defaultkey' ? '' : SERVER_KEY, HPOS_HUB_URL: '/hub/', HPOS_TEST_BUILD: '1' },
   encoding: 'utf8',
 });
 if (build.status !== 0) {

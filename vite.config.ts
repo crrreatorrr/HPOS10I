@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { packLevelJson } from './src/levels/common/cell_codec';
 
@@ -8,7 +10,8 @@ import { packLevelJson } from './src/levels/common/cell_codec';
 //   HPOS_BASE_PATH          public path the build is served from ('' = relative, works anywhere)
 //   HPOS_HUB_URL            absolute hub page for Exit to Hub (default /hub/)
 //   HPOS_NAKAMA_SERVER_KEY  Nakama client server key (empty: Nakama's stock key under vite dev or
-//                           on a loopback host, else no hub session; see src/hub/server_key.ts)
+//                           on a loopback host, else no hub session; see src/hub/server_key.ts).
+//                           A build with a key fails if a practice value is left in its output.
 //   HPOS_TEST_BUILD=1       keep the test hooks (window.hpos and the ?scene/?zone/?inputs/?dev URL
 //                           options) in a built bundle. Only the smoke and e2e tests set it, for
 //                           their own throwaway builds; production builds never have the hooks.
@@ -26,6 +29,35 @@ function buildId(): string {
   } catch {
     return 'dev';
   }
+}
+
+const SERVER_KEY = (process.env.HPOS_NAKAMA_SERVER_KEY ?? '').trim();
+
+// The hub refuses to publish a build holding any of these: keep it the same list as DEV_VALUES in
+// metaverse-hub's deploy/scripts/check-dist-secrets.sh.
+const DEV_VALUES = [
+  'defaultkey', 'localdb', 'localhttpkey', 'defaulthttpkey', 'defaultencryptionkey',
+  'defaultrefreshencryptionkey', 'dev-ticket-hmac-key', 'dev-recovery-pepper', 'dev-audit-key',
+];
+
+/** A build that is given a server key is a release: fail it if any written file holds a practice value. */
+function refuseDevValues(): Plugin {
+  return {
+    name: 'hpos-refuse-dev-values',
+    apply: 'build',
+    writeBundle({ dir }) {
+      if (!SERVER_KEY || !dir) return;
+      const hits: string[] = [];
+      for (const file of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+        const path = join(dir, file);
+        if (!statSync(path).isFile()) continue;
+        const data = readFileSync(path);
+        const found = DEV_VALUES.filter((value) => data.includes(value));
+        if (found.length) hits.push(`${file}: ${found.join(', ')}`);
+      }
+      if (hits.length) this.error(`practice values in a build with a server key:\n${hits.join('\n')}`);
+    },
+  };
 }
 
 /** Level JSON ships with its tile cells delta-encoded (src/levels/common/cell_codec.ts). */
@@ -71,7 +103,7 @@ function slimSoundManifest(): Plugin {
 }
 
 export default defineConfig(({ command }) => ({
-  plugins: [packLevels(), slimSoundManifest()],
+  plugins: [packLevels(), slimSoundManifest(), refuseDevValues()],
   base: basePath(),
   resolve: {
     alias: {
@@ -80,7 +112,7 @@ export default defineConfig(({ command }) => ({
   },
   define: {
     __HUB_URL__: JSON.stringify((process.env.HPOS_HUB_URL ?? '').trim() || '/hub/'),
-    __NAKAMA_SERVER_KEY__: JSON.stringify((process.env.HPOS_NAKAMA_SERVER_KEY ?? '').trim()),
+    __NAKAMA_SERVER_KEY__: JSON.stringify(SERVER_KEY),
     __BUILD_ID__: JSON.stringify(buildId()),
     __HPOS_TEST_HOOKS__: JSON.stringify(command === 'serve' || process.env.HPOS_TEST_BUILD === '1'),
   },

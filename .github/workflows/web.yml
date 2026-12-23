@@ -73,7 +73,12 @@ jobs:
       - name: Install the smoke-test browser
         run: npx playwright install --with-deps chromium
 
+      # Its own throwaway test build gets a made-up server key, so the check in vite.config.ts for
+      # leftover practice values runs on every push. Not the Build step above: the local hub plays
+      # that artifact, and a made-up key there would stop it signing in.
       - name: Browser smoke test (every scene, and the title-to-act path)
+        env:
+          HPOS_NAKAMA_SERVER_KEY: made-up-key-for-ci-only
         run: node tools/qa/smoke.mjs build/web
 
       - name: Upload build artifact
