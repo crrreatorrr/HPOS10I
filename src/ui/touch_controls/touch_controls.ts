@@ -38,6 +38,7 @@ import { pixelDisc } from '../common/pixel_art';
 import { drawText, UiLayer } from '../common/theme';
 import { ControlsScreen } from '../controls/controls_screen';
 import { Display } from '../display';
+import type { PauseMenu } from '../pause/pause_menu';
 import { Viewport, type ViewMetrics } from '../viewport';
 import { PAUSE_SIZE, touchLayout, type Control, type TouchLayout } from './layout';
 import { TouchOverlay } from './overlay';
@@ -293,6 +294,8 @@ export class TouchControls extends UiLayer {
   /** Everything the picture depends on, as text ('' = nothing to show). */
   private look(): string {
     if (!this.visible || ControlsScreen.blocking()) return '';
+    // Standing still without the pause menu (the next act waits for the hub): there is nothing to resume.
+    if (tree.paused && tree.getFirstNodeInGroup<PauseMenu>('pause_menu')?.isOpen() === false) return '';
     const m = this.metrics;
     const where = [m.left, m.top, m.width, m.height, m.winW, m.winH, m.insets.left, m.insets.right].join();
     return tree.paused ? `paused ${this.held.has('pause')} ${where}` : `${[...this.held].sort().join()} ${this.focusState()} ${where}`;

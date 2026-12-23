@@ -107,7 +107,11 @@ export class GameOverScreen extends Node {
 
   override ready(): void {
     Audio.playMusic('game_over');
-    Display.touchModeChanged.connect(() => this.layout(), { owner: this });
+    Display.touchModeChanged.connect((touch) => {
+      this.layout();
+      // The touch that moved the choices chooses none of them.
+      if (touch) this.menu?.reset(this.menu.focus);
+    }, { owner: this });
     if (this.menu) this.menu.enabled = false;
   }
 

@@ -317,11 +317,13 @@ describe('letting go', () => {
 /** A page with just enough of a DOM for the controls: a window, a document and 2D canvases. */
 function fakePage() {
   class FakeCanvas {
-    width = 0;
+    private w = 0;
     height = 0;
     id = '';
     style: Record<string, string> = {};
+    /** Rectangles filled ever, and since the canvas was last cleared (its width was set). */
     draws = 0;
+    shown = 0;
     readonly ctx: CanvasRenderingContext2D;
     constructor() {
       const own: Record<string | symbol, unknown> = {};
@@ -329,7 +331,9 @@ function fakePage() {
         get: (t, key) => {
           if (key in t) return t[key];
           return () => {
-            if (key === 'fillRect') this.draws++;
+            if (key !== 'fillRect') return;
+            this.draws++;
+            this.shown++;
           };
         },
         set: (t, key, value) => {
@@ -337,6 +341,13 @@ function fakePage() {
           return true;
         },
       }) as unknown as CanvasRenderingContext2D;
+    }
+    get width(): number {
+      return this.w;
+    }
+    set width(value: number) {
+      this.w = value;
+      this.shown = 0;
     }
     getContext(): CanvasRenderingContext2D {
       return this.ctx;
@@ -393,7 +404,7 @@ describe('on a page', () => {
     const { overlay } = fakePage();
     Viewport.use(phone);
     const pm = add(new PauseMenu());
-    add(new ControlsScreen());
+    const controls = add(new ControlsScreen());
     const tc = setup();
     const canvas = overlay()!;
     expect(canvas.style).toMatchObject({ display: 'block', pointerEvents: 'none', position: 'fixed' });
@@ -409,18 +420,22 @@ describe('on a page', () => {
     finger(at('jump'), 'up');
     frames();
     // The pause menu keeps only the small button; the CONTROLS screen and the title screen nothing.
-    const all = canvas.draws;
+    const full = canvas.shown;
     finger(at('pause'), 'down');
     frames(2);
     finger(at('pause'), 'up');
     frames(2);
     expect(pm.isOpen()).toBe(true);
     expect(canvas.style.display).toBe('block');
-    expect(canvas.draws - all).toBeLessThan(drawn);
+    expect(canvas.shown).toBeGreaterThan(0);
+    expect(canvas.shown).toBeLessThan(full / 4);
     openControls({});
     frames(2);
     expect(ControlsScreen.blocking()).toBe(true);
     expect(canvas.style.display).toBe('none');
+    controls.close();
+    frames(2);
+    expect(canvas.style.display).toBe('block');
     SceneRouter.changeTo('title');
     frames(3);
     expect(canvas.style.display).toBe('none');

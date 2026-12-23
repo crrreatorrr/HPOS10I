@@ -10,7 +10,8 @@
 // play and changes its mind at most twice in a visit: up once, when a device
 // that looked weak keeps up with ease, and down once, for good, when FULL
 // stutters for several seconds. Menus, pauses, slow motion, the first seconds
-// of a scene, a hidden tab and single long frames never count.
+// of a scene, a hidden tab and single long frames never count. A phone saving
+// its battery draws 30 pictures a second and ends in LIGHT too, which suits it.
 //
 // prefers-reduced-motion is not a hint: it says nothing about speed, and
 // COMFORT MOTION (on by default) is the option for it.
@@ -18,7 +19,7 @@
 import { Settings, type GraphicsMode } from '../core/settings';
 import type { FramePacer, SceneTree } from '../runtime/tree';
 
-/** What the browser says about the device; null where it says nothing (iOS gives no memory size). */
+/** What the browser says about the device; null where it says nothing (many phones give no memory size). */
 export interface DeviceHints {
   /** Fingers are the main pointer: a phone or a tablet, not a touch laptop. */
   handheld: boolean;
@@ -41,8 +42,9 @@ export const SLOW_FRAME = 0.025;
 export const HITCH = 0.12;
 /** Longer than this the tab was hidden or the device asleep: steady play starts over. */
 export const AWAY = 1;
-/** Frames judged together. */
+/** Frames judged together: this many, or as many as came in this time (a crawling phone must not wait a minute). */
 export const WINDOW_FRAMES = 60;
+export const WINDOW_SECONDS = 2;
 /** This share of slow frames makes a bad window; a good one has at most GOOD_SHARE... */
 export const BAD_SHARE = 0.34;
 export const GOOD_SHARE = 0.05;
@@ -80,6 +82,7 @@ export class FrameJudge {
   private settledLight = false;
   private frames = 0;
   private slow = 0;
+  private seconds = 0;
   private work = 0;
   private badRun = 0;
   private goodRun = 0;
@@ -114,9 +117,10 @@ export class FrameJudge {
       return;
     }
     this.frames++;
+    this.seconds += interval;
     this.work += work;
     if (interval > SLOW_FRAME) this.slow++;
-    if (this.frames >= WINDOW_FRAMES) this.closeWindow();
+    if (this.frames >= WINDOW_FRAMES || this.seconds >= WINDOW_SECONDS) this.closeWindow();
   }
 
   private closeWindow(): void {
@@ -137,6 +141,7 @@ export class FrameJudge {
   private clearWindow(): void {
     this.frames = 0;
     this.slow = 0;
+    this.seconds = 0;
     this.work = 0;
   }
 }

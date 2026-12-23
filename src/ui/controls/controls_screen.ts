@@ -402,11 +402,11 @@ export class ControlsScreen extends UiLayer {
     // SEND FEEDBACK's screenshot shows the game, as under the pause menu.
     if (!this.opened || Feedback.hidesMenus) return;
     g.rect(0, 0, VIEW_W, VIEW_H, BACKDROP);
-    drawCentered(g, CONTROLS_LABEL, 6, 'title');
     if (Display.isTouch) {
       this.paintTouch(g);
       return;
     }
+    drawCentered(g, CONTROLS_LABEL, 6, 'title');
     const device = Input.lastDevice;
     drawText(g, 'ACTION', LABEL_X, 30, 'label', { color: COLORS.idle });
     drawText(g, 'KEYBOARD', KEY_X, 30, 'label', { align: 'center', width: KEY_W, color: device === 'keyboard' ? COLORS.gold : COLORS.idle });
@@ -420,6 +420,8 @@ export class ControlsScreen extends UiLayer {
   }
 
   private paintTouch(g: Gfx): void {
+    // On the left: in touch mode the hub chrome's bar reaches in to the middle of the top edge.
+    drawText(g, CONTROLS_LABEL, TOUCH_LABEL_X, 6, 'title');
     touchLines().forEach(([control, does], i) => {
       const y = TOUCH_ROW_Y + i * TOUCH_ROW_STEP;
       drawText(g, control, TOUCH_LABEL_X, y, 'hudValue', { color: COLORS.gold });

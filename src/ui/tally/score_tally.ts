@@ -306,7 +306,9 @@ export class ScoreTally extends UiLayer {
     if (this.done) return;
     this.clock += delta;
     this.phaseClock += delta;
-    if (this.awaitQuiet && this.pointersDown.size === 0 && !Input.isActionHeldNow('jump')) this.awaitQuiet = false;
+    // A tap on JUMP is a tap and a jump press, even when it came and went within one frame.
+    const jumping = Input.isActionHeldNow('jump') || Input.isActionJustPressed('jump');
+    if (this.awaitQuiet && this.pointersDown.size === 0 && !jumping) this.awaitQuiet = false;
     if (this.clock >= INPUT_GRACE && Input.isActionJustPressed('jump')) {
       this.press();
       if (this.done) return;

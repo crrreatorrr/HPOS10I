@@ -1,8 +1,8 @@
 // Keeps the page still under the game on a phone: no pinch or double-tap zoom,
 // no scroll, edge bounce or pull-to-refresh, no text selection and no long-press
 // menu. index.html does most of it in CSS (touch-action, overscroll-behavior,
-// user-select). This adds what CSS can't do on iOS, where Safari still zooms on
-// a pinch, selects on a long press and bounces a page that has nothing to scroll.
+// user-select). This adds what CSS can't do in some phone browsers, which still zoom
+// on a pinch, select on a long press and bounce a page that has nothing to scroll.
 //
 // The windows made of HTML (the feedback window, the crash panel) keep their own
 // scrolling, typing and text selection: a finger on something that scrolls or
@@ -46,7 +46,7 @@ export function guardPage(canvas: HTMLCanvasElement, win: Window = window): void
     if (e.cancelable) e.preventDefault();
   };
   const active = { passive: false } as const;
-  // Safari's own pinch events. Other browsers never send them.
+  // The pinch events only some phone browsers send.
   for (const type of ['gesturestart', 'gesturechange', 'gestureend']) doc.addEventListener(type, stop, active);
   // No loupe, callout or tap-to-click on the game. The game reads pointer events, which still come.
   doc.addEventListener('touchstart', (e) => {
@@ -59,7 +59,7 @@ export function guardPage(canvas: HTMLCanvasElement, win: Window = window): void
   doc.addEventListener('dblclick', (e) => {
     if (isGame(e.target, canvas)) stop(e);
   });
-  // iOS scrolls the page to show a text box above the keyboard and leaves it there afterwards.
+  // Some phones scroll the page to show a text box above the keyboard and leave it there afterwards.
   doc.addEventListener('focusout', () => {
     if (win.scrollX !== 0 || win.scrollY !== 0) win.scrollTo(0, 0);
   });

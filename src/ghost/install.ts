@@ -62,6 +62,7 @@ function reachGoal(): void {
 export function installGhost(): void {
   if (installed) return;
   installed = true;
+  Storage.spare = GhostStore.clear;
   GameState.levelStarted.connect(() => quietly(startAttempt));
   GameState.levelCompleted.connect(() => quietly(reachGoal));
   Settings.changed.connect(() => quietly(() => node?.refresh()));

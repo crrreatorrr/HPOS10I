@@ -1580,6 +1580,28 @@ describe('screens', () => {
     Input.keyUp('Digit2');
     expect(start).toHaveBeenCalledTimes(1);
   });
+
+  it('a tap beside the dev menu list moves it, so every entry can be tapped', () => {
+    const start = vi.spyOn(SceneRouter, 'startZone').mockImplementation(() => undefined);
+    const menu = showScene(() => new DevMenu());
+    frames(30);
+    const seen = new Set<number>();
+    const look = () => menu.menu.items.forEach((it, i) => it.rect.w > 0 && seen.add(i));
+    look();
+    expect(seen.size).toBeLessThan(menu.entries.length);
+    for (let i = 0; i < menu.entries.length; i++) {
+      pointer(400, 200, 'down');
+      pointer(400, 200, 'up');
+      frames(1);
+      look();
+    }
+    expect(seen.size).toBe(menu.entries.length);
+    expect(menu.menu.focus).toBe(menu.entries.length - 1);
+    pointer(400, 20, 'down');
+    pointer(400, 20, 'up');
+    expect(menu.menu.focus).toBe(menu.entries.length - 6);
+    expect(start).not.toHaveBeenCalled();
+  });
 });
 
 describe('sound hint', () => {

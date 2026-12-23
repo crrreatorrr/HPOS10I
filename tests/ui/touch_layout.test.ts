@@ -120,7 +120,8 @@ describe('touch layout', () => {
     for (const name of ['667x375', '1024x768', '1280x720']) {
       expect(at(name).pad.center.x, name).toBeGreaterThanOrEqual(40);
       expect(at(name).pad.center.x, name).toBeLessThanOrEqual(48);
-      expect(at(name).jump.center.x, name).toBeLessThanOrEqual(390);
+      expect(at(name).jump.center.x, name).toBeGreaterThanOrEqual(370);
+      expect(at(name).jump.center.x + at(name).jump.radius, name).toBeLessThanOrEqual(VIEW_W);
     }
   });
 

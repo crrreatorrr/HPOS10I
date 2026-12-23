@@ -48,6 +48,9 @@ games (prompts included).
     from 6 px/frame to 12. SPEED EFFECTS controls both when Comfort Motion
     is off.
   - Popping capsule halves when a pill robot is destroyed.
+  - The ghost of the best run is Sproto's sheet with a light lavender wash at
+    45% opacity, his dark outline still showing. It stays behind every object, enemy and Sproto, and fades out where
+    it would cover him.
 
 ## Sproto (player)
 

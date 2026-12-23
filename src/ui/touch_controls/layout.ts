@@ -57,7 +57,7 @@ const PAUSE_Y = 18;
 /** In a very wide bar a control stops this far outside the view: further out is only further from the thumb. */
 const VIEW_GAP = 4;
 /** Text keeps this far from the pad and JUMP. */
-const TEXT_GAP = 6;
+const TEXT_GAP = 10;
 /** The view's own margin for text. */
 const TEXT_EDGE = 6;
 

@@ -7,7 +7,7 @@
 // and while the clock stands (a death, the goal) it stands too. Anything that
 // goes wrong in here switches it off until the next attempt.
 //
-// It is Sproto's own sheet washed in one colour, drawn over the terrain but
+// It is Sproto's own sheet with a pale lavender wash, drawn over the terrain but
 // behind every object, enemy and Sproto himself, and it fades away where it
 // would be on top of him.
 
@@ -26,7 +26,7 @@ import { isBallLook, lookIndex, LOOKS } from './ghost_codec';
 import { attemptTick, type GhostRun } from './ghost_run';
 
 /** How solid the ghost is, at most. */
-export const GHOST_ALPHA = 0.4;
+export const GHOST_ALPHA = 0.45;
 /** Closer to Sproto than NEAR px it is gone, from FAR px on it is all there. */
 export const NEAR = 16;
 export const FAR = 52;
@@ -38,9 +38,9 @@ const JUMP = 48;
 /** Share of the way the drawn body turns to the ground's angle each tick (PlayerVisual's easing). */
 const TURN_EASE = 0.4;
 
-const COLOR = new Color(0.8, 0.72, 1.0);
-/** How much of the sheet's own colours the wash covers. */
-const WASH = 0.72;
+const COLOR = new Color(0.86, 0.78, 1.0);
+/** How much of the sheet's own colours the wash covers: more, and his dark outline is lost against the hills. */
+const WASH = 0.35;
 const SHADES: readonly Color[] = Array.from({ length: FADE_STEPS + 1 }, (_, i) => new Color(1, 1, 1, (GHOST_ALPHA * i) / FADE_STEPS));
 /** The ground turns him half a turn or more a second in a loop; he is about 40 px tall, whatever the angle. */
 const CULL = new Rect2(-48, -48, 96, 96);

@@ -55,6 +55,7 @@ const WHITE = Color.hex('fff9e1');
 const BLUE = Color.hex('181d53');
 const FADED = Color.hex('78563b');
 const HELD = Color.hex('ffb93a');
+const BRIGHT = Color.hex('e8303c');
 
 export function pressArt(g: Gfx, path: string): void {
   const img = assetImage(path);
@@ -193,7 +194,7 @@ export class TicketSheet {
         out.push({ name: `${labelOf(it)} +`, rect: onScreen(new Rect2(r.right - STEP_W, r.y, STEP_W, r.h)) });
       } else out.push({ name: labelOf(it), rect: onScreen(r) });
     }
-    out.push({ name: 'lever', rect: onScreen(LEVER) });
+    out.push({ name: 'lever', rect: onScreen(LEVER) }, { name: 'lever', rect: onScreen(HANDLE) });
     return out;
   }
 
@@ -338,8 +339,7 @@ export class TicketSheet {
       const state = v.menu.stateOf(i);
       const focused = state === 'focus' || state === 'pressed';
       const ink = state === 'disabled' ? FADED : INK;
-      crispRect(g, r, focused ? RED : ink);
-      crispRect(g, r.grow(focused ? -2 : -1), state === 'pressed' ? HELD : focused ? LIGHT : PAPER);
+      crispBox(g, r, focused ? RED : ink, state === 'pressed' ? HELD : focused ? LIGHT : PAPER, focused ? 2 : 1);
       const level = isLevelItem(it);
       if (level) {
         const held = [...this.steps.values()].find((s) => s.index === i)?.step ?? 0;
@@ -363,9 +363,16 @@ function crispRect(g: Gfx, r: Rect2, color: Color): void {
   g.rect(r.x, row(r.y), r.w, row(r.bottom) - row(r.y), color);
 }
 
+/** The same with a border `line` screen pixels thick on all four sides. */
+function crispBox(g: Gfx, r: Rect2, border: Color, fill: Color, line = 1): void {
+  crispRect(g, r, border);
+  const y0 = Math.round(r.y * squeeze) + line;
+  const y1 = Math.round(r.bottom * squeeze) - line;
+  g.rect(r.x + line, y0 / squeeze, r.w - 2 * line, (y1 - y0) / squeeze, fill);
+}
+
 function stepButton(g: Gfx, r: Rect2, step: number, held: boolean): void {
-  crispRect(g, r.grow(-3), held ? RED : INK);
-  crispRect(g, r.grow(-4), held ? HELD : LIGHT);
+  crispBox(g, r.grow(-3), held ? RED : INK, held ? HELD : LIGHT);
   const c = r.center;
   crispRect(g, new Rect2(c.x - 5, c.y - 1.5, 10, 3), RED);
   if (step > 0) crispRect(g, new Rect2(c.x - 1.5, c.y - 5, 3, 10), RED);
@@ -380,4 +387,6 @@ function pageArrow(g: Gfx, r: Rect2, dir: number): void {
   arrow(x, 29, 46, INK);
   arrow(x, 24, 38, WHITE);
   arrow(x, 20, 32, RED);
+  // Lit from above, like the painted ones.
+  g.polygonXY([x + dir * 10, cy, x - dir * 10, cy, x - dir * 10, cy - 16], BRIGHT);
 }

@@ -4,8 +4,7 @@
 // device the player is using. While the hint covers a running act the pause
 // menu opens under it, so the act waits; turning back shows that menu.
 // Upright, a phone shows the game at less than its own size, so the words are
-// large. It is in every scene from the start, so it also hooks the GRAPHICS
-// option up to the main loop.
+// large.
 
 import { SceneRouter } from '../core/scene_router';
 import { Color } from '../runtime/color';
@@ -15,7 +14,6 @@ import { tree, VIEW_H, VIEW_W } from '../runtime/tree';
 import { Rect2 } from '../runtime/vec2';
 import { COLORS, drawCentered, UiLayer } from './common/theme';
 import { Display } from './display';
-import { Graphics } from './graphics';
 import type { PauseMenu } from './pause/pause_menu';
 
 const OVERLAY_LAYER = 100;
@@ -38,10 +36,6 @@ export class RotateHint extends UiLayer {
     this.visible = false;
   }
 
-  override enterTree(): void {
-    Graphics.attach(tree, () => SceneRouter.inGameplay());
-  }
-
   override process(): void {
     Display.observeDevice();
     const portrait = this.portraitOverride ?? Display.isPortrait();
@@ -52,6 +46,9 @@ export class RotateHint extends UiLayer {
 
   override input(ev: InputEventLike): void {
     Display.noteEvent(ev);
+    // The menu under the hint can't be read, so a finger does not reach it. Lifting still does.
+    const phase = (ev as { pointerPhase?: string | null }).pointerPhase ?? 'down';
+    if (this.visible && ev.kind === 'pointer' && ev.pressed && phase === 'down') ev.handled = true;
   }
 
   protected override paint(g: Gfx): void {

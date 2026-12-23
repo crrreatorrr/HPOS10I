@@ -85,6 +85,23 @@ describe('ScoreTally skip and continue', () => {
     expect(finished()).toBe(1);
   });
 
+  it('a tap on JUMP that comes and goes within one frame counts once', () => {
+    Display.reset(true);
+    const touch = new TouchControls();
+    tree.addAutoload(touch);
+    overlays.push(touch);
+    const { tally, finished } = countingTally();
+    finger(JUMP_CENTER.x, JUMP_CENTER.y, 'down');
+    finger(JUMP_CENTER.x, JUMP_CENTER.y, 'up');
+    frames(4);
+    expect(tally.isCountingDone()).toBe(true);
+    expect(finished()).toBe(0);
+    finger(JUMP_CENTER.x, JUMP_CENTER.y, 'down');
+    finger(JUMP_CENTER.x, JUMP_CENTER.y, 'up');
+    frames(2);
+    expect(finished()).toBe(1);
+  });
+
   it('a tap away from the buttons skips, and a second tap continues', () => {
     Display.reset(true);
     const touch = new TouchControls();

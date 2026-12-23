@@ -4,7 +4,8 @@
 // rest. It writes to the store itself, not through Storage.setItem, so a ghost
 // that does not fit never shows NOT SAVING. After every write there must still
 // be ROOM free for progress; if not, this act's ghost goes, and when that is
-// not enough every ghost does.
+// not enough every ghost does. A save that still finds the store full later on
+// (something else on this site filled it) clears them too (Storage.spare).
 
 import { ZoneRegistry } from '../core/zone_registry';
 import { SAVE_KEYS, Storage } from '../hub/storage';
@@ -77,7 +78,20 @@ export const GhostStore = {
 
   /** Removes every ghost when storage is so full that progress may not fit. */
   makeRoom(): void {
-    if (hasRoom()) return;
-    for (const zone of ZoneRegistry.allZones(true)) zone.acts.forEach((_, i) => drop(keyOf(`${zone.id}:${i + 1}`)));
+    if (!hasRoom()) GhostStore.clear();
+  },
+
+  /** Removes every ghost. False when there was none. */
+  clear(): boolean {
+    let any = false;
+    for (const zone of ZoneRegistry.allZones(true)) {
+      zone.acts.forEach((_, i) => {
+        const act = `${zone.id}:${i + 1}`;
+        if (read(act) === null) return;
+        any = true;
+        drop(keyOf(act));
+      });
+    }
+    return any;
   },
 };

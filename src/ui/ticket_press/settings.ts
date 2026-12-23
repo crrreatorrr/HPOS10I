@@ -149,6 +149,7 @@ export function settingValue(item: MenuItem): string {
   if (row.kind === 'choice') return Graphics.label();
   if (row.rankedOff && RelicLoadout.resolve().ranked) return 'OFF IN RANKED';
   if ((row.key === 'screenShake' || row.key === 'speedEffects') && Settings.data.comfortMotion) return 'OFF / COMFORT';
+  if (row.key === 'speedEffects' && Graphics.light) return 'OFF / LIGHT';
   return optionOn(row) ? 'ON' : 'OFF';
 }
 
@@ -159,6 +160,7 @@ export function settingHint(item: MenuItem | null): string {
   if (!row?.key) return '';
   if (isLevel(row) && soundOff()) return 'SOUND IS OFF';
   if ((row.key === 'screenShake' || row.key === 'speedEffects') && Settings.data.comfortMotion) return 'TURN OFF COMFORT MOTION TO USE THIS EFFECT';
+  if (row.key === 'speedEffects' && Graphics.light) return 'LIGHT GRAPHICS LEAVE THIS EFFECT OUT';
   if (row.key === 'comfortMotion' && RelicLoadout.resolve().ranked) return 'RANKED REDUCES CAMERA MOTION AT FULL SPEED';
   if (row.key === 'graphics') return GRAPHICS_HELP[Settings.data.graphics];
   return row.help;

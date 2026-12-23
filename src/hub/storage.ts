@@ -66,10 +66,17 @@ export const Storage = {
     lasting = true;
     writable = canWrite(store);
   },
-  /** One write to the store. Throws what the store throws. */
+  /** Clears what is safe to lose when a write does not fit; true when there was any (src/ghost). */
+  spare: null as (() => boolean) | null,
+  /** One write to the store, and a second try once `spare` has made room. Throws what the store throws. */
   setItem(key: string, value: string): void {
     try {
-      active.setItem(key, value);
+      try {
+        active.setItem(key, value);
+      } catch (err) {
+        if (!Storage.spare?.()) throw err;
+        active.setItem(key, value);
+      }
       writable = true;
     } catch (err) {
       writable = false;

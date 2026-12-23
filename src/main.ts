@@ -36,8 +36,10 @@ import { SPROTO_SHEET } from './player/player_visual';
 import { Display } from './ui/display';
 import { Feedback } from './ui/feedback';
 import { FullScreen } from './ui/fullscreen';
+import { Graphics } from './ui/graphics';
 import { HubChrome } from './ui/hub_chrome';
 import { LoadingSign } from './ui/loading_sign';
+import { guardPage } from './ui/page_guard';
 import { wirePointer } from './ui/pointer_input';
 import { Viewport } from './ui/viewport';
 
@@ -171,6 +173,8 @@ async function boot(): Promise<void> {
   });
   FullScreen.use(document as unknown as Parameters<typeof FullScreen.use>[0]);
   Viewport.attach(canvas);
+  // No zoom, scroll, bounce or selection under a finger.
+  guardPage(canvas);
 
   // Respawns reuse the last level's tile geometry, merged edges and chunk pictures; a menu
   // means no respawn is coming, so they go (tens of MB for the big acts).
@@ -204,6 +208,8 @@ async function boot(): Promise<void> {
     if (HubClient.reach === 'pending' || RelicLoadout.resolve().ranked) return 1;
     return 0.8;
   };
+  // GRAPHICS: caps drawing in LIGHT, and AUTO watches the frame times of play.
+  Graphics.attach(tree, () => SceneRouter.inGameplay());
   tree.start(canvas);
   canvas.focus();
   // Tests and the dev server only: compiled out of production builds, where it would let

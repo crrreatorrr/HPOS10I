@@ -14,7 +14,6 @@
 import { Signal } from '../runtime/signal';
 import { VIEW_H, VIEW_W } from '../runtime/tree';
 import { Display } from './display';
-import { guardPage } from './page_guard';
 
 /** Integer scaling only when it fills at least this much of the fractional fit. */
 export const FILL_FOR_INTEGER = 0.97;
@@ -87,10 +86,9 @@ class ViewportImpl {
   private canvas: HTMLCanvasElement | null = null;
   private settling: ReturnType<typeof setTimeout>[] = [];
 
-  /** Sizes this canvas from now on, and keeps the page still under it. Once, at boot. */
+  /** Sizes this canvas from now on. Once, at boot. */
   attach(canvas: HTMLCanvasElement): void {
     this.canvas = canvas;
-    guardPage(canvas);
     const settle = () => this.settle();
     window.addEventListener('orientationchange', settle);
     window.addEventListener('pageshow', settle);

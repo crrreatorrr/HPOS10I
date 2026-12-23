@@ -44,7 +44,7 @@ game engine.
 | Menus: back | Esc (P on the zone select) | B (on the pause list: resume) | BACK or MAIN MENU button |
 | Return to hub | HUB on the title, zone select and game over; pause EXIT TO HUB | Same | Same |
 | Change skin (two or more Relic skins) | Left / Right on the pause list, or SKIN on the zone select | Same | SKIN on the zone select, or in the pause SETTINGS |
-| Remap keys and buttons | CONTROLS in any menu | Same | Same (the new key or button needs a keyboard or gamepad) |
+| Remap keys and buttons | CONTROLS in any menu | Same | CONTROLS lists the touch controls; press a key or gamepad button there to remap |
 | Full screen | FULL SCREEN in any menu (Esc or F11 leaves it) | Use a key or click | Same |
 | Send feedback | N twice (or pause, SEND FEEDBACK) | Pause, SEND FEEDBACK | Pause, SEND FEEDBACK |
 | Debug overlay | F1, or DEBUG OVERLAY in the pause SETTINGS | The SETTINGS row | The SETTINGS row |

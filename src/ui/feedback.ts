@@ -151,6 +151,7 @@ class FeedbackImpl {
   open(fromMenu = false): void {
     if (!this.handle || this.handle.isOpen()) return;
     this.hidesMenus = fromMenu;
+    tree.drawNext();
     this.handle.open();
     // The SDK takes the screenshot in the next frame, after the game drew it. If it refused
     // instead (no hub session: a toast), the menu comes back in that same frame.

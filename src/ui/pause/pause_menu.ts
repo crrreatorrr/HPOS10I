@@ -163,7 +163,15 @@ export class PauseMenu extends UiLayer {
     );
   }
 
+  /** The first touch after a key or a pad moves the rows into boxes under the finger: it chooses nothing. */
+  private readonly onTouchMode = (touch: boolean): void => {
+    if (!this.open || !touch) return;
+    this.layout();
+    this.activeMenu().reset(this.activeMenu().focus);
+  };
+
   override enterTree(): void {
+    Display.touchModeChanged.connect(this.onTouchMode, { owner: this });
     if (!this.domWired && typeof window !== 'undefined') {
       this.domWired = true;
       window.addEventListener('blur', this.onBlur);
@@ -172,6 +180,7 @@ export class PauseMenu extends UiLayer {
   }
 
   override exitTree(): void {
+    Display.touchModeChanged.disconnect(this.onTouchMode);
     if (this.domWired && typeof window !== 'undefined') {
       this.domWired = false;
       window.removeEventListener('blur', this.onBlur);

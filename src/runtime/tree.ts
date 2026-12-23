@@ -316,6 +316,11 @@ export class SceneTree {
     return steps;
   }
 
+  /** The next frame is drawn whatever the pacer says (a screenshot of it is about to be taken). */
+  drawNext(): void {
+    this.lastDraw = -Infinity;
+  }
+
   /**
    * Whether this frame is drawn under the pacer's cap. Refreshes come at a fixed beat, so a frame is
    * left out only when it is clearly early: a 120 Hz screen draws every other one, a 60 or 90 Hz

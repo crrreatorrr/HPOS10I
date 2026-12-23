@@ -12,9 +12,11 @@ import { DebugOverlay } from '../../src/player/debug_overlay';
 import { Input, type Action } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
 import { tree } from '../../src/runtime/tree';
+import { labelOf } from '../../src/ui/common/menu';
 import { measure } from '../../src/ui/common/theme';
 import { Display } from '../../src/ui/display';
 import { DEBUG_OVERLAY_HINT, FOCUS_NEEDS_CAPE, PauseMenu, SKIN_HINT, TOUCH_EXTRA_MOVES_LINES, TOUCH_MOVES_LINE } from '../../src/ui/pause/pause_menu';
+import type { SheetView, TicketSheet } from '../../src/ui/ticket_press/press';
 import { buildMiniLevel } from '../levels/level_world';
 
 const PLAY = 'test:touch_pause_play';
@@ -30,14 +32,17 @@ function press(action: Action): void {
   frames();
 }
 
-const row = (label: string) => pm.options.items.find((it) => (typeof it.label === 'function' ? it.label() : it.label).startsWith(label))!;
-const text = (label: string) => {
-  const it = row(label);
-  return typeof it.label === 'function' ? it.label() : it.label;
-};
+const row = (label: string) => pm.options.items.find((it) => labelOf(it).startsWith(label))!;
+const text = (label: string) => labelOf(row(label));
 
+/** The strip the menu prints its rows on. */
+const strip = () => {
+  const menu = pm as unknown as { sheet: TicketSheet; view(): SheetView };
+  const view = menu.view();
+  return { hint: view.hint, targets: menu.sheet.targets(view) };
+};
 /** The line under the rows. */
-const hint = () => (pm as unknown as { view(): { hint?: string } }).view().hint;
+const hint = () => strip().hint;
 
 /** Opens the pause menu's SETTINGS in `scene`. */
 function openSettings(scene: string): void {
@@ -53,7 +58,7 @@ function openSettings(scene: string): void {
 function tapRow(label: string): void {
   pm.options.setFocus(pm.options.items.indexOf(row(label)), true);
   frames(2);
-  const { rect } = row(label);
+  const { rect } = strip().targets.find((t) => t.name.startsWith(label))!;
   expect(rect.w).toBeGreaterThan(40);
   const at = rect.center;
   Input.pointerEvent(at, 'down', 1, true);
@@ -137,12 +142,12 @@ describe('the move guide in touch mode', () => {
     openSettings(PLAY);
     tapRow('MOVE GUIDE');
     expect(pm.page).toBe('guide');
-    const help = pm.guide.items.map((it) => [it.label, typeof it.data === 'function' ? (it.data as () => string)() : '']);
+    const help = pm.guide.items.map((it) => [labelOf(it), typeof it.data === 'function' ? (it.data as () => string)() : ''] as const);
     expect(help.find(([l]) => l === 'MOVE')?.[1]).toContain('PAD');
     expect(help.find(([l]) => l === 'JUMP')?.[1]).toContain('JUMP BUTTON');
     expect(help.find(([l]) => l === 'TIME FOCUS')?.[1]).toContain('TIME FOCUS BUTTON');
     expect(help.find(([l]) => l === 'TIME FOCUS')?.[1]).toContain(FOCUS_NEEDS_CAPE.trim());
-    for (const [label, line] of help) expect(measure(line!, 'label'), String(label)).toBeLessThanOrEqual(414);
+    for (const [label, line] of help) expect(measure(line, 'label'), label).toBeLessThanOrEqual(414);
     expect(pm.movesLines()).toEqual([TOUCH_MOVES_LINE, ...TOUCH_EXTRA_MOVES_LINES]);
   });
 

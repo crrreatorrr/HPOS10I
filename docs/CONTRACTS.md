@@ -30,11 +30,21 @@ in your final report.
   No game engine and no runtime dependencies: the runtime in `src/runtime` is
   ours. Two-space indent, single quotes, semicolons, no `any`.
 - **Resolution:** 424×240 game pixels, 1 unit = 1 pixel, y points down.
-  The canvas fills the window (one axis edge to edge, the page colour in the
-  spare bars, never stretched or cropped): integer scaling on desktop when it
-  fills at least 97% of that, else fractional (always on touch). Every menu
-  has FULL SCREEN (the browser Fullscreen API on the page). Nearest-neighbour
-  everywhere; positions are rounded to whole pixels when drawn.
+  The canvas fills the safe area of the window: what no notch, corner or home
+  bar covers (one axis edge to edge, the page colour in the spare bars, never
+  stretched or cropped). Integer scaling on desktop when it fills at least 97%
+  of that, else fractional (always on touch). `Viewport` (`src/ui/viewport.ts`)
+  measures the page's body, which `index.html` stretches over what is visible
+  now (`100dvh`), and reads it again until it settles after a phone turns or a
+  browser bar slides; everything placed against the canvas reads
+  `Viewport.metrics` and follows `Viewport.changed`. The page never zooms,
+  scrolls, bounces or selects under a finger (`index.html`,
+  `src/ui/page_guard.ts`); the windows made of HTML keep their scrolling and
+  typing. Every menu has FULL SCREEN where the browser offers it (some phones
+  never do); in touch mode it also asks the phone to stay sideways.
+  Nearest-neighbour everywhere; positions are rounded to whole pixels when drawn.
+- **Drawing rate:** one picture per frame, at most 60 a second in LIGHT
+  graphics (`tree.pacer`). Ticks never depend on it.
 - **Physics tick:** fixed 60 Hz (`physicsProcess(delta)`). Gameplay speeds in
   public APIs are **pixels per frame** (classic units). Convert with
   `speed()` / `accel()` / `frames()` from `src/core/physics_constants.ts`.
@@ -119,7 +129,8 @@ area (mask bit 5) and call the player API below.
 | `Scenes` | The scene registry: `register(id, factory)` (factories may be async), `exists`, `ids`. Menu ids: `main` (dev menu), `title`, `zone_select`, `game_over`, `ending`. Stages: `level:<zone>/<act>`, `level:test_zone`, `boss:<id>`, playgrounds `playground:<name>`. |
 | `ZoneRegistry` | `allZones(includeTest)`, `getZone(id)`, `stagePath(id, stage)` (a scene id), `nextZoneId(id)`, `isReleased(id)`. Zone: `id`, `name`, `acts`, `boss`, `accessory`, `music`. |
 | `Tuning` | `physics: PhysicsConstants`; read it every tick. |
-| `Settings` | Player options: `extraMoves`, `itemBoxes`, `screenShake`, `speedEffects`, `muted` (`SettingsData`), and volume steps `volMaster`, `volMusic`, `volSfx` (0–10, `VolumeSettings`); `Settings.volumes()` gives 0–1 levels for `Audio.setVolumes`. |
+| `Settings` | Player options: `extraMoves`, `itemBoxes`, `comfortMotion`, `screenShake`, `speedEffects`, `ghost`, `muted` (`SettingsData`), `graphics` (`'auto'`, `'full'` or `'light'`), and volume steps `volMaster`, `volMusic`, `volSfx` (0–10, `VolumeSettings`); `Settings.volumes()` gives 0–1 levels for `Audio.setVolumes`. A damaged or unknown saved value is its default. |
+| `Graphics` (`src/ui/graphics.ts`) | What GRAPHICS means now: `Graphics.light` is true when decoration is cut down. Only `draw()` code and purely visual nodes may read it, never anything that moves, scores, times or uses a shared random generator (`tests/ui/phone_graphics_ticks.test.ts` compares both modes tick by tick), and hazards, enemies, tickets and telegraphs never depend on it. LIGHT leaves out two of the four backdrop layers, the afterimage, the speed lines, most dust, the specks of sparkles and explosions, and drawing above 60 fps. AUTO is FULL on a computer; on a phone it starts from the memory and cores the browser reports and then follows the frame times of steady play, changing at most twice in a visit. `Graphics.label()` is the row's text, `AUTO (LIGHT)`. |
 | `Controls` | Controller settings (`src/core/controls.ts`, saved as `hpos10i/controls.json`): `bindKey` / `bindButton` (the action's first key or button; taken from another action, or swapped when it was that action's only one), `stepDeadzone`, `resetDefaults`, `load` (gives back exactly what was saved, Esc on pause included; a save that puts one key or button on two actions loads the defaults for its keys or its buttons). Remappable: move, jump, pause, focus. The `ui_*` actions, Esc, F keys, Tab, N and the pad's B and Home are fixed. It rewrites `KEY_BINDINGS` / `PAD_BUTTONS` through `applyBindings()`, before any action exists: nothing past the input layer changes. No vibration (the game never vibrates the pad). |
 | `Audio` | `play(id, { x, y })`, `loop(key, id, opts)` → handle with `setPos(x, y)`, `playSfx(name)`, `playMusic(name)`, `stopMusic()`, `setVolumes`, `setMuted`, `ambience`, `director`; `unlock()` creates the context on the first gesture (see Audio). |
 | `Dev` | `args` (URL options), `play(timeline)`, `sendAction(action, pressed)`. |
@@ -426,7 +437,7 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
 | Zone select (`zone_select`) | Uses the same press. Each of the four zones has two act tickets and a boss ticket. Locked tickets show their unlock condition. The lever calls `SceneRouter.startZone()` only for a released, available, unlocked stage. The paper and footer show the selected stage, best time, rank and emerald status. Existing progress, legacy unlocks and boss practice rules apply. Settings includes the available Relic skins. Cancel returns to the title. |
 | HUD | Score, time, tickets, lives, power-ups; speed lines; the teaching prompt line |
 | Pause menu | During gameplay, pause freezes the simulation and opens a three-row paper strip. Resume, Settings and Leave Act appear first. Further pages offer checkpoint restart, full act restart, hub exit, controls, feedback and browser fullscreen. Leaving the run requires confirmation; the note under the question says the act's tickets are not banked, or, once the stage is cleared, what became of them (`HubClient.clearedTickets()`). Settings shares the paper and machine controls with Pause and includes a move guide for the active input device. SETTINGS also has SKIN (with two or more Relic skins; left/right on the pause list does the same) and DEBUG OVERLAY (F1), so touch reaches them. |
-| Controls (`controls/controls_screen.ts`) | Global overlay any menu opens over itself (title, zone select, pause, game over): per action, its keys and pad buttons; choose one and press the new key or button (Esc, B, a tap or 8 s cancel); stick deadzone; RESET TO DEFAULTS; BACK, plus MAIN MENU / HUB as the menu under it offers them, and FULL SCREEN. The menu under it takes no input while it is open. Bindings live in `src/core/controls.ts` |
+| Controls (`controls/controls_screen.ts`) | Global overlay any menu opens over itself (title, zone select, pause, game over): per action, its keys and pad buttons; choose one and press the new key or button (Esc, B, a tap or 8 s cancel); stick deadzone; RESET TO DEFAULTS; BACK, plus MAIN MENU / HUB as the menu under it offers them, and FULL SCREEN. In touch mode it lists what each on-screen control does (`touchLines()`) over the same standard options as big buttons; the first key or pad press brings the table, the next touch the list. The menu under it takes no input while it is open. Bindings live in `src/core/controls.ts` |
 | Feedback (`feedback.ts`) | N twice, or SEND FEEDBACK in the pause menu, opens the hub SDK's feedback window (a DOM overlay; `installFeedback`, hub repo `docs/feedback.md`). `Feedback.install(canvas)` runs at boot before any other key listener, so the game never sees N or the keys typed in the window. The screenshot is the whole page: `#game` (which draws the menus, HUD and pause menu) with the page's HTML, the hub chrome bar, drawn over it (SDK 0.7.2). While it is open `tree.suspended` freezes everything and closing restores the exact state. Sends the scene id, mode, player position and state, level time, build id, crash-guard errors and breadcrumbs (act start, checkpoint, death, act clear, boss start/phase/defeat, scene changes). Signed-in hub players only; standalone shows a one-line toast |
 | Hub chrome (`hub_chrome.ts`) | DOM bar over the canvas's top-right on every screen: hub Ticket balance (`HubClient.ticketText()`, `--` with no session; display only) and RETURN TO HUB (straight away from menus, asks through the pause menu mid-run). Before them, only when something went wrong, a notice (`HubClient.hubNotice()`): NOT CONNECTED (this page load was starting a hub visit and it ended without a session: a used ticket, a hub that did not answer; standalone play never shows it), NOT SAVING (browser storage is full or blocked, so progress is lost when the page closes; not shown to an account whose cloud save works), VISIT ENDED (the hub answered a write with a closed session), SAVE NOT SYNCED (a stale cloud save was refused, `save_conflict`), SAVE OFFLINE (the hub can't be reached; retried) or SAVE FAILED; its tooltip and accessible name say what it means. In touch mode the bar keeps left of the touch pause button's reach (`chromeInset`, from `touchLayout()`), and its button takes taps 14 CSS px above and below itself (`TOUCH_REACH`); while the game leaves it reads LEAVING... |
 | Touch controls (`touch_controls/`) | Global overlay in touch mode, during gameplay, held sideways; presses the normal actions (source `touch`). `layout.ts`: `computeTouchLayout(ViewMetrics)` (pure) and `touchLayout()` for the window as it is now, in game pixels: pad, JUMP, TIME FOCUS and pause move into the bars beside the canvas (x below 0 or above 424) as far as the notch and the swipe-back strip allow; `clear` is the span between them that prompts and the story line keep to. `overlay.ts`: they draw on `#touch-controls`, a canvas over the page (z-index 3, no pointer events, same pixel grid), redrawn only on a change; without a DOM, on the game's canvas. Hidden under the CONTROLS screen; on the pause menu only the resume button stays. TIME FOCUS shows while `TimeFocus.state()` is not `off` (lit while active, grey once used). Everything is let go, and fingers still down are ignored until they land again, on pause and resume, leaving gameplay or touch mode, a new window size, blur, a hidden page, and whenever anything calls `Input.releaseAll()`; a respawn keeps them |
@@ -556,6 +567,43 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
   `hpos10i/settings.json`, `hpos10i/controls.json`, `hpos10i/story.json` (story
   scenes and lines already seen, shared by every account on the browser); imported once from the old Godot build's storage
   (`godot_migration.ts`).
+
+## Ghost (`src/ghost`)
+
+The best run of each act on this device, shown as a translucent Sproto while
+that act is played. `installGhost()` (boot) wires it to `GameState` and
+`LevelHooks`; `Settings.data.ghost` (the GHOST row) shows or hides it at once,
+and runs are recorded either way.
+
+- **It only looks.** No body, area or group, no shared random numbers, no sound,
+  no write to `GameState` or the player, and nothing waits for it. The same
+  inputs give the same run, bit for bit, with it on, off, damaged or not
+  installed (`tests/ghost/same_run.test.ts`). A fault in it turns it off until
+  the next attempt.
+- **Clock:** ticks of `GameState.attemptTime`, so deaths, respawns and RESTART
+  are part of a run, as they are of its time, and a pause, hit-stop, slow motion
+  or Comfort Motion needs no special case. `levelStarted` begins a run,
+  `levelCompleted` ends it. Acts only: no boss arenas, free scenes or playgrounds.
+- **Best** is the lowest attempt time recorded here, against the stored ghost's
+  own time (never `best_times`, which another device may have set). A tie keeps
+  the old ghost. Runs over 10 minutes are not kept.
+- **Format** (`ghost_codec.ts`): one string per act under
+  `SAVE_KEYS.ghost + '<zone>:<act>'`,
+  `HPOSGHOST|version|act|ticks|layout|points|checksum`. Points are placed only
+  where a straight line between them would be more than 1.5 px off (about every
+  10 ticks), on the exact tick for a new pose and for a respawn. That is 21 to 33
+  characters a second: 0.8K for the test zone, 1.7K to 2.9K for a good run of
+  an act, 5.6K for a rough one of over three minutes. At most 14,000 bytes
+  (18.7K characters) an act; a longer run is not kept. Raise `GHOST_VERSION` for
+  any change to it.
+- **Layout** (`layout.ts`): a fingerprint of the act's bounds, start, goal and
+  solid pieces. Changing any of them drops that act's old ghosts.
+- **Storage:** written straight to `Storage.store`, so a ghost that does not fit
+  never sets NOT SAVING. 32K characters must stay free after every write, or
+  the ghost goes, then all ghosts. A write through `Storage.setItem` that fails
+  clears every ghost and is tried once more (`Storage.spare`). An unusable ghost
+  of ours is removed; one from a newer build and anything that is not a ghost
+  are left alone.
 
 ## Merge gate
 

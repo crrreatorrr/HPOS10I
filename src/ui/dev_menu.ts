@@ -3,12 +3,14 @@
 // and sandbox that is registered, and is also where the router falls back to
 // when a scene is missing. Arrows/WASD move (with repeat), Enter/Space/any
 // jump key starts, the physical digits 1-9 start an entry directly, mouse and
-// touch tap. The list scrolls to keep the focused entry on screen.
+// touch tap, and a tap beside the list moves it up or down (the half it is in).
+// The list scrolls to keep the focused entry on screen.
 
 import { SceneRouter } from '../core/scene_router';
 import { Scenes } from '../core/scenes';
 import { ZoneRegistry } from '../core/zone_registry';
 import type { Gfx } from '../runtime/gfx';
+import { InputEvent } from '../runtime/input';
 import { Node, type InputEventLike } from '../runtime/node';
 import { VIEW_H } from '../runtime/tree';
 import { Rect2 } from '../runtime/vec2';
@@ -29,6 +31,9 @@ const BUTTON_H = 16;
 const SEP = 3;
 const LIST_TOP = TOP + 11 + SEP;
 const LIST_BOTTOM = VIEW_H - 14;
+/** A tap right of this line moves the list by TAP_STEP entries. */
+const BESIDE_LIST = LEFT + BUTTON_W + 8;
+const TAP_STEP = 5;
 
 function capitalize(id: string): string {
   return id
@@ -120,6 +125,14 @@ export class DevMenu extends Node {
         return;
       }
     }
+    if (ev.kind === 'pointer' && ev.pointer && ev.pointer.x > BESIDE_LIST) {
+      const landed = ev instanceof InputEvent ? ev.pointerPhase === 'down' : ev.pressed;
+      if (landed) {
+        const to = this.menu.focus + (ev.pointer.y < VIEW_H / 2 ? -TAP_STEP : TAP_STEP);
+        this.menu.setFocus(Math.min(Math.max(to, 0), this.entries.length - 1));
+      }
+      return;
+    }
     this.menu.handleEvent(ev);
   }
 
@@ -139,7 +152,7 @@ export class DevMenu extends Node {
   }
 
   hint(): string {
-    if (Display.isTouch) return 'Tap an entry to play';
+    if (Display.isTouch) return 'Tap an entry to play, beside the list to move it';
     return `Choose: arrows or ${InputHints.moveLetter('move_up')}/${InputHints.moveLetter('move_down')}   Start: ${InputHints.forAction('jump', 1)} or ${InputHints.firstKey('ui_accept')}`;
   }
 
