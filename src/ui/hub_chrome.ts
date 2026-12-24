@@ -12,7 +12,8 @@
 //
 // SIGN IN (HubClient.canSignIn) takes a player without a session, a guest (CREATE ACCOUNT), or one
 // whose session ended to the hub's sign-in and back. Like RETURN TO HUB it asks first mid-run (SIGN
-// IN?). Where the bar has no room for both buttons beside the HUD, the counter makes way.
+// IN?). Where the bar has no room for both buttons beside the HUD, the counter makes way; in a run,
+// where that is not enough, SIGN IN too (the pause menu's settings have it).
 //
 // RETURN TO HUB goes to the hub at once from the menus (title, zone select,
 // game over, ending). Mid-run (SceneRouter.inGameplay()) it asks first,
@@ -135,7 +136,9 @@ const STYLE = `
 #${CHROME_ID}[data-session='off'] .hub-tickets b {
   color: #8d8fa3;
 }
-#${CHROME_ID}[data-tight='on'] .hub-tickets {
+#${CHROME_ID}[data-tight='on'] .hub-tickets,
+#${CHROME_ID}[data-tight='run'] .hub-tickets,
+#${CHROME_ID}[data-tight='run'] .hub-sign-in {
   display: none;
 }
 #${CHROME_ID} .hub-notice {
@@ -280,6 +283,7 @@ export class HubChrome {
         this.showDetail(false);
       }
       this.explain();
+      this.place();
     });
     this.render();
     this.place();
@@ -357,8 +361,9 @@ export class HubChrome {
     const fit = () => chromePlacement(r, viewW, size.offsetWidth ?? 0, size.offsetHeight ?? 0, Display.isTouch);
     this.root.dataset.tight = 'off';
     let at = fit();
-    if (!at.above && this.signIn.style.display !== 'none' && (size.offsetWidth ?? 0) > chromeRoom(scale, Display.isTouch)) {
-      this.root.dataset.tight = 'on';
+    for (const tight of SceneRouter.inGameplay() ? ['on', 'run'] : ['on']) {
+      if (at.above || this.signIn.style.display === 'none' || (size.offsetWidth ?? 0) <= chromeRoom(scale, Display.isTouch)) break;
+      this.root.dataset.tight = tight;
       at = fit();
     }
     this.root.style.top = `${at.top}px`;

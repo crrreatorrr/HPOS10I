@@ -360,6 +360,27 @@ describe('SIGN IN and the notice on a phone', () => {
   });
 });
 
+describe('a bar too wide for the HUD even without the counter', () => {
+  it('in a run SIGN IN makes way as well (the pause menu has it), and comes back on the next menu', () => {
+    vi.spyOn(HubClient, 'canSignIn', 'get').mockReturnValue(true);
+    const { chrome, root } = makeChrome();
+    let narrow = 600;
+    Object.defineProperty(root, 'offsetWidth', { get: () => ({ off: 700, on: narrow, run: 100 })[root.dataset.tight!] });
+    chrome.place();
+    expect(root.dataset.tight).toBe('on'); // a menu: there is no HUD to cover
+    SceneRouter.openScene(PLAY_SCENE);
+    tree.advance(2);
+    expect(root.dataset.tight).toBe('run');
+    SceneRouter.changeTo('zone_select');
+    tree.advance(2);
+    expect(root.dataset.tight).toBe('on');
+    narrow = 300; // room enough
+    SceneRouter.openScene(PLAY_SCENE);
+    tree.advance(2);
+    expect(root.dataset.tight).toBe('on');
+  });
+});
+
 describe('an open explanation when a run starts', () => {
   for (const [how, open] of [
     ['opened by itself', (chrome: HubChrome) => {
