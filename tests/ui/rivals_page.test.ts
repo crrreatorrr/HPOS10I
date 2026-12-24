@@ -1,0 +1,446 @@
+// The RIVAL row and its page in the title's settings: there only on Zone 1 Act 1's ticket while the hub
+// has ghosts, what the rows and the lines under them say, choosing by keys and by touch, a long list,
+// and a list that is loading, empty, old or did not come.
+
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GameState } from '../../src/core/game_state';
+import { SceneRouter } from '../../src/core/scene_router';
+import { Settings } from '../../src/core/settings';
+import { GhostRaces } from '../../src/ghost/races';
+import { HubClient } from '../../src/hub/hub_client';
+import { memoryStore, Storage } from '../../src/hub/storage';
+import { Fonts } from '../../src/runtime/font';
+import { Input, type Action } from '../../src/runtime/input';
+import { Node } from '../../src/runtime/node';
+import { tree } from '../../src/runtime/tree';
+import type { Rect2 } from '../../src/runtime/vec2';
+import { labelOf, type MenuList } from '../../src/ui/common/menu';
+import { Display } from '../../src/ui/display';
+import { FullScreen } from '../../src/ui/fullscreen';
+import { chosenHint, rivalHint, rivalValue } from '../../src/ui/rivals/race_words';
+import * as page from '../../src/ui/rivals/rivals_page';
+import { registerUiScenes } from '../../src/ui/setup';
+import { BOX_W, ROW_W } from '../../src/ui/ticket_press/fit';
+import { FOOTER_LINES, FOOTER_W, type SheetView, type TicketSheet } from '../../src/ui/ticket_press/press';
+import { settingValue } from '../../src/ui/ticket_press/settings';
+import { computeMetrics, NO_INSETS, Viewport } from '../../src/ui/viewport';
+import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
+import { busyHub, enter, RaceHub, row, SAMPLE_TEXT, settle } from '../ghost/race_hub';
+
+/** One clock for all tests that only goes forward, ten minutes on for each: no call of one counts for the next. */
+let clock = 0;
+/** Frames until rows that came up on their own take a press. */
+const READY = 33;
+
+const labels = (menu: MenuList) => menu.items.filter((it) => it.visible !== false).map(labelOf);
+const rows = (screen: ZoneSelect) => screen.rivals.menu.items.map((it) => [labelOf(it), settingValue(it)].filter(Boolean).join(' / '));
+const parts = (screen: ZoneSelect) => screen as unknown as { sheet: TicketSheet; sheetView(): SheetView; index: number; browsed: boolean };
+
+beforeAll(registerUiScenes);
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.advanceTimersByTime((clock += 600_000));
+  vi.spyOn(console, 'info').mockImplementation(() => undefined);
+  Storage.use(memoryStore());
+  Settings.reset();
+  HubClient.shutdown();
+  GameState.resetGame();
+  Input.releaseAll();
+  Display.reset(false);
+  tree.changeSceneNow(() => new Node('Empty'));
+  tree.advance(1);
+});
+afterEach(() => {
+  tree.changeSceneNow(() => new Node('Empty'));
+  HubClient.shutdown();
+  FullScreen.use(null, null);
+  Input.releaseAll();
+  Display.reset(false);
+  Viewport.use({ winW: 424, winH: 240, insets: NO_INSETS, left: 0, top: 0, width: 424, height: 240, scale: 1 });
+  SceneRouter.zoneId = '';
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+function key(action: Action): void {
+  Input.actionPress(action, 'test');
+  tree.advance(1);
+  Input.actionRelease(action, 'test');
+  tree.advance(1);
+}
+
+function settings(title = true): ZoneSelect {
+  const screen = tree.changeSceneNow(() => new ZoneSelect(title)) as ZoneSelect;
+  screen.showSettings();
+  tree.advance(1);
+  return screen;
+}
+
+async function arrive(frames = 2): Promise<void> {
+  await settle();
+  tree.advance(frames);
+}
+
+function focusOn(menu: MenuList, label: string): void {
+  const index = menu.items.findIndex((it) => labelOf(it) === label);
+  expect(index, label).toBeGreaterThanOrEqual(0);
+  menu.setFocus(index, true);
+  tree.advance(1);
+}
+
+/** The title's settings with the RIVAL page open; with `wait` its list has not come yet. */
+async function openPage(hub: RaceHub, wait = false): Promise<ZoneSelect> {
+  await enter(hub);
+  const screen = settings();
+  focusOn(screen.options, 'RIVAL');
+  key('ui_accept');
+  expect(screen.page).toBe('rivals');
+  if (!wait) await arrive(READY);
+  return screen;
+}
+
+function tapOn(screen: ZoneSelect, name: string): void {
+  const { sheet, sheetView } = parts(screen);
+  const find = (): Rect2 | undefined => sheet.targets(sheetView.call(screen)).find((t) => t.name === name)?.rect;
+  for (let i = 0; i < 20 && !find(); i++) sheet.turn(sheetView.call(screen), 1);
+  const at = find();
+  expect(at, name).toBeDefined();
+  tree.advance(2);
+  for (const phase of ['down', 'up'] as const) {
+    Input.pointerEvent(at!.center, phase, 1, true);
+    tree.advance(1);
+  }
+}
+
+describe('the RIVAL row', () => {
+  it('comes after GHOST while the hub has ghosts, and without them the settings are what they were', async () => {
+    const hub = busyHub();
+    for (const title of [true, false]) {
+      HubClient.shutdown();
+      const before = labels(settings(title).options);
+      expect(before).not.toContain('RIVAL');
+      expect(before.length).toBeGreaterThan(5);
+      hub.supports = false;
+      for (const kind of ['old', 'norpc', 'new'] as const) {
+        await enter(hub, kind);
+        expect(labels(settings(title).options), kind).toEqual(before);
+      }
+      hub.supports = true;
+      hub.session = false;
+      await enter(hub);
+      expect(labels(settings(title).options)).toEqual(before);
+      hub.session = true;
+      await enter(hub);
+      const now = labels(settings(title).options);
+      expect(now.filter((l) => l !== 'RIVAL')).toEqual(before);
+      expect(now[now.indexOf('RIVAL') - 1]).toMatch(/^GHOST/);
+      // Nothing was asked for before somebody opened the page.
+      expect(hub.calls).toEqual([]);
+    }
+  });
+
+  it('is on the ticket of Zone 1 Act 1 only, the one act with races', async () => {
+    await enter(busyHub());
+    const screen = settings();
+    const shown: string[] = [];
+    const { tickets } = screen as unknown as { tickets?: unknown[] };
+    for (let i = 0; i < (tickets?.length ?? 12); i++) {
+      parts(screen).index = i;
+      const t = (screen as unknown as { selected(): { zone: { id: string }; act: number; boss: boolean } | undefined }).selected();
+      if (!t) break;
+      tree.advance(1);
+      if (labels(screen.options).includes('RIVAL')) shown.push(`${t.zone.id}:${t.act}${t.boss ? ' boss' : ''}`);
+    }
+    expect(shown).toEqual(['z1_retro_rush_hills:1']);
+  });
+
+  it('goes when the session ends, and the focus stays on a row that is there', async () => {
+    const hub = busyHub();
+    await enter(hub);
+    const screen = settings();
+    focusOn(screen.options, 'RIVAL');
+    hub.end();
+    tree.advance(1);
+    expect(labels(screen.options)).not.toContain('RIVAL');
+    expect(screen.options.isUsable(screen.options.focus)).toBe(true);
+    expect(labelOf(screen.options.focused!)).not.toBe('RIVAL');
+  });
+
+  it('says whom the player races, and why not the one he chose', async () => {
+    const hub = busyHub();
+    await enter(hub);
+    expect([rivalValue(), rivalHint()]).toEqual(['MY BEST', 'YOU RACE YOUR BEST RUN ON THIS DEVICE. CHOOSE A FRIEND OR ONE OF THE BEST INSTEAD.']);
+    const ann = { userId: 'ann', name: 'ANN', ticks: 3323 };
+    const choosing = GhostRaces.choose(ann);
+    expect([rivalValue(), rivalHint()]).toEqual(['ANN: LOADING', 'THE GHOST OF ANN IS LOADING. UNTIL IT IS HERE YOU RACE YOUR OWN BEST RUN.']);
+    await choosing;
+    expect([rivalValue(), rivalHint()]).toEqual(['ANN 0:55.38', 'YOU RACE ANN FROM THE NEXT START OF THIS ACT.']);
+    Settings.data.ghost = false;
+    expect([rivalValue(), rivalHint()]).toEqual(['GHOST IS OFF', 'TURN GHOST ON TO RACE ONE.']);
+    Settings.data.ghost = true;
+    hub.trouble['ghosts.get'] = ['offline'];
+    await GhostRaces.choose(ann);
+    expect([rivalValue(), rivalHint()]).toEqual(['MY BEST, NOT ANN', 'THE GHOST OF ANN DID NOT LOAD, SO YOU RACE YOUR OWN BEST RUN. CHOOSE IT AGAIN TO RETRY.']);
+    hub.texts.delete('ann');
+    await GhostRaces.choose(ann);
+    expect([rivalValue(), rivalHint()]).toEqual(['MY BEST, NOT ANN', 'ANN HAS NO GHOST FOR THIS ACT NOW, SO YOU RACE YOUR OWN BEST RUN.']);
+  });
+});
+
+describe('the page', () => {
+  it('lists the own best, the friends and the best, nobody twice, and races the one that is chosen', async () => {
+    const hub = busyHub();
+    const screen = await openPage(hub);
+    expect(rows(screen)).toEqual(['MY BEST / CHOSEN', 'ANN / FRIEND 0:55.38', 'BOB / FRIEND 1:00.00', 'ZOE / TOP 0:50.00', 'MAX / TOP 0:56.66', 'BACK']);
+    expect(labelOf(screen.rivals.menu.focused!)).toBe('MY BEST');
+    expect(screen.rivals.hint()).toBe('YOUR BEST RUN ON THIS DEVICE.');
+    key('ui_down');
+    expect(screen.rivals.hint()).toBe('CHOOSE TO RACE ANN.');
+    key('ui_accept');
+    expect(rows(screen)[1]).toBe('ANN / LOADING');
+    await arrive();
+    expect(rows(screen).slice(0, 2)).toEqual(['MY BEST', 'ANN / CHOSEN 0:55.38']);
+    expect(screen.rivals.hint()).toBe('YOU RACE ANN FROM THE NEXT START OF THIS ACT.');
+    // Pressed again: he is here already.
+    key('ui_accept');
+    await arrive();
+    expect(hub.of('ghosts.get').length).toBe(1);
+    // Back on the settings the focus is on the row, which says it too.
+    key('ui_cancel');
+    expect(screen.page).toBe('settings');
+    expect(labelOf(screen.options.focused!)).toBe('RIVAL');
+    expect(settingValue(screen.options.focused!)).toBe('ANN 0:55.38');
+    // Opened again, the focus is on the one who is raced, and MY BEST takes him back.
+    key('ui_accept');
+    await arrive(READY);
+    expect(labelOf(screen.rivals.menu.focused!)).toBe('ANN');
+    key('ui_up');
+    key('ui_accept');
+    expect(GhostRaces.rival).toBeNull();
+    expect(rows(screen)[0]).toBe('MY BEST / CHOSEN');
+  });
+
+  it('says so when his ghost did not come, and tries again when he is chosen again', async () => {
+    const hub = busyHub();
+    const screen = await openPage(hub);
+    hub.trouble['ghosts.get'] = ['offline'];
+    focusOn(screen.rivals.menu, 'ZOE');
+    key('ui_accept');
+    await arrive();
+    expect(rows(screen)[3]).toBe('ZOE / NOT HERE');
+    expect(screen.rivals.hint()).toMatch(/^THE GHOST OF ZOE DID NOT LOAD, SO YOU RACE YOUR OWN BEST RUN/);
+    key('ui_accept');
+    await arrive();
+    expect(rows(screen)[3]).toBe('ZOE / CHOSEN 0:55.38');
+  });
+
+  it('shows loading, failed, empty and old lists as what they are', async () => {
+    const hub = busyHub();
+    hub.trouble['ghosts.list'] = ['offline', { code: 'rate_limited' }];
+    const screen = await openPage(hub, true);
+    expect(rows(screen)).toEqual(['MY BEST / CHOSEN', 'LOADING', 'BACK']);
+    expect(screen.rivals.hint()).toBe(page.LOADING_HINT);
+    await arrive();
+    expect(rows(screen)).toEqual(['MY BEST / CHOSEN', 'TRY AGAIN', 'BACK']);
+    expect(screen.rivals.hint()).toBe(page.FAILED_HINT);
+    focusOn(screen.rivals.menu, 'TRY AGAIN');
+    key('ui_accept');
+    await arrive();
+    expect(rows(screen)).toEqual(['MY BEST / CHOSEN', 'TRY AGAIN', 'BACK']);
+    key('ui_accept');
+    await arrive(READY);
+    expect(rows(screen).length).toBe(6);
+    // Opened again without an answer: the list from before, and that it is.
+    key('ui_cancel');
+    hub.trouble['ghosts.list'] = ['offline'];
+    key('ui_accept');
+    await arrive();
+    expect(rows(screen).length).toBe(6);
+    expect(screen.rivals.hint()).toBe(page.OLD_LIST_HINT);
+
+    const empty = await openPage(new RaceHub());
+    expect(rows(empty)).toEqual(['MY BEST / CHOSEN', 'BACK']);
+    expect(empty.rivals.hint()).toBe(`${page.EMPTY_HINT} ${page.FIRST_HINT}`);
+    // A guest's run is not sent, so he is not told to make one.
+    const guests = new RaceHub();
+    guests.guest = true;
+    expect((await openPage(guests)).rivals.hint()).toBe(page.EMPTY_HINT);
+  });
+
+  it('a guest can choose a rival', async () => {
+    const hub = busyHub();
+    hub.guest = true;
+    const screen = await openPage(hub);
+    focusOn(screen.rivals.menu, 'ZOE');
+    key('ui_accept');
+    await arrive();
+    expect(GhostRaces.rival).toMatchObject({ userId: 'zoe', state: 'ready' });
+  });
+
+  it('a press meant for what was there before the list came chooses nobody, BACK works at once', async () => {
+    for (const frames of [1, 6, 25]) {
+      const hub = busyHub();
+      let open: () => void = () => undefined;
+      hub.gate = new Promise((done) => (open = done));
+      const screen = await openPage(hub, true);
+      key('ui_down');
+      open();
+      await settle();
+      tree.advance(frames);
+      key('ui_down');
+      key('ui_accept');
+      await arrive();
+      expect(hub.of('ghosts.get'), `${frames} frames`).toEqual([]);
+      tree.advance(READY);
+      key('ui_accept');
+      await arrive();
+      expect(hub.of('ghosts.get').length, `${frames} frames`).toBe(1);
+      key('ui_cancel');
+      expect(screen.page).toBe('settings');
+    }
+  });
+
+  it('a slow list keeps nobody waiting: BACK works, and the late answer opens nothing', async () => {
+    const hub = busyHub();
+    let open: () => void = () => undefined;
+    hub.gate = new Promise((done) => (open = done));
+    const screen = await openPage(hub, true);
+    key('ui_cancel');
+    expect(screen.page).toBe('settings');
+    open();
+    await arrive();
+    expect(screen.page).toBe('settings');
+  });
+
+  it('is empty but for BACK once the session has ended, or the hub has switched races off', async () => {
+    const hub = busyHub();
+    let screen = await openPage(hub);
+    focusOn(screen.rivals.menu, 'BOB');
+    key('ui_accept');
+    await arrive();
+    hub.end();
+    tree.advance(1);
+    expect(rows(screen)).toEqual(['BACK']);
+    expect(screen.rivals.hint()).toBe(page.ENDED_HINT);
+    expect(GhostRaces.rival).toBeNull();
+    key('ui_accept');
+    expect(screen.page).toBe('settings');
+    expect(labels(screen.options)).not.toContain('RIVAL');
+    expect(screen.options.isUsable(screen.options.focus)).toBe(true);
+
+    const off = busyHub();
+    screen = await openPage(off);
+    off.trouble['ghosts.get'] = [{ code: 'unsupported' }];
+    focusOn(screen.rivals.menu, 'BOB');
+    key('ui_accept');
+    await arrive();
+    expect(rows(screen)).toEqual(['BACK']);
+    expect(screen.rivals.hint()).toBe(page.OFF_HINT);
+  });
+
+  it('keeps the one who is raced in the list when he is not among the best any more', async () => {
+    const hub = busyHub();
+    let screen = await openPage(hub);
+    focusOn(screen.rivals.menu, 'MAX');
+    key('ui_accept');
+    await arrive();
+    key('ui_cancel');
+    hub.best = hub.best.filter((r) => r.userId !== 'max');
+    key('ui_accept');
+    await arrive(READY);
+    screen = tree.currentScene as ZoneSelect;
+    expect(rows(screen).slice(0, 3)).toEqual(['MY BEST', 'MAX / CHOSEN 0:55.38', 'ANN / FRIEND 0:55.38']);
+  });
+});
+
+/** A hub with as many as the contract sends: 20 friends and 5 of the best, with the longest names. */
+function fullHub(): RaceHub {
+  const hub = new RaceHub();
+  hub.mine = row('player', 3000);
+  const name = (i: number) => (i % 2 ? `${'W'.repeat(22)}${String(i).padStart(2, '0')}` : `M ${i}`);
+  hub.friends = Array.from({ length: 20 }, (_, i) => row(`f${i}`, 35_000 + i, name(i)));
+  hub.best = Array.from({ length: 5 }, (_, i) => row(`b${i}`, 34_000 + i, name(i + 20)));
+  for (const r of [...hub.friends, ...hub.best]) hub.texts.set(r.userId, SAMPLE_TEXT);
+  return hub;
+}
+
+describe('a long list', () => {
+  it('goes to its end and back by keys, one row a press, and round', async () => {
+    const screen = await openPage(fullHub());
+    const { menu } = screen.rivals;
+    const all = labels(menu);
+    expect(all.length).toBe(27);
+    const walk = (action: Action) => all.map(() => {
+      const at = labelOf(menu.focused!);
+      key(action);
+      return at;
+    });
+    expect(walk('ui_down')).toEqual(all);
+    expect(labelOf(menu.focused!)).toBe('MY BEST');
+    focusOn(menu, 'BACK');
+    expect(walk('ui_up')).toEqual([...all].reverse());
+  });
+
+  it('is all there by touch, page by page, and a tap chooses', async () => {
+    Display.setTouch(true);
+    Viewport.use(computeMetrics(667, 375, NO_INSETS, 3, true));
+    const screen = await openPage(fullHub());
+    Display.setTouch(true);
+    tree.advance(READY);
+    const { sheet, sheetView } = parts(screen);
+    // By who they are: two long names can be cut to the same letters.
+    const met: unknown[] = [];
+    for (let i = 0; i < 20; i++) {
+      const view = sheetView.call(screen);
+      for (const t of sheet.targets(view)) {
+        const { scale } = Viewport.metrics;
+        expect(Math.min(t.rect.w, t.rect.h) * scale, `${t.name} on page ${i + 1}`).toBeGreaterThanOrEqual(40);
+      }
+      const shown = view.menu.items.filter((it) => it.rect.w > 0).map((it) => it.data);
+      if (met.includes(shown[0])) break;
+      met.push(...shown);
+      sheet.turn(view, 1);
+      tree.advance(1);
+    }
+    expect(met).toEqual(screen.rivals.menu.items.map((it) => it.data));
+    tapOn(screen, 'M 22');
+    await arrive();
+    expect(GhostRaces.rival).toMatchObject({ userId: 'b2', state: 'ready' });
+    tapOn(screen, 'lever');
+    expect(screen.page).toBe('settings');
+  });
+
+  it('cuts the names to the row and to a touch box, never the times', async () => {
+    const hub = fullHub();
+    const screen = await openPage(hub);
+    for (const touch of [false, true]) {
+      Display.setTouch(touch);
+      for (const it of screen.rivals.menu.items) {
+        const [label, value] = [labelOf(it), settingValue(it)];
+        if (touch) for (const text of [label, value]) expect(Fonts.ink.measure(text), text).toBeLessThanOrEqual(BOX_W);
+        else expect(Fonts.ink.measure(label) + Fonts.ink.measure(value) + 8, `${label} ${value}`).toBeLessThanOrEqual(ROW_W);
+        if (/^W/.test(label)) expect(label).toMatch(/\.\.\.$/);
+        if (/FRIEND|TOP/.test(value)) expect(value).toMatch(/ 9:\d\d\.\d\d$/);
+      }
+    }
+  });
+});
+
+it('no text under the sheet is longer than its two lines, and every letter is in the font', async () => {
+  const known = (font: typeof Fonts.ink, text: string) => {
+    const { glyphs } = font as unknown as { glyphs: Map<number, unknown> };
+    return [...text].every((c) => glyphs.has(c.codePointAt(0)!));
+  };
+  await enter(busyHub());
+  const name = 'W'.repeat(24);
+  const lines: string[] = [page.LOADING_HINT, page.FAILED_HINT, page.OLD_LIST_HINT, `${page.EMPTY_HINT} ${page.FIRST_HINT}`, page.ENDED_HINT, page.OFF_HINT, page.GHOST_OFF_HINT, rivalHint()];
+  for (const state of ['loading', 'ready', 'failed', 'gone'] as const) lines.push(chosenHint({ userId: 'w', name, ticks: 35_999, state }));
+  for (const text of lines) {
+    const wrapped = Fonts.small.wrap(text, FOOTER_W);
+    expect(wrapped.length, text).toBeLessThanOrEqual(FOOTER_LINES);
+    for (const line of wrapped) expect(Fonts.small.measure(line), line).toBeLessThanOrEqual(FOOTER_W);
+    expect(known(Fonts.small, text), text).toBe(true);
+  }
+  // Every letter a name can have.
+  for (const font of [Fonts.ink, Fonts.small, Fonts.smallOutline]) expect(known(font, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 _-.:,!')).toBe(true);
+});

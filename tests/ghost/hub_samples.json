@@ -1,0 +1,142 @@
+[
+ {
+  "name": "the ghost of a clean run of Zone 1 Act 1 has ticks, 60 a second",
+  "rpc": "ghosts.put",
+  "game": "hpos10i",
+  "request": {
+   "track": "z1a1",
+   "course": "bb4a0984",
+   "text": "HPOSGHOST|1|z1_retro_rush_hills:1|3323|bb4a0984|CQDAASUhAf8FmAGEAfiAARgAgAEYAHgYAHAQAIABGACIARoAgAEaAA0CiMQBiA4Khw0BdoQB3g4JiSECCBB0iA4JiUgFIA0DJThsKzgVADx4PIgshw8CCoa4BQDbAniqAQB+BBcaBgETGgYLESIKHxUaCBMFGgYXAh4EHBYEWioMFSYWBmwaBAEUIggKFA4CiSIIHg4eBu4WBvkaBhIBGgYQBSIMFiMaBAoRsAUb5QEJCgATDJg4pwEEPJdE2DzpNJc0qDSXPNk8xzzYPMgNAYOAARI/HQKYnAWIDgqFDQF4TLsOCYkdAr58iA4JiEAFLg0DJShQHTgRDjx4LwIKhvgBAZMBDg99eBkEPN0OEIegAWjHAQ4KhIABNwwOCYpQDCgOCYpwFS4MmA0DBCBOD0QuJwIKiNgGAqsDDgqGWBkpDgl5iAEuZg4JikAFHg0DBDB2GTgXADSILwIKh9ACA9kBCQoEEzyIPIg0iDSINEgwEwFAFwA8eTyHRIgciA0Cg5gDAGNAABo4ABg4ABYwABI8j6gDAIMGDgqHDQGHgAEXFQ4JiSECCBB0iA4JiHgFVgyIDgqHeQQcOyx4WBM9DHoNAzk4Vl08TzwXPBg8iDx3PJhNAXeAAQ67AYABGACAARoANQKo7gEC1x4Ggw0DKjgsd0T5NLg8ejx3PGk81jzZPLcsmA8CB4OYBgCLAw4Khw0Bh4ABFxUOCZkhAgEQdLgOCYhoBUoNAyU4bik4EwA8WDyHFwIKhxgAEQ0DKDhUXUR4PEk8VkSZPNg8pzyJFIcNAoXICgD1Bw4Qgw0BaSyIDg+JOQIcKlyIDg+JFE4NA0QwaAk8EDyJHwIQhqACBKcBcG4AhgEEJxoGARMeBCAiDB0XGggVBRoGFQIiBhcMFgZNIggJEBYCWyIKBCIiCAoYGgYSDB4GzhYI6BoEFAIaBhADDgKnIgwMHRoECBGQBSDZAQ4KhEgVDQ4JjEgMEg4JeUgDRg4KhlEEGDskijgpbAy0KBAnCQMZADiuAV0sXTAVADAVADwXPHktApYYAREOCYtUSw0DFShaF0ARDkcCCoegAQFVCQoAExSIDFdATQo8yDzYNLg0hzSoPJg0yDzYNLg82SSoDQF1MQIMO8QFiA4KhQ0BeUyyDgmIGQIGEnyIDgmIMAUiDQMlMF4nOBUCPFg8mDSINIdEiRcCCoeICgDNEXiqAQB2AigeBnAeBkAOAnYiCiERGggTAxoGFQIiBhcODgJpKgwLJBYGbRoGABIiBgYUDgKaHgj6IgYSDBoIHAQaBhADFgbWGggKGR4GwZgFUMsCDgqVSCkfDgmLOAgcDgl9PGYJAxMJKHQHPwIKaxSFDgpjLIkOCYo4DCoOCX0UiAkDEwkodgtEGRyICwIaABUgGwQOD4o4IkYOD50MSg0DETiqASgUmA8CEHSgAQYnDgp1KAEXDgmLSBAkDgl9HHkJAxUJOLABDTwTDwIUhDgXKw4JijAOJA4JiCgHNAkDEwk4qgEPPAMkeQ8CFIIcQw4JijgKKg4JfAyJCQMTCSh0CzwoNJkLAhoBHRgNGg4PejgwVA4PmwxMDQMRUPIBKhcCEISYAgavAQ==|1c0c1b85"
+  },
+  "answer": {
+   "kept": true,
+   "time": 3323
+  }
+ },
+ {
+  "name": "a ghost of Zone 1 Act 1 to race",
+  "rpc": "ghosts.get",
+  "game": "hpos10i",
+  "request": {
+   "track": "z1a1",
+   "course": "bb4a0984",
+   "format": 1,
+   "userId": "ann"
+  },
+  "answer": {
+   "time": 3323,
+   "text": "HPOSGHOST|1|z1_retro_rush_hills:1|3323|bb4a0984|CQDAASUhAf8FmAGEAfiAARgAgAEYAHgYAHAQAIABGACIARoAgAEaAA0CiMQBiA4Khw0BdoQB3g4JiSECCBB0iA4JiUgFIA0DJThsKzgVADx4PIgshw8CCoa4BQDbAniqAQB+BBcaBgETGgYLESIKHxUaCBMFGgYXAh4EHBYEWioMFSYWBmwaBAEUIggKFA4CiSIIHg4eBu4WBvkaBhIBGgYQBSIMFiMaBAoRsAUb5QEJCgATDJg4pwEEPJdE2DzpNJc0qDSXPNk8xzzYPMgNAYOAARI/HQKYnAWIDgqFDQF4TLsOCYkdAr58iA4JiEAFLg0DJShQHTgRDjx4LwIKhvgBAZMBDg99eBkEPN0OEIegAWjHAQ4KhIABNwwOCYpQDCgOCYpwFS4MmA0DBCBOD0QuJwIKiNgGAqsDDgqGWBkpDgl5iAEuZg4JikAFHg0DBDB2GTgXADSILwIKh9ACA9kBCQoEEzyIPIg0iDSINEgwEwFAFwA8eTyHRIgciA0Cg5gDAGNAABo4ABg4ABYwABI8j6gDAIMGDgqHDQGHgAEXFQ4JiSECCBB0iA4JiHgFVgyIDgqHeQQcOyx4WBM9DHoNAzk4Vl08TzwXPBg8iDx3PJhNAXeAAQ67AYABGACAARoANQKo7gEC1x4Ggw0DKjgsd0T5NLg8ejx3PGk81jzZPLcsmA8CB4OYBgCLAw4Khw0Bh4ABFxUOCZkhAgEQdLgOCYhoBUoNAyU4bik4EwA8WDyHFwIKhxgAEQ0DKDhUXUR4PEk8VkSZPNg8pzyJFIcNAoXICgD1Bw4Qgw0BaSyIDg+JOQIcKlyIDg+JFE4NA0QwaAk8EDyJHwIQhqACBKcBcG4AhgEEJxoGARMeBCAiDB0XGggVBRoGFQIiBhcMFgZNIggJEBYCWyIKBCIiCAoYGgYSDB4GzhYI6BoEFAIaBhADDgKnIgwMHRoECBGQBSDZAQ4KhEgVDQ4JjEgMEg4JeUgDRg4KhlEEGDskijgpbAy0KBAnCQMZADiuAV0sXTAVADAVADwXPHktApYYAREOCYtUSw0DFShaF0ARDkcCCoegAQFVCQoAExSIDFdATQo8yDzYNLg0hzSoPJg0yDzYNLg82SSoDQF1MQIMO8QFiA4KhQ0BeUyyDgmIGQIGEnyIDgmIMAUiDQMlMF4nOBUCPFg8mDSINIdEiRcCCoeICgDNEXiqAQB2AigeBnAeBkAOAnYiCiERGggTAxoGFQIiBhcODgJpKgwLJBYGbRoGABIiBgYUDgKaHgj6IgYSDBoIHAQaBhADFgbWGggKGR4GwZgFUMsCDgqVSCkfDgmLOAgcDgl9PGYJAxMJKHQHPwIKaxSFDgpjLIkOCYo4DCoOCX0UiAkDEwkodgtEGRyICwIaABUgGwQOD4o4IkYOD50MSg0DETiqASgUmA8CEHSgAQYnDgp1KAEXDgmLSBAkDgl9HHkJAxUJOLABDTwTDwIUhDgXKw4JijAOJA4JiCgHNAkDEwk4qgEPPAMkeQ8CFIIcQw4JijgKKg4JfAyJCQMTCSh0CzwoNJkLAhoBHRgNGg4PejgwVA4PmwxMDQMRUPIBKhcCEISYAgavAQ==|1c0c1b85"
+  }
+ },
+ {
+  "name": "friends and the best, each with the fastest ghost first",
+  "rpc": "ghosts.list",
+  "game": "nobu",
+  "request": {
+   "track": "4",
+   "course": 1,
+   "format": 1
+  },
+  "answer": {
+   "mine": null,
+   "friends": [
+    {
+     "userId": "cat",
+     "name": "Cat",
+     "time": 30000
+    },
+    {
+     "userId": "ann",
+     "name": "Ann",
+     "time": 31000
+    }
+   ],
+   "best": [
+    {
+     "userId": "bob",
+     "name": "Bob",
+     "time": 29000
+    },
+    {
+     "userId": "cat",
+     "name": "Cat",
+     "time": 30000
+    },
+    {
+     "userId": "ann",
+     "name": "Ann",
+     "time": 31000
+    }
+   ]
+  }
+ },
+ {
+  "name": "nobody has a ghost here yet",
+  "rpc": "ghosts.list",
+  "game": "nobu",
+  "request": {
+   "track": "4",
+   "course": 1,
+   "format": 1
+  },
+  "answer": {
+   "mine": null,
+   "friends": [],
+   "best": []
+  }
+ },
+ {
+  "name": "a player without a ghost",
+  "rpc": "ghosts.get",
+  "game": "nobu",
+  "request": {
+   "track": "4",
+   "course": 1,
+   "format": 1,
+   "userId": "ann"
+  },
+  "answer": {
+   "time": null,
+   "text": null
+  }
+ },
+ {
+  "name": "a ghost without a time on the board is not kept",
+  "rpc": "ghosts.put",
+  "game": "nobu",
+  "request": {
+   "track": "4",
+   "course": 1,
+   "text": "{\"v\":1,\"variant\":\"4\",\"ms\":26017,\"n\":302,\"o\":[-3.68,0,-14.68],\"q\":0.01,\"holds\":[[5000,4017]],\"cuts\":[[10008,44,0,-1046,-1,0,1]],\"d\":\"CQDA\"}"
+  },
+  "answer": {
+   "error": "no_score"
+  }
+ },
+ {
+  "name": "one ghost every five seconds",
+  "rpc": "ghosts.put",
+  "game": "nobu",
+  "request": {
+   "track": "4",
+   "course": 1,
+   "text": "{\"v\":1,\"variant\":\"4\",\"ms\":26017,\"n\":302,\"o\":[-3.68,0,-14.68],\"q\":0.01,\"holds\":[[5000,4017]],\"cuts\":[[10008,44,0,-1046,-1,0,1]],\"d\":\"CQDA\"}"
+  },
+  "answer": {
+   "error": "rate_limited"
+  }
+ },
+ {
+  "name": "no ghost: another act",
+  "rpc": "ghosts.put",
+  "game": "hpos10i",
+  "request": {
+   "track": "z1a1",
+   "course": "bb4a0984",
+   "text": "HPOSGHOST|1|z1_retro_rush_hills:2|3323|bb4a0984|CQDA|0"
+  },
+  "answer": {
+   "error": "bad_ghost"
+  }
+ }
+]

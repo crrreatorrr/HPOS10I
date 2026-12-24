@@ -10,7 +10,7 @@ import { Settings } from '../core/settings';
 import { Storage } from '../hub/storage';
 import { LevelHooks, type LevelRoot } from '../levels/common/level_root';
 import { GhostNode } from './ghost_node';
-import { attemptTick, GhostRun } from './ghost_run';
+import { attemptTick, GhostRun, runStarted } from './ghost_run';
 import { GhostStore } from './ghost_store';
 import { layoutOf } from './layout';
 
@@ -51,7 +51,10 @@ function enterLevel(root: LevelRoot): void {
   node = null;
   const act = currentAct();
   if (!act) return;
-  run ??= new GhostRun(act, layoutOf(root));
+  if (!run) {
+    run = new GhostRun(act, layoutOf(root));
+    runStarted.emit({ act, rival: run.rivalTicks });
+  }
   if (run.closed) return;
   // Read now, while the level is loading, rather than on its first tick.
   if (Settings.data.ghost) run.best();

@@ -32,6 +32,9 @@
 // nothing past twice the par; a run with a death or a restart is capped at A.
 // Stages with no par (boss arenas, sandboxes) keep the flat table below.
 //
+// A run against the ghost of a chosen rival (src/ghost/races.ts) has one more
+// line under the times: who won, and by how much.
+//
 // Jump (any device) or a tap/click skips the count; once counted, it
 // continues. One gesture acts once: after a press the tally waits until jump
 // and every finger it saw are up again (a finger on the touch JUMP button is
@@ -58,6 +61,7 @@ import { Rect2, Vec2 } from '../../runtime/vec2';
 import { formatActTime } from '../common/act_time';
 import { COLORS, drawPanel, drawText, lineHeight, measure, PANEL_MARGIN_X, PANEL_MARGIN_Y, UiLayer } from '../common/theme';
 import { Display } from '../display';
+import { goalLine } from '../rivals/race_words';
 import { BIG_SIZE, EmeraldIcon } from '../emerald/emerald_icon';
 import { emeraldBark } from '../../story/lines';
 
@@ -178,6 +182,8 @@ export class ScoreTally extends UiLayer {
   private banked = 0;
   /** This clear won the last emerald, and the account did not have the item for them yet. */
   private showsReward = false;
+  /** Who won the race against the chosen rival, and by how much ('' without one). */
+  private race = '';
   private clear: ClearResult | null = null;
   private par: number | null = null;
   private seconds = 0;
@@ -248,7 +254,13 @@ export class ScoreTally extends UiLayer {
     this.showsReward = this.ring && HubClient.reward.line() !== '';
     const clear = HubClient.lastClear;
     this.clear = clear && clear.zone === this.zoneId && clear.act === this.act ? clear : null;
+    this.race = goalLine(MIN_WIDTH);
     this.layout();
+  }
+
+  /** The line about the race against a rival ('' without one). */
+  raceLine(): string {
+    return this.race;
   }
 
   /** True when this clear is the act's first or beat the saved best time. */
@@ -494,6 +506,7 @@ export class ScoreTally extends UiLayer {
       parts.push({ key: 'quiet', h: QUIET_H });
     }
     if (this.timesLine() !== '') parts.push({ key: 'times', h: lineHeight('outline') });
+    if (this.race !== '') parts.push({ key: 'race', h: lineHeight('outline') });
     parts.push({ key: 'rows', h: 3 * lineHeight('hudValue') + 2 * 2 });
     if (this.banked > 0) parts.push({ key: 'banked', h: lineHeight('outline') });
     if (this.showsReward) parts.push({ key: 'reward', h: lineHeight('outline') });
@@ -509,6 +522,8 @@ export class ScoreTally extends UiLayer {
     if (!fits(2)) this.sep = 1;
     // The last emerald with every line there is.
     if (!fits(1)) this.sep = 0;
+    // And a race on top: the ring of eight shards and the line under the panel say that all are won.
+    if (!fits(0)) parts.splice(parts.findIndex((p) => p.key === 'emeraldLine'), 1);
     const innerH = content(this.sep);
     const widths = [
       MIN_WIDTH,
@@ -597,6 +612,9 @@ export class ScoreTally extends UiLayer {
           }
           break;
         }
+        case 'race':
+          drawText(g, this.race, x, row.y, 'outline', { align: 'center', width: w, color: COLORS.gold });
+          break;
         case 'rows': {
           // A 2-column grid, centred: labels left, values right in 64 px.
           const labels = ['TIME BONUS', 'TICKET BONUS', 'SCORE'];

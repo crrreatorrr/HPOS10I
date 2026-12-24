@@ -24,6 +24,17 @@ export interface FinishedRun {
   against: { rival: boolean; lead: number } | null;
 }
 
+/** An attempt that has begun. */
+export interface StartedRun {
+  /** "zone:act". */
+  act: string;
+  /** The time in ticks of the rival it races; null when none is chosen, or it cannot be raced here. */
+  rival: number | null;
+}
+
+/** An attempt at an act has begun: its first level is built, before its first tick. */
+export const runStarted = new Signal<[StartedRun]>();
+
 /**
  * An act is cleared: at the end of the goal's own tick, after levelCompleted. Not when a fault has
  * switched the ghost off in this attempt.
@@ -67,6 +78,11 @@ export class GhostRun {
       this.track = this.rival ?? own;
     }
     return this.track;
+  }
+
+  /** The time of the rival it races, or null. */
+  get rivalTicks(): number | null {
+    return this.rival?.ticks ?? null;
   }
 
   get recording(): boolean {

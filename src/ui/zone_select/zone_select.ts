@@ -2,7 +2,8 @@ import { Audio } from '../../core/audio';
 import { GameState } from '../../core/game_state';
 import { SceneRouter } from '../../core/scene_router';
 import { ZoneRegistry, type Zone } from '../../core/zone_registry';
-import { HubClient } from '../../hub/hub_client';
+import { GhostRaces } from '../../ghost/races';
+import { BOARD_ACT, BOARD_ZONE, HubClient } from '../../hub/hub_client';
 import { RelicLoadout } from '../../hub/relic_loadout';
 import { Items } from '../../items/items';
 import type { Gfx } from '../../runtime/gfx';
@@ -17,9 +18,11 @@ import { UiLayer } from '../common/theme';
 import { ControlsScreen, openControls } from '../controls/controls_screen';
 import { Display } from '../display';
 import { ITEMS_LABEL, ItemsPage } from '../items/items_page';
+import { RIVAL_LABEL, rivalHint, rivalValue } from '../rivals/race_words';
+import { RivalsPage } from '../rivals/rivals_page';
 import { countLine } from '../../story/lines';
 import { COURSE_ART, COURSE_HEIGHT, drawStamp, focusMarks, footer, machine, machineEvent, pressArt, print, TicketSheet, type SheetView } from '../ticket_press/press';
-import { settingHint, settingItems } from '../ticket_press/settings';
+import { settingHint, settingItems, type OptionRow } from '../ticket_press/settings';
 import { BOSS_REPLAY_NOTE, firstTicket, isStageUnlocked, skinLabel, UNLOCK_HINT } from './course';
 import { ImportQuestion } from './import_question';
 
@@ -47,8 +50,11 @@ export class ZoneSelect extends Node {
   private readonly sheet = new TicketSheet();
   private readonly skin: MenuItem;
   /** The player's items from other games, a page of the settings while the hub has them. */
-  readonly items = new ItemsPage(() => this.closeItems());
+  readonly items = new ItemsPage(() => this.closePage(this.itemsRow));
   private readonly itemsRow: MenuItem;
+  /** Whose ghost is raced, a page of the settings on the one ticket with ghost races while the hub has them. */
+  readonly rivals = new RivalsPage(() => this.closePage(this.rivalRow));
+  private readonly rivalRow: MenuItem;
   private index = 0;
   /** The player chose a ticket: progress that arrives later leaves it alone. */
   private browsed = false;
@@ -57,7 +63,7 @@ export class ZoneSelect extends Node {
   private covered = false;
   /** On the title only: whether this browser's progress goes into the account. */
   readonly question: ImportQuestion | null;
-  page: 'course' | 'settings' | 'items' = 'course';
+  page: 'course' | 'settings' | 'items' | 'rivals' = 'course';
 
   constructor(private readonly title = false) {
     super(title ? 'TitleScreen' : 'ZoneSelect');
@@ -85,6 +91,8 @@ export class ZoneSelect extends Node {
       },
     });
     const rows = settingItems();
+    this.rivalRow = { ...item(RIVAL_LABEL, new Rect2(), () => this.showPage('rivals')), value: rivalValue, visible: false };
+    rows.splice(rows.findIndex((it) => (it.data as OptionRow | undefined)?.key === 'ghost') + 1, 0, this.rivalRow);
     this.skin = {
       visible: RelicLoadout.resolve().body_choices.length >= 2,
       label: () => `SKIN: ${skinLabel(RelicLoadout.resolve().body)}`, rect: new Rect2(),
@@ -92,7 +100,7 @@ export class ZoneSelect extends Node {
     };
     rows.push(this.skin);
     rows.push(item('CONTROLS', new Rect2(), () => this.showControls()));
-    this.itemsRow = { ...item(ITEMS_LABEL, new Rect2(), () => this.showItems()), visible: Items.available };
+    this.itemsRow = { ...item(ITEMS_LABEL, new Rect2(), () => this.showPage('items')), visible: Items.available };
     rows.push(this.itemsRow);
     // The rows that leave this screen come last.
     if (!title) rows.push(item('MAIN MENU', new Rect2(), () => this.back()));
@@ -118,9 +126,13 @@ export class ZoneSelect extends Node {
     this.menu.reset(START);
   }
 
+  /** The page that is open from a row of the settings, or null. */
+  private openPage(): ItemsPage | RivalsPage | null {
+    return this.page === 'items' ? this.items : this.page === 'rivals' ? this.rivals : null;
+  }
+
   private activeMenu(): MenuList {
-    if (this.page === 'items') return this.items.menu;
-    return this.page === 'course' ? this.menu : this.options;
+    return this.openPage()?.menu ?? (this.page === 'course' ? this.menu : this.options);
   }
 
   override process(delta: number): void {
@@ -128,7 +140,8 @@ export class ZoneSelect extends Node {
     if (ControlsScreen.blocking() || this.question?.step(delta, this.page === 'course')) { this.covered = true; return; }
     this.skin.visible = RelicLoadout.resolve().body_choices.length >= 2;
     this.itemsRow.visible = Items.available;
-    if (this.page === 'items') this.items.refresh();
+    this.rivalRow.visible = this.hasRaces();
+    this.openPage()?.refresh();
     const menu = this.activeMenu();
     if (!menu.isUsable(menu.focus)) menu.setFocus(menu.firstUsable(), true);
     if (this.covered) { this.covered = false; menu.reset(menu.focus); }
@@ -209,26 +222,35 @@ export class ZoneSelect extends Node {
     this.menu.reset(SETTINGS);
   }
 
-  private showItems(): void {
-    this.page = 'items';
+  private showPage(page: 'items' | 'rivals'): void {
+    this.page = page;
     this.sheet.reset();
-    this.items.open();
+    this.openPage()?.open();
   }
 
-  private closeItems(): void {
+  private closePage(row: MenuItem): void {
     Audio.play('ui_menu_back');
     this.page = 'settings';
     this.sheet.reset();
-    this.options.reset(this.options.items.indexOf(this.itemsRow));
+    this.options.reset(this.options.items.indexOf(row));
+  }
+
+  /** Ghost races are for Zone 1 Act 1 only: the RIVAL row is there on its ticket. */
+  private hasRaces(): boolean {
+    const t = this.selected();
+    return GhostRaces.available && t.zone.id === BOARD_ZONE && t.act === BOARD_ACT;
   }
 
   private stageLabel(): string { const t = this.selected(); return t.boss ? 'BOSS' : `ACT ${t.act}`; }
 
   private sheetView(): SheetView {
-    if (this.page !== 'items') return this.settingsView();
-    return this.items.view({
-      stamp: { zoneId: this.selected().zone.id, act: this.selected().act },
-      action: (k) => { if (k === 'hub') this.toHub(); else this.closeItems(); },
+    const page = this.openPage();
+    const settings = this.settingsView();
+    if (!page) return settings;
+    return page.view({
+      stamp: settings.stamp,
+      context: settings.context,
+      action: (k) => { if (k === 'hub') this.toHub(); else this.closePage(page === this.items ? this.itemsRow : this.rivalRow); },
     });
   }
 
@@ -236,7 +258,7 @@ export class ZoneSelect extends Node {
     return { menu: this.options, title: 'SETTINGS', lever: 'BACK',
       context: `${this.selected().zone.name.toUpperCase()} / ${this.stageLabel()}`,
       stamp: { zoneId: this.selected().zone.id, act: this.selected().act },
-      hint: settingHint(this.options.focused),
+      hint: this.options.focused === this.rivalRow ? rivalHint() : settingHint(this.options.focused),
       action: (k) => { if (k === 'hub') this.toHub(); else this.closeSettings(); },
     };
   }

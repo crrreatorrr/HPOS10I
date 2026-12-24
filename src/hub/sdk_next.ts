@@ -22,8 +22,10 @@ export type SessionState =
 export type HubSdkNext = HubSdk & {
   signIn?(gameId: 'hpos10i'): void;
   onSessionState?(listener: (state: SessionState) => void): () => void;
-  supports?(feature: 'items.v1'): boolean;
+  supports?(feature: 'items.v1' | 'ghosts.v1'): boolean;
   getInventory?(): Promise<Inventory>;
+  /** Any call of the hub by its name: answers or rejects, and never waits in the outbox. */
+  rpc?(id: string, body?: object): Promise<unknown>;
 };
 
 /** A row of the hub's item catalog: its name, and what it does at each place. */

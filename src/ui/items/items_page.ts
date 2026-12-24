@@ -12,12 +12,13 @@ import { GAME_ID } from '../../hub/hub_client';
 import { earnedText, placesText } from '../../hub/sdk_next';
 import { competitiveNow, isGivenHere, isNotDrawnYet, isTitle, Items, SLOT_TITLE, type WearResult } from '../../items/items';
 import { usableHere, type ItemDef } from '../../items/sdk_items';
-import { Fonts, type BitmapFont } from '../../runtime/font';
+import { Fonts } from '../../runtime/font';
 import { tree } from '../../runtime/tree';
 import { Rect2 } from '../../runtime/vec2';
 import { MenuList, type MenuItem } from '../common/menu';
 import { Display } from '../display';
-import { FOOTER_LINES, FOOTER_W, type SheetView } from '../ticket_press/press';
+import { BOX_W, fit, fitFooter, ROW_W } from '../ticket_press/fit';
+import { FOOTER_W, type SheetView } from '../ticket_press/press';
 
 export const ITEMS_LABEL = 'ITEMS';
 export const LOADING_HINT = 'ASKING THE HUB FOR YOUR ITEMS';
@@ -37,28 +38,8 @@ export const REFUSED: Readonly<Record<Exclude<WearResult, 'saved'>, string>> = {
 /** Seconds an item cannot be chosen after the list came up on its own: the press may be meant for the BACK that was there. */
 const ARRIVAL_PAUSE = 0.5;
 
-/** Room for the line under the page's name, a row and a touch box, in px. */
+/** Room for the line under the page's name, in px. */
 const CONTEXT_W = 184;
-const ROW_W = 217;
-const BOX_W = 113;
-
-/** `text` and `tail` in `width` px: `text` is cut if need be, never `tail`. */
-function fit(text: string, width: number, font: BitmapFont, tail = ''): string {
-  return cutTo((t) => font.measure(t) <= width, text, tail);
-}
-
-/** `text` in the two lines under the sheet. */
-function fitFooter(text: string): string {
-  return cutTo((t) => Fonts.small.wrap(t, FOOTER_W).length <= FOOTER_LINES, text);
-}
-
-function cutTo(fits: (text: string) => boolean, text: string, tail = ''): string {
-  if (fits(text + tail)) return text + tail;
-  const letters = [...text];
-  const cut = () => `${letters.join('').trimEnd()}...${tail}`;
-  while (letters.length > 0 && !fits(cut())) letters.pop();
-  return cut();
-}
 
 /** `text` about an item the player has moved on from meanwhile: he is on another row, so it says which one is meant. */
 export function lateLine(def: ItemDef, text: string): string {
