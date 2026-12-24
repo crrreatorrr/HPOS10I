@@ -10,9 +10,9 @@
 // With nothing wrong the same place tells of a new item (NEW ITEM, in green): what it is and where it
 // works opens by itself on every device, and the notice goes when the next run starts from that menu.
 //
-// SIGN IN (HubClient.canSignIn) takes a player without a session, a guest, or one whose session
-// ended to the hub's sign-in and back. Like RETURN TO HUB it asks first mid-run (SIGN IN?). Where
-// the bar has no room for both buttons beside the HUD, the counter makes way.
+// SIGN IN (HubClient.canSignIn) takes a player without a session, a guest (CREATE ACCOUNT), or one
+// whose session ended to the hub's sign-in and back. Like RETURN TO HUB it asks first mid-run (SIGN
+// IN?). Where the bar has no room for both buttons beside the HUD, the counter makes way.
 //
 // RETURN TO HUB goes to the hub at once from the menus (title, zone select,
 // game over, ending). Mid-run (SceneRouter.inGameplay()) it asks first,
@@ -31,6 +31,7 @@
 import { SceneRouter } from '../core/scene_router';
 import { HubClient } from '../hub/hub_client';
 import { VIEW_W } from '../runtime/tree';
+import { signInLabel } from './common/standard_items';
 import { Display } from './display';
 import { HUD_RIGHT_X } from './hud/hud';
 import { touchLayout } from './touch_controls/layout';
@@ -46,7 +47,6 @@ export const CHROME_MARGIN = 4;
 /** In touch mode, how far above and below itself the button takes a tap, in CSS px. */
 export const TOUCH_REACH = 14;
 
-export const SIGN_IN_LABEL = 'SIGN IN';
 /** How long a notice explains itself in touch mode, in ms. */
 export const DETAIL_MS = 8000;
 
@@ -254,7 +254,7 @@ export class HubChrome {
     this.value = doc.createElement('b');
     this.tickets.appendChild(this.value);
 
-    this.signIn = this.makeButton('hub-sign-in', SIGN_IN_LABEL, () => {
+    this.signIn = this.makeButton('hub-sign-in', signInLabel(), () => {
       this.asker.confirmSignIn();
       this.canvas.focus();
     });
@@ -329,6 +329,7 @@ export class HubChrome {
     this.root.dataset.session = HubClient.inSession ? 'on' : 'off';
     this.tickets.setAttribute('aria-label', text === '--' ? `${TICKETS_LABEL}: no hub session` : `${TICKETS_LABEL}: ${text}`);
     this.button.textContent = HubClient.leaving ? LEAVING_LABEL : RETURN_LABEL;
+    this.signIn.textContent = signInLabel();
     this.signIn.style.display = HubClient.canSignIn && !HubClient.leaving ? '' : 'none';
     const notice = HubClient.hubNotice();
     this.notice.textContent = notice.text;

@@ -16,8 +16,8 @@ import { Signal } from '../../runtime/signal';
 import { tree } from '../../runtime/tree';
 import { Rect2 } from '../../runtime/vec2';
 import { InputHints } from '../common/input_hints';
-import { MenuList, type Direction, type MenuItem } from '../common/menu';
-import { CONTROLS_LABEL, fullScreenItem, MAIN_MENU_LABEL } from '../common/standard_items';
+import { labelOf, MenuList, type Direction, type MenuItem } from '../common/menu';
+import { CONTROLS_LABEL, fullScreenItem, MAIN_MENU_LABEL, signInItem, signInLabel } from '../common/standard_items';
 import { ControlsScreen, controlsScreen, openControls } from '../controls/controls_screen';
 import { FullScreen } from '../fullscreen';
 import { UiLayer } from '../common/theme';
@@ -65,11 +65,11 @@ const RESTART_ACT_INDEX = 2;
 
 type ConfirmKind = 'hub' | 'signin' | 'title';
 /** The confirm page's question and its first item. */
-const CONFIRMS: Record<ConfirmKind, { title: string; leave: string }> = {
-  hub: { title: 'EXIT TO HUB?', leave: 'EXIT TO HUB' },
-  signin: { title: 'SIGN IN?', leave: 'SIGN IN' },
-  title: { title: 'LEAVE ACT?', leave: MAIN_MENU_LABEL },
-};
+function confirmWords(kind: ConfirmKind): { title: string; leave: string } {
+  if (kind === 'title') return { title: 'LEAVE ACT?', leave: MAIN_MENU_LABEL };
+  const leave = kind === 'signin' ? signInLabel() : 'EXIT TO HUB';
+  return { title: `${leave}?`, leave };
+}
 
 type Device = 'keyboard' | 'pad' | 'touch';
 const DEVICE_COLUMN: Record<Device, number> = { keyboard: 1, pad: 2, touch: 3 };
@@ -159,6 +159,7 @@ export class PauseMenu extends UiLayer {
     rows.push(this.debugRow);
     rows.push({ label: 'EXIT TO HUB', rect: new Rect2(), onSelect: () => this.showConfirm('options', 'hub') });
     rows.push({ label: MAIN_MENU_LABEL, rect: new Rect2(), onSelect: () => this.showConfirm('options', 'title') });
+    rows.push(signInItem(() => this.showConfirm('options', 'signin')));
     rows.push({ label: 'BACK', rect: new Rect2(), sound: null, onSelect: () => this.showMain() });
     this.options = new MenuList(rows, { onCancel: () => this.showMain(), repeatHorizontal: false });
     this.guide = new MenuList([], { onCancel: () => this.closeGuide() });
@@ -438,7 +439,7 @@ export class PauseMenu extends UiLayer {
   private showConfirm(back: 'main' | 'options' | 'resume', kind: ConfirmKind): void {
     this.confirmBack = back;
     this.confirmKind = kind;
-    this.confirm.items[0]!.label = CONFIRMS[kind].leave;
+    this.confirm.items[0]!.label = confirmWords(kind).leave;
     this.page = 'confirm';
     this.layout();
     // KEEP PLAYING first: a double press never leaves the run by accident.
@@ -454,8 +455,8 @@ export class PauseMenu extends UiLayer {
     if (this.confirmBack === 'options') {
       this.page = 'options';
       this.layout();
-      const label = this.confirmKind === 'title' ? MAIN_MENU_LABEL : 'EXIT TO HUB';
-      this.options.reset(this.options.items.findIndex((i) => i.label === label));
+      const label = this.confirmKind === 'title' ? MAIN_MENU_LABEL : this.confirmKind === 'signin' ? signInLabel() : 'EXIT TO HUB';
+      this.options.reset(this.options.items.findIndex((i) => labelOf(i) === label));
       Audio.play('ui_menu_back');
       return;
     }
@@ -574,7 +575,7 @@ export class PauseMenu extends UiLayer {
     const help = this.guide.focused?.data;
     return {
       menu: this.activeMenu(), order: this.page === 'main' ? this.mainOrder() : undefined,
-      title: confirm ? CONFIRMS[this.confirmKind].title : settings ? 'SETTINGS' : guide ? 'MOVE GUIDE' : 'PAUSED',
+      title: confirm ? confirmWords(this.confirmKind).title : settings ? 'SETTINGS' : guide ? 'MOVE GUIDE' : 'PAUSED',
       context, stamp: zone ? { zoneId: zone.id, act: SceneRouter.stage } : undefined, lever: settings || guide ? 'BACK' : 'SELECT',
       hint: guide && typeof help === 'function' ? help() : confirm ? this.confirmNote() : settings ? this.optionHint() : FullScreen.notice() || this.restartText,
       note: !confirm && !settings ? this.relicText : '',

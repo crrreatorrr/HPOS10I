@@ -11,9 +11,11 @@ import { Scenes } from '../../src/core/scenes';
 import { GAME_ID, HubClient } from '../../src/hub/hub_client';
 import type { ImportOffer, ImportResult, SessionState } from '../../src/hub/sdk_next';
 import { memoryStore, Storage } from '../../src/hub/storage';
-import { Input } from '../../src/runtime/input';
+import { Input, type Action } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
 import { tree } from '../../src/runtime/tree';
+import { labelOf, type MenuList } from '../../src/ui/common/menu';
+import { menuLabels } from '../../src/ui/common/standard_items';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
 import { ADD_LABEL, ImportQuestion, LATER_LABEL, NOT_MINE_LABEL, RESULT_TEXT } from '../../src/ui/zone_select/import_question';
@@ -192,7 +194,6 @@ describe('SIGN IN', () => {
     menu.confirmSignIn();
     expect(signIn).toHaveBeenCalledTimes(1);
     expect([menu.page, menu.confirmKind, tree.paused]).toEqual(['confirm', 'signin', true]);
-    expect(menu.confirm.items.map((i) => i.label)).toEqual(['SIGN IN', 'KEEP PLAYING']);
     // KEEP PLAYING has the focus.
     menu.confirm.focused!.onSelect!();
     tree.advance(4);
@@ -203,6 +204,81 @@ describe('SIGN IN', () => {
     menu.confirmSignIn();
     menu.confirm.items[0]!.onSelect!();
     expect(signIn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('SIGN IN without a mouse or a finger', () => {
+  const press = (action: Action) => {
+    Input.actionPress(action, 'pad');
+    tree.advance(1);
+    Input.actionRelease(action, 'pad');
+    tree.advance(1);
+  };
+  /** Walks down a list to a row, as a D-pad does. */
+  const walkTo = (list: MenuList, label: string) => {
+    for (let i = 0; i < list.items.length && labelOf(list.focused!) !== label; i++) press('ui_down');
+    expect(labelOf(list.focused!)).toBe(label);
+  };
+  const question = () => {
+    const { title } = (menu as unknown as { view(): { title: string } }).view();
+    return [title, ...menuLabels(menu!.confirm.items)];
+  };
+
+  it('is a row of the pause menu\'s settings, which asks, and KEEP PLAYING goes back to it', async () => {
+    const hub = nextSdk({ guest: true });
+    await connect(hub);
+    menu = new PauseMenu();
+    tree.addAutoload(menu);
+    SceneRouter.openScene(PLAY_SCENE);
+    tree.advance(2);
+    press('pause');
+    walkTo(menu.main, 'OPTIONS');
+    press('ui_accept');
+    // Last before BACK. A guest needs an account, everyone else only signs in.
+    expect(menuLabels(menu.options.items).slice(-2)).toEqual(['CREATE ACCOUNT', 'BACK']);
+    walkTo(menu.options, 'CREATE ACCOUNT');
+    press('ui_accept');
+    expect(question()).toEqual(['CREATE ACCOUNT?', 'CREATE ACCOUNT', 'KEEP PLAYING']);
+    press('ui_accept');
+    expect(menu.page).toBe('options');
+    expect(labelOf(menu.options.focused!)).toBe('CREATE ACCOUNT');
+
+    hub.end('expired');
+    tree.advance(1);
+    press('ui_accept');
+    expect(question()).toEqual(['SIGN IN?', 'SIGN IN', 'KEEP PLAYING']);
+    press('ui_up');
+    press('ui_accept');
+    await settle();
+    expect(hub.calls).toEqual(['signIn hpos10i']);
+  });
+
+  it('is a row of the title\'s settings, which leaves at once, and works again when the page stayed', async () => {
+    const hub = nextSdk({ session: false });
+    await connect(hub);
+    const title = tree.currentScene as ZoneSelect;
+    tree.advance(60);
+    walkTo(title.menu, 'SETTINGS');
+    press('ui_accept');
+    for (let times = 1; times <= 2; times++) {
+      walkTo(title.options, 'SIGN IN');
+      press('ui_accept');
+      press('ui_accept'); // a second press joins the first
+      await settle();
+      expect(hub.calls).toHaveLength(times);
+      expect(title.isBusy()).toBe(true);
+      HubClient.exitAbandoned.emit();
+      HubClient['exiting'] = null;
+      tree.suspended = false;
+      tree.advance(2);
+    }
+    expect(hub.calls).toEqual(['signIn hpos10i', 'signIn hpos10i']);
+  });
+
+  it('has no row while there is nothing to sign in to', async () => {
+    await connect(nextSdk());
+    menu = new PauseMenu();
+    expect(menuLabels([...menu.options.items, ...(tree.currentScene as ZoneSelect).options.items])).not.toContain('SIGN IN');
   });
 });
 

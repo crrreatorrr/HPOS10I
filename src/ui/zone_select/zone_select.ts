@@ -11,6 +11,7 @@ import { Rect2 } from '../../runtime/vec2';
 import { formatActTime } from '../common/act_time';
 import { InputHints } from '../common/input_hints';
 import { MenuList, type MenuItem } from '../common/menu';
+import { signInItem } from '../common/standard_items';
 import { UiLayer } from '../common/theme';
 import { ControlsScreen, openControls } from '../controls/controls_screen';
 import { Display } from '../display';
@@ -87,6 +88,7 @@ export class ZoneSelect extends Node {
     rows.push(this.skin);
     rows.push(item('CONTROLS', new Rect2(), () => this.showControls()));
     if (!title) rows.push(item('MAIN MENU', new Rect2(), () => this.back()));
+    rows.push(signInItem(() => this.leaveBy(() => HubClient.signIn())));
     rows.push({ ...item('BACK', new Rect2(), () => this.closeSettings()), sound: null });
     this.options = new MenuList(rows, { onCancel: () => this.closeSettings(), repeatHorizontal: false });
   }
@@ -165,12 +167,14 @@ export class ZoneSelect extends Node {
     SceneRouter.goTitle();
   }
 
-  private toHub(): void {
+  private toHub(): void { this.leaveBy(() => HubClient.exitToHub()); }
+
+  private leaveBy(go: () => Promise<void>): void {
     if (this.busy) return;
     this.busy = true;
     // Still here later (a blocked navigation, Back from the hub): the menu works again.
     HubClient.exitAbandoned.once(() => (this.busy = false), this);
-    void HubClient.exitToHub();
+    void go();
   }
 
   showControls(): void {

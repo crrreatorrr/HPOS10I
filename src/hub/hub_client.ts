@@ -586,6 +586,11 @@ class HubClientImpl {
     return this.playerId === null || this.guest || this.visitEnded;
   }
 
+  /** A guest in a session needs an account of their own. Once the session has ended they sign in again, like everyone. */
+  get playsAsGuest(): boolean {
+    return this.guest && this.playerId !== null && !this.visitEnded;
+  }
+
   /** To the hub's sign-in and back to this page. Leaves like exitToHub, but keeps the session. */
   signIn(): Promise<void> {
     if (!this.canSignIn) return Promise.resolve();

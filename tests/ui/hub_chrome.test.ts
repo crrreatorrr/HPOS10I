@@ -13,7 +13,7 @@ import { Input } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
 import { tree, VIEW_W } from '../../src/runtime/tree';
 import { Display } from '../../src/ui/display';
-import { CHROME_ID, CHROME_MARGIN, chromeInset, chromePlacement, DETAIL_MS, exitNeedsConfirm, HubChrome, LEAVING_LABEL, RETURN_LABEL, requestHubExit, SIGN_IN_LABEL, TOUCH_REACH, type ExitAsker } from '../../src/ui/hub_chrome';
+import { CHROME_ID, CHROME_MARGIN, chromeInset, chromePlacement, DETAIL_MS, exitNeedsConfirm, HubChrome, LEAVING_LABEL, RETURN_LABEL, requestHubExit, TOUCH_REACH, type ExitAsker } from '../../src/ui/hub_chrome';
 import { HUD_RIGHT_X } from '../../src/ui/hud/hud';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
@@ -285,13 +285,17 @@ describe('SIGN IN and the notice on a phone', () => {
     expect(shownButtons(root)).toEqual([RETURN_LABEL]);
     const can = canSignIn(true);
     chrome.render();
-    expect(shownButtons(root)).toEqual([SIGN_IN_LABEL, RETURN_LABEL]);
+    expect(shownButtons(root)).toEqual(['SIGN IN', RETURN_LABEL]);
     const button = chrome.signIn as unknown as FakeElement;
     expect(button.fire('pointerdown').prevented).toBe(true);
     button.fire('click');
     expect(asker.confirmSignIn).toHaveBeenCalledTimes(1);
     expect(asker.confirmExitToHub).not.toHaveBeenCalled();
     expect(canvas.focused).toBe(1);
+    // A guest in a session: an account of their own is how they keep their things.
+    vi.spyOn(HubClient, 'playsAsGuest', 'get').mockReturnValue(true);
+    chrome.render();
+    expect(shownButtons(root)).toEqual(['CREATE ACCOUNT', RETURN_LABEL]);
     can.mockReturnValue(false);
     chrome.render();
     expect(shownButtons(root)).toEqual([RETURN_LABEL]);
