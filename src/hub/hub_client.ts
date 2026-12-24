@@ -224,6 +224,8 @@ class HubClientImpl {
   readonly stateChanged = new Signal();
   /** An Exit to Hub that never left the page gave the game back: the menu that asked takes input again. */
   readonly exitAbandoned = new Signal();
+  /** The board has answered a run's time: whether it took it. Not when no answer came. */
+  readonly scoreAnswered = new Signal<[runId: string, accepted: boolean]>();
   reach: Reach = 'offline';
   inSession = false;
   /**
@@ -298,7 +300,7 @@ class HubClientImpl {
    * This attempt was played, at least in part, while a pending visit counted as unranked (item
    * boxes and extra moves on). If the visit turns out Ranked, its time is not posted.
    */
-  private assisted = false;
+  assisted = false;
   /** The act ("zone:act") that started while the visit was pending: the only one a late Golden life may go to. */
   private pendingAct = '';
   private exitRetry: ReturnType<typeof setTimeout> | null = null;
@@ -1014,7 +1016,9 @@ class HubClientImpl {
           // Answered: on the board, or not eligible for it ({accepted: false}). Never sent again.
           // Anything else (an empty body) is no answer: it stays for the next visit.
           if (!res || Object.keys(res).length === 0) return;
-          this.save.ackScore(rec.runId, (res as { accepted?: unknown }).accepted !== false);
+          const accepted = (res as { accepted?: unknown }).accepted !== false;
+          this.save.ackScore(rec.runId, accepted);
+          if (this.sdk === sdk) this.scoreAnswered.emit(rec.runId, accepted);
         },
         (err: unknown) => {
           this.scoresInFlight.delete(rec.runId);

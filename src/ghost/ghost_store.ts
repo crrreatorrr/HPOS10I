@@ -25,7 +25,7 @@ function drop(key: string): void {
   }
 }
 
-/** The stored string, or null. */
+/** The stored string as it is, or null. */
 function read(act: string): string | null {
   try {
     const text: unknown = Storage.store.getItem(keyOf(act));
@@ -47,6 +47,9 @@ function hasRoom(): boolean {
 }
 
 export const GhostStore = {
+  /** The stored string of `act` as it is, for a menu that only looks: nothing is removed. */
+  text: read,
+
   /**
    * The best run of `act` ("zone:act") stored here, when it was played on this `layout`. One of
    * ours that can't be used (damaged, an older format, another act or layout) is removed; a newer

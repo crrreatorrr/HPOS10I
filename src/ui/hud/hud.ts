@@ -13,6 +13,8 @@
 // Under the counters it draws the speed lines (speed_lines.ts), and near the
 // bottom of the screen the teaching prompt a PromptZone asked for (Prompts);
 // in touch mode it keeps between the pad and JUMP, on two lines if need be.
+// Under the counters, while an attempt begins, whose ghost is raced when the
+// player chose a rival (src/ui/rivals/race_words.ts).
 //
 // Sound: `ui_hurry` once as the act clock enters its last minute (9:00) and
 // every second from 9:50 (hurryTick), and a quieter, higher one each second a
@@ -32,6 +34,7 @@ import { Display } from '../display';
 import { Prompts } from '../../core/prompts';
 import { Input } from '../../runtime/input';
 import { drawCentered } from '../common/theme';
+import { startLine } from '../rivals/race_words';
 import { touchLayout } from '../touch_controls/layout';
 import { promptLine } from './prompt_line';
 import { SpeedLines } from './speed_lines';
@@ -51,6 +54,12 @@ const POWER_UP_STEP = 30;
 export const HUD_RIGHT_X = POWER_UPS_POSITION.x + 3 * POWER_UP_STEP;
 /** The teaching prompt's line (the last one, when it takes two). */
 export const PROMPT_Y = 196;
+/**
+ * Who is raced (race_words.ts), for the first seconds of an attempt: in the sky, clear of Sproto's
+ * way on the ground, and under the counters and the lives of touch mode.
+ */
+export const RACE_Y = 66;
+export const RACE_SECONDS = 5;
 /** The TIME counter flashes for the last minute before time over. */
 export const TIME_WARN_SECONDS = 60;
 /** Where TIME OVER is drawn (title style, centred). */
@@ -184,6 +193,11 @@ export class Hud extends UiLayer {
     return { lines, x: left, width: right - left, y: PROMPT_Y - (lines.length - 1) * lineHeight('outline') };
   }
 
+  /** Whose ghost this attempt races, while it begins ('' = nothing to say). At the goal the tally speaks. */
+  raceText(): string {
+    return GameState.timerRunning && GameState.attemptTime < RACE_SECONDS ? startLine(VIEW_W) : '';
+  }
+
   /** True while the TICKETS counter is drawn in the warning colour. */
   isWarningLit(): boolean {
     return this.warningLit;
@@ -277,6 +291,11 @@ export class Hud extends UiLayer {
       const alpha = Math.min(1, Prompts.secondsLeft / 0.5);
       const { lines, x, width, y } = this.promptBox();
       lines.forEach((line, i) => drawText(g, line, x, y + i * lineHeight('outline'), 'outline', { align: 'center', width, alpha }));
+    }
+    const race = this.raceText();
+    if (race !== '') {
+      const alpha = Math.min(1, (RACE_SECONDS - GameState.attemptTime) / 0.5);
+      drawText(g, race, 0, RACE_Y, 'outline', { align: 'center', width: VIEW_W, alpha });
     }
   }
 
