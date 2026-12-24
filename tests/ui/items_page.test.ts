@@ -342,6 +342,18 @@ describe('an inventory that did not load', () => {
   });
 });
 
+it('a hub session that ends by itself leaves the item on: the row says WORN, and the line why it stays that way', async () => {
+  const hub = richHub({ pet: 'pet_scrapjaw' });
+  const page = await openPage(hub);
+  hub.trouble.equipItem = [{ code: 'session_closed' }];
+  focusOn(page, 'SCRAPJAW');
+  key('ui_accept');
+  await arrive();
+  expect(rows(page).SCRAPJAW).toBe('WORN');
+  expect(Items.shows('pet', 'pet_scrapjaw')).toBe(true);
+  expect(page.hint()).toBe(REFUSED.no_session);
+});
+
 describe('putting on and taking off', () => {
   it('waits for the hub: SAVING, then WORN, and again to take it off', async () => {
     const hub = richHub();

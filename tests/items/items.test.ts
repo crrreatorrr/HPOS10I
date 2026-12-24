@@ -52,6 +52,20 @@ describe('what is worn', () => {
     expect([Items.worn('pet'), Items.available]).toEqual(['', false]);
   });
 
+  it('stays on when the hub session ends by itself in the middle of a visit: only changing it is over', async () => {
+    // The SDK says it with no session at all, or keeps the session for the saves and refuses the change.
+    for (const end of [(hub: ItemsHub) => (hub.session = false), (hub: ItemsHub) => (hub.trouble.equipItem = [{ code: 'session_closed' }])]) {
+      const hub = richHub(BOTH);
+      await enter(hub);
+      await Items.load();
+      end(hub);
+      expect(await Items.wear('pet', null)).toBe('no_session');
+      // Any news from the hub client, as when a balance arrives.
+      HubClient.stateChanged.emit();
+      expect([Items.shows('pet', 'pet_scrapjaw'), Items.shows('feet', 'racer_racing_stripes')]).toEqual([true, true]);
+    }
+  });
+
   it('never reaches the skins: what Sproto wears from his Relics stays', async () => {
     const hub = richHub(BOTH);
     hub.relics = [RELIC_CONES];

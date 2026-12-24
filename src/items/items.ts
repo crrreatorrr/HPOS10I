@@ -3,7 +3,8 @@
 // only when the page opens. The hub owns all of it: nothing here goes into this game's save or into
 // HubClient.serverLoadout (that one would switch the player's own skins off).
 //
-// Without a hub session nothing is worn. An inventory that did not load is `failed`, never empty.
+// Without a hub visit nothing is worn; a session that ends in the middle of one leaves the look on
+// (docs/CONTRACTS.md, "Items from other games"). An inventory that did not load is `failed`, never empty.
 
 import { BOARD_ZONE, GAME_ID, HubClient } from '../hub/hub_client';
 import { SceneRouter } from '../core/scene_router';
