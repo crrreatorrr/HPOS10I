@@ -38,12 +38,18 @@ const CONTEXT_W = 184;
 const ROW_W = 217;
 const BOX_W = 113;
 
-/** `text`, cut to `width` px. */
-function fit(text: string, width: number, font: BitmapFont): string {
-  if (font.measure(text) <= width) return text;
+/** `text` and `tail` in `width` px: `text` is cut if need be, never `tail`. */
+function fit(text: string, width: number, font: BitmapFont, tail = ''): string {
+  if (font.measure(text + tail) <= width) return text + tail;
   const letters = [...text];
-  while (letters.length > 0 && font.measure(`${letters.join('').trimEnd()}...`) > width) letters.pop();
-  return `${letters.join('').trimEnd()}...`;
+  const cut = () => `${letters.join('').trimEnd()}...${tail}`;
+  while (letters.length > 0 && font.measure(cut()) > width) letters.pop();
+  return cut();
+}
+
+/** `text` about an item the player has moved on from meanwhile: he is on another row, so it says which one is meant. */
+export function lateLine(def: ItemDef, text: string): string {
+  return fit(def.name.toUpperCase(), FOOTER_W, Fonts.small, `: ${text}`);
 }
 
 /** The slot of this game the item goes in, or null: a title, or an item that is used but not worn. */
@@ -51,7 +57,7 @@ const slotOf = (def: ItemDef): string | null => def.uses[GAME_ID]?.slot ?? null;
 
 export class ItemsPage {
   readonly menu: MenuList;
-  /** Said once, about the row it was said on. */
+  /** Said once: gone when the focus leaves the row it had then. */
   private message: { text: string; row: number } | null = null;
   private seen = -1;
   private hadList = false;
@@ -135,7 +141,7 @@ export class ItemsPage {
     // The player has left the page: nothing to say in the middle of a run.
     if (tree.processFrames - this.frame > 2) return;
     this.refresh();
-    if (result !== 'saved') this.say(REFUSED[result]);
+    if (result !== 'saved') this.say(this.menu.focused?.data === def.id ? REFUSED[result] : lateLine(def, REFUSED[result]));
     Audio.play(result === 'saved' ? 'ui_settings_toggle' : 'ui_error');
   }
 
@@ -164,9 +170,7 @@ export class ItemsPage {
 
   /** Who the player is, with his title. This page is the only place where the game shows his name. */
   private player(): string {
-    const title = Items.title ? `, ${Items.title}` : '';
-    const name = Items.playerName ?? 'Guest';
-    return fit(name, CONTEXT_W - Fonts.ink.measure(title.toUpperCase()), Fonts.ink) + title;
+    return fit(Items.playerName ?? 'Guest', CONTEXT_W, Fonts.ink, Items.title ? `, ${Items.title}` : '');
   }
 
   view(base: Pick<SheetView, 'stamp' | 'action'>): SheetView {

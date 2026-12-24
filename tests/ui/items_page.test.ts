@@ -16,7 +16,7 @@ import { Node } from '../../src/runtime/node';
 import { tree } from '../../src/runtime/tree';
 import { labelOf, type MenuList } from '../../src/ui/common/menu';
 import { FullScreen } from '../../src/ui/fullscreen';
-import { FAILED_HINT, ITEMS_LABEL, ItemsPage, LOADING_HINT, OLD_LIST_HINT, REFUSED } from '../../src/ui/items/items_page';
+import { FAILED_HINT, ITEMS_LABEL, ItemsPage, lateLine, LOADING_HINT, OLD_LIST_HINT, REFUSED } from '../../src/ui/items/items_page';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
 import { settingValue } from '../../src/ui/ticket_press/settings';
@@ -363,6 +363,31 @@ describe('putting on and taking off', () => {
     expect(page.hint()).toBe('FOLLOWS YOU. CHOOSE IT TO WEAR IT.');
   });
 
+  it.each(['pet_scrapjaw', 'racer_racing_stripes'])('a refusal that comes after the player moved on names its item (%s)', async (id) => {
+    const hub = richHub();
+    const page = await openPage(hub);
+    const [chosen, other] = id === 'pet_scrapjaw' ? ['SCRAPJAW', 'RACING STRIPES'] : ['RACING STRIPES', 'SCRAPJAW'];
+    // Taken back by the hub after the list was read.
+    hub.owned.delete(id);
+    let open: () => void = () => undefined;
+    hub.gate = new Promise((done) => (open = done));
+    focusOn(page, chosen!);
+    key('ui_accept');
+    expect(rows(page)[chosen!]).toBe('SAVING');
+    key(chosen === 'SCRAPJAW' ? 'ui_down' : 'ui_up');
+    const about = page.hint();
+    open();
+    await arrive();
+    // The player is on an item that is his, and is told about the other one.
+    expect(labelOf(page.menu.focused!)).toBe(other);
+    expect(rows(page)).toMatchObject({ [chosen!]: 'LOCKED', [other!]: 'OWNED' });
+    expect(page.hint()).toBe(`${chosen}: ${REFUSED.not_owned}`);
+    // Said once: gone with the next move.
+    focusOn(page, 'BACK');
+    focusOn(page, other!);
+    expect(page.hint()).toBe(about);
+  });
+
   it('does not say NOT SAVED when both answers were lost: the hub may have saved it', async () => {
     const hub = richHub();
     const page = await openPage(hub);
@@ -418,6 +443,13 @@ it('every line fits the footer', async () => {
   for (let i = 0; i < page.menu.items.length; i++) {
     page.menu.setFocus(i, true);
     lines.push(page.hint());
+  }
+  // The hub's longest name, in front of a refusal that came after the player had moved on.
+  const long = { ...CATALOG.find((d) => d.id === 'pet_scrapjaw')!, name: 'W'.repeat(40) };
+  for (const text of Object.values(REFUSED)) {
+    lines.push(lateLine(long, text));
+    expect(lines.at(-1)).toMatch(/^W+\.\.\.: /);
+    expect(lines.at(-1)!.endsWith(text)).toBe(true);
   }
   for (const line of lines) expect(Fonts.small.measure(line), line).toBeLessThanOrEqual(414);
 });
