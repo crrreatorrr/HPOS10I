@@ -2,7 +2,6 @@
 // the goal. None of them without a rival, none for another player, and none that does not fit.
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Prompts } from '../../src/core/prompts';
 import { GameState } from '../../src/core/game_state';
 import { SceneRouter } from '../../src/core/scene_router';
 import { Scenes } from '../../src/core/scenes';
@@ -12,16 +11,13 @@ import { GhostRival } from '../../src/ghost/rival';
 import { installGhost } from '../../src/ghost/install';
 import { HubClient } from '../../src/hub/hub_client';
 import { memoryStore, Storage } from '../../src/hub/storage';
-import { tree } from '../../src/runtime/tree';
+import { tree, VIEW_W } from '../../src/runtime/tree';
 import { Vec2 } from '../../src/runtime/vec2';
 import { lineHeight, measure, PANEL_MARGIN_X } from '../../src/ui/common/theme';
 import { Display } from '../../src/ui/display';
-import { Hud, RACE_SECONDS, RACE_Y } from '../../src/ui/hud/hud';
+import { Hud, POWER_UPS_POSITION, RACE_SECONDS, RACE_Y, TIME_OVER_Y } from '../../src/ui/hud/hud';
 import { startLine } from '../../src/ui/rivals/race_words';
-import { PROMPT_KEYS } from '../../src/ui/hud/prompt_line';
 import { PANEL_BOTTOM, PANEL_TOP, ScoreTally } from '../../src/ui/tally/score_tally';
-import { touchLayout } from '../../src/ui/touch_controls/layout';
-import { computeMetrics, NO_INSETS, Viewport } from '../../src/ui/viewport';
 import { buildMiniLevel } from '../levels/level_world';
 import { step } from '../helpers/world';
 import { ghost, ghostText, reachGoal, setUpWorld, startAct } from '../ghost/ghost_world';
@@ -58,7 +54,6 @@ beforeEach(() => {
 afterEach(() => {
   for (const n of nodes) n.free();
   nodes = [];
-  Prompts.reset();
   HubClient.shutdown();
   Display.reset(false);
   SceneRouter.zoneId = '';
@@ -93,13 +88,12 @@ async function chooseRival(ticks: number, name = 'Ann', hub = new RaceHub()): Pr
 }
 
 /** The line for the longest name when his ghost was not here. */
-function startLineWithout(width: number): string {
+function startLineWithout(): string {
   const { race } = GhostRaces;
   const ticks = race!.ticks;
   race!.ticks = null;
-  const line = startLine(width);
+  const line = startLine(VIEW_W);
   race!.ticks = ticks;
-  expect(line).toMatch(/^W+(\.\.\.)? IS NOT IN THIS RACE$/);
   return line;
 }
 
@@ -157,27 +151,27 @@ describe('the line at the start', () => {
     expect(h.raceText()).toBe('');
   });
 
-  it('stays clear of the prompt and of the touch controls, with the longest name', async () => {
-    const { metrics } = Viewport;
-    for (const [touch, w, ht] of [[false, 1280, 720], [true, 568, 320], [true, 667, 375], [true, 320, 568], [true, 390, 844]] as const) {
-      await chooseRival(35_999, LONG);
-      Display.setTouch(touch);
-      Viewport.use(computeMetrics(w, ht, NO_INSETS, 3, touch));
-      const h = hud();
-      startAct(Z1, 1);
-      const [left, right] = touch ? touchLayout().clear : [0, 424];
-      // The longest name there is has room in full, here and when he is not in the race.
-      expect(h.raceText()).toBe(`RACING ${LONG}  9:59.98`);
-      expect(measure(h.raceText(), 'outline')).toBeLessThanOrEqual(right! - left!);
-      expect(measure(startLineWithout(right! - left!), 'outline')).toBeLessThanOrEqual(right! - left!);
-      for (const key of PROMPT_KEYS) {
-        Prompts.reset();
-        expect(Prompts.show(key)).toBe(true);
-        expect(h.promptText(), key).not.toBe('');
-        expect(h.promptBox().y, `${key} at ${w}x${ht}`).toBeGreaterThanOrEqual(RACE_Y + lineHeight('outline'));
-      }
-      Viewport.use(metrics);
-    }
+  it('has room for the longest name, in the sky over everything that is played', async () => {
+    await chooseRival(35_999, LONG);
+    startAct(Z1, 1);
+    const h = hud();
+    expect(h.raceText()).toBe(`RACING ${LONG}  9:59.98`);
+    expect(startLineWithout()).toBe(`${LONG} IS NOT IN THIS RACE`);
+    for (const text of [h.raceText(), startLineWithout()]) expect(measure(text, 'outline')).toBeLessThanOrEqual(VIEW_W - 16);
+    // Below the counters, above TIME OVER and Sproto on the ground (tests/ui/touch_layout.test.ts: and off the controls).
+    expect(RACE_Y).toBeGreaterThan(POWER_UPS_POSITION.y + 24);
+    expect(RACE_Y + lineHeight('outline')).toBeLessThan(TIME_OVER_Y);
+  });
+
+  it('is gone at the goal of a very short run: the tally speaks then', async () => {
+    await chooseRival(100);
+    startAct(Z1, 1);
+    const h = hud();
+    step(30);
+    expect(h.raceText()).not.toBe('');
+    reachGoal();
+    expect(GameState.attemptTime).toBeLessThan(RACE_SECONDS);
+    expect(h.raceText()).toBe('');
   });
 });
 

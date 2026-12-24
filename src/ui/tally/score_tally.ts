@@ -613,7 +613,7 @@ export class ScoreTally extends UiLayer {
           break;
         }
         case 'race':
-          drawText(g, this.race, x, row.y, 'outline', { align: 'center', width: w, color: COLORS.gold });
+          drawText(g, this.race, x, row.y, 'outline', { align: 'center', width: w });
           break;
         case 'rows': {
           // A 2-column grid, centred: labels left, values right in 64 px.

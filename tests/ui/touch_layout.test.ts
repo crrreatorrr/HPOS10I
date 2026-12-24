@@ -161,8 +161,9 @@ describe('touch layout', () => {
         expect(text.end.y, name).toBeLessThanOrEqual(VIEW_H);
         for (const [what, c] of controls(l)) expect(far(c, text), `${key} and ${what} at ${name}`).toBeGreaterThan(c.radius);
       }
-      // The line that names the rival (tests/ui/race_lines.test.ts cuts it to this width).
-      const race = new Rect2(l.clear[0], RACE_Y, l.clear[1] - l.clear[0], 11);
+      // The line that names the rival, however long.
+      const race = new Rect2(0, RACE_Y, VIEW_W, 11);
+      expect(race.y).toBeGreaterThanOrEqual(TOUCH_LIVES_POSITION.y + 18);
       for (const [what, c] of controls(l)) expect(far(c, race), `race line and ${what} at ${name}`).toBeGreaterThan(c.radius);
       for (const line of BOSSES.flatMap((id) => bossIntro(id.slice(5)))) {
         story.showLow([line], 2);
