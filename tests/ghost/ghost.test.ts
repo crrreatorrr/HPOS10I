@@ -431,6 +431,16 @@ describe('a rival', () => {
     expect(shownAt()).toBe(RIVAL.x);
   });
 
+  it('chosen during an attempt with GHOST off, it waits for the next one as well', () => {
+    Settings.set('ghost', false);
+    startAct();
+    step(30);
+    GhostRival.choose(rival());
+    Settings.set('ghost', true);
+    expect(ghost()!.position.x).toBe(OWN.x);
+    expect(shownAt()).toBe(RIVAL.x);
+  });
+
   const broken: [string, () => unknown][] = [
     ['cut short', () => rival().slice(0, -20)],
     ['one character changed', () => rival().replace('|2000|', '|1999|')],
@@ -486,8 +496,8 @@ describe('a rival', () => {
       expect(storedTicks()).toBe(best);
 
       Storage.store.setItem(KEY, before);
-      GhostRival.choose(rival(theirs));
       const writes = vi.spyOn(Storage.store, 'setItem');
+      GhostRival.choose(rival(theirs));
       play(mine);
       expect(stored()).toBe(without);
       expect(writes.mock.calls.filter(([, text]) => text.includes(rival(theirs)))).toEqual([]);
@@ -686,7 +696,11 @@ describe('a fault in the ghost', () => {
       expect(warn).toHaveBeenCalledTimes(1);
       expect(ghost()!.visible).toBe(false);
       expect(GameState.timerRunning).toBe(true);
+      const handed = vi.fn();
+      runFinished.connect(handed);
       reachGoal();
+      runFinished.disconnect(handed);
+      expect(handed).not.toHaveBeenCalled();
       expect(stored()).toBe(kept);
       vi.restoreAllMocks();
       startAct();

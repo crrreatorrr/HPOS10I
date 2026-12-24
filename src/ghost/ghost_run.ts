@@ -24,7 +24,10 @@ export interface FinishedRun {
   against: { rival: boolean; lead: number } | null;
 }
 
-/** Once for every cleared act, on the tick after the goal. */
+/**
+ * An act is cleared: at the end of the goal's own tick, after levelCompleted. Not when a fault has
+ * switched the ghost off in this attempt.
+ */
 export const runFinished = new Signal<[FinishedRun]>();
 
 /** The attempt clock in ticks. */
@@ -39,28 +42,29 @@ export class GhostRun {
   /** Nothing more is recorded or shown: another attempt has started, or something failed. */
   closed = false;
   private saved = false;
+  /** Read as the attempt begins, whatever GHOST says: a rival chosen later is for the next one. */
+  private readonly rival: GhostTrack | null;
   private track: GhostTrack | null = null;
-  private rival = false;
   private asked = false;
 
   /** @param act "zone:act", as in the progress save. @param layout layoutOf() the act. */
   constructor(
     readonly act: string,
     readonly layout: number,
-  ) {}
+  ) {
+    this.rival = GhostRival.load(act, layout);
+  }
 
   /**
    * The run to race: the chosen rival's, or else the best on this device; null when there is none.
-   * Read when it is first needed and then kept, so a rival that comes later is for the next attempt.
+   * The best is read when it is first needed.
    */
   best(): GhostTrack | null {
     if (!this.asked) {
       this.asked = true;
       // Read with a rival as well: this is what removes a stored ghost that can't be used.
       const own = GhostStore.load(this.act, this.layout);
-      const rival = GhostRival.load(this.act, this.layout);
-      this.rival = rival !== null;
-      this.track = rival ?? own;
+      this.track = this.rival ?? own;
     }
     return this.track;
   }
@@ -84,6 +88,6 @@ export class GhostRun {
       if (!old || this.goalTick < old.ticks) GhostStore.save(this.act, text);
     }
     const ghost = Settings.data.ghost ? this.track : null;
-    runFinished.emit({ text, against: ghost && { rival: this.rival, lead: ghost.ticks - this.goalTick } });
+    runFinished.emit({ text, against: ghost && { rival: this.rival !== null, lead: ghost.ticks - this.goalTick } });
   }
 }

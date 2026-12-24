@@ -33,6 +33,8 @@ interface Log {
   /** This run's text, as handed out at the goal, and the ghost it raced. */
   text: string | null;
   against: { rival: boolean; lead: number } | null;
+  /** Ticks from the goal until they were handed out. */
+  wait: number;
 }
 
 const drawer = tree as unknown as { gfx: Gfx | null };
@@ -60,8 +62,10 @@ async function play(course: Course, option: boolean, ghost: string | null, rival
   if (ghost !== null) Storage.store.setItem(actKey(course), ghost);
   GhostRival.choose(rival);
   drawer.gfx = new Gfx(blankContext());
-  const log: Log = { ticks: [], seen: 0, deaths: 0, stored: null, text: null, against: null };
-  runFinished.once(({ text, against }) => Object.assign(log, { text, against }));
+  const log: Log = { ticks: [], seen: 0, deaths: 0, stored: null, text: null, against: null, wait: -1 };
+  let goal = 0;
+  GameState.levelCompleted.once(() => void (goal = tree.physicsFrames));
+  runFinished.once(({ text, against }) => Object.assign(log, { text, against, wait: tree.physicsFrames - goal }));
   const result = await playCourse(course, (root: LevelRoot, player) => {
     log.ticks.push(snapshot(player));
     if ((root.findChildOfType(GhostNode)?.presence() ?? 0) > 0) log.seen++;
@@ -148,6 +152,7 @@ describe('the same run with and without a ghost', () => {
       expect(rival.against).toEqual({ rival: true, lead: BEHIND });
       expect(rival.stored).toBe(own);
       expect(rival.text).toBe(own);
+      expect(rival.wait).toBe(0);
       expectSame(without, rival, 'rival');
 
       const broken = await play(course, true, slower, own.slice(0, 200) + '~' + own.slice(201));

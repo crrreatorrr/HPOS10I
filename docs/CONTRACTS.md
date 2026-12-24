@@ -595,9 +595,11 @@ and runs are recorded either way.
   read with the same checks as a stored one, and when it is damaged or of another
   act or layout the best is raced. Nothing waits for it. The choice lasts while
   the page is open and is never saved, and it changes nothing about what is stored.
-- **Handed out:** `runFinished` (`ghost_run.ts`) fires on the tick after the goal
-  with that run's text, kept or not, and how many ticks it was ahead of the ghost
-  it raced. Nothing listens yet.
+- **Handed out:** `runFinished` (`ghost_run.ts`) fires at the end of the goal's own
+  tick, after `levelCompleted`, with that run's text, kept or not, and how many
+  ticks it was ahead of the ghost it raced. It does not fire when a fault has
+  switched the ghost off in that attempt, so nothing may wait for it. Nothing
+  listens yet.
 - **Format** (`ghost_codec.ts`): one string per act under
   `SAVE_KEYS.ghost + '<zone>:<act>'`,
   `HPOSGHOST|version|act|ticks|layout|points|checksum`. Points are placed only
