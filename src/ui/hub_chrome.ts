@@ -6,7 +6,7 @@
 // (HubClient.hubNotice(): NOT CONNECTED, NOT SAVING, VISIT ENDED, SAVE NOT
 // SYNCED, SAVE OFFLINE or SAVE FAILED), with what it means as its tooltip and accessible name.
 // A click or tap on it shows that under the bar. A phone has no tooltips, so in touch mode a new
-// notice also opens it once by itself, on the next menu (never over a run).
+// notice also opens it once by itself, on the next menu (never over a run). It closes when a run starts.
 // With nothing wrong the same place tells of a new item (NEW ITEM, in green): what it is and where it
 // works opens by itself on every device, and the notice goes when the next run starts from that menu.
 //
@@ -274,7 +274,11 @@ export class HubChrome {
     });
     Display.touchModeChanged.connect(() => this.place());
     SceneRouter.sceneChanged.connect(() => {
-      if (SceneRouter.inGameplay() && !this.unread && HubClient.hubNotice().good) HubClient.rewardSeen();
+      if (SceneRouter.inGameplay()) {
+        if (!this.unread && HubClient.hubNotice().good) HubClient.rewardSeen();
+        // Whoever opened it, in a menu: it would cover the run.
+        this.showDetail(false);
+      }
       this.explain();
     });
     this.render();

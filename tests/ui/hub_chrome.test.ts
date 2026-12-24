@@ -356,6 +356,35 @@ describe('SIGN IN and the notice on a phone', () => {
   });
 });
 
+describe('an open explanation when a run starts', () => {
+  for (const [how, open] of [
+    ['opened by itself', (chrome: HubChrome) => {
+      Display.setTouch(true);
+      HubClient.visitEnded = true;
+      HubClient.stateChanged.emit();
+      expect(chrome.detail.style.display).toBe('');
+    }],
+    ['opened by the player', (chrome: HubChrome) => {
+      HubClient.visitEnded = true;
+      HubClient.stateChanged.emit();
+      (chrome.notice as unknown as FakeElement).fire('click');
+      expect(chrome.detail.style.display).toBe('');
+    }],
+  ] as const) {
+    it(`${how} on the title: it closes, and the notice stays`, () => {
+      const { chrome } = makeChrome();
+      open(chrome);
+      SceneRouter.changeTo('zone_select');
+      tree.advance(2);
+      expect(chrome.detail.style.display).toBe(''); // still a menu
+      SceneRouter.openScene(PLAY_SCENE);
+      tree.advance(2);
+      expect(chrome.detail.style.display).toBe('none');
+      expect(chrome.notice.style.display).toBe('');
+    });
+  }
+});
+
 describe('RETURN TO HUB', () => {
   it('from a menu goes straight to the hub, with no question', () => {
     const exit = vi.spyOn(HubClient, 'exitToHub').mockImplementation(async () => undefined);
