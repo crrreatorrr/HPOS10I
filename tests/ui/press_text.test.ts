@@ -122,6 +122,17 @@ it('ITEMS prints whole letters, and every name and state fits its row and its bo
       expect(Fonts.ink.measure(name) + (touch ? 0 : Fonts.ink.measure(state))).toBeLessThanOrEqual(touch ? 113 : 209);
     }
   }
+  // A worn title has the player's name in its box: a long name is cut, the title is not.
+  hub.plaza = { title: 'fighter_duelist_title' };
+  hub.account = { name: 'W'.repeat(60) };
+  await enter(hub);
+  title.items.open();
+  await settle();
+  title.items.refresh();
+  title.items.menu.setFocus(2);
+  const box = printed(title).map((l) => l.text).find((t) => t.endsWith(', DUELIST'))!;
+  expect(box).toMatch(/^W+\.\.\., DUELIST$/);
+  expect(Fonts.ink.measure(box)).toBeLessThanOrEqual(113);
   Display.reset(false);
   title.queueFree();
   HubClient.shutdown();

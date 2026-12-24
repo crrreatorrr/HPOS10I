@@ -104,10 +104,15 @@ export class ItemsPage {
   }
 
   private row(def: ItemDef): MenuItem {
-    const name = `${isTitle(def) && !def.uses[GAME_ID] ? 'TITLE: ' : ''}${def.name}`.toUpperCase();
+    const title = isTitle(def) && !def.uses[GAME_ID];
+    const name = `${title ? 'TITLE: ' : ''}${def.name}`.toUpperCase();
     const value = () => this.stateOf(def);
     return {
-      label: () => fit(name, Display.isTouch ? BOX_W : ROW_W - 8 - Fonts.ink.measure(value()), Fonts.ink),
+      label: () => {
+        if (!Display.isTouch) return fit(name, ROW_W - 8 - Fonts.ink.measure(value()), Fonts.ink);
+        // The boxes leave no room for the line that says who the player is: his title's own box says it.
+        return title && this.isWorn(def) ? this.player(BOX_W).toUpperCase() : fit(name, BOX_W, Fonts.ink);
+      },
       value,
       rect: new Rect2(),
       // It answers with the sound of what came of it.
@@ -169,8 +174,8 @@ export class ItemsPage {
   }
 
   /** Who the player is, with his title. This page is the only place where the game shows his name. */
-  private player(): string {
-    return fit(Items.playerName ?? 'Guest', CONTEXT_W, Fonts.ink, Items.title ? `, ${Items.title}` : '');
+  private player(width = CONTEXT_W): string {
+    return fit(Items.playerName ?? 'Guest', width, Fonts.ink, Items.title ? `, ${Items.title}` : '');
   }
 
   view(base: Pick<SheetView, 'stamp' | 'action'>): SheetView {

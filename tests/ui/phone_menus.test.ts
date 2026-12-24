@@ -63,6 +63,20 @@ function expectTargets(targets: Target[], where: string): void {
 
 const itemTargets = (menu: MenuList): Target[] => menu.items.filter((it) => it.visible !== false).map((it) => ({ name: labelOf(it), rect: it.rect }));
 
+/** The words on what `root` draws now. */
+function printed(root: Node): string[] {
+  const words: string[] = [];
+  const spies = [Fonts.ink, Fonts.small].map((font) => vi.spyOn(font, 'draw').mockImplementation((_g, text) => void words.push(text)));
+  const g = new Gfx(new Proxy({}, { get: () => () => undefined }) as unknown as CanvasRenderingContext2D);
+  const draw = (n: Node): void => {
+    (n as Partial<Node2D>).draw?.(g);
+    n.children.forEach(draw);
+  };
+  draw(root);
+  for (const spy of spies) spy.mockRestore();
+  return words;
+}
+
 /** A sheet and what it shows, out of a screen. */
 interface Sheeted { sheet: TicketSheet; view: () => SheetView; }
 const sheetOf = (screen: ZoneSelect | PauseMenu): Sheeted => {
@@ -172,6 +186,8 @@ for (const [name, w, h, insets] of PHONES) {
     it('ITEMS, from the title settings and the pause menu: its row, its list, and a tap puts an item on and takes it off', async () => {
       SceneRouter.currentId = 'gameplay';
       const hub = richHub();
+      hub.plaza = { title: 'fighter_duelist_title' };
+      hub.account = { name: 'Mika', matureOk: false };
       await enter(hub);
       const title = tree.changeSceneNow(() => new ZoneSelect(true)) as ZoneSelect;
       title.showSettings();
@@ -188,6 +204,10 @@ for (const [name, w, h, insets] of PHONES) {
         tree.advance(2);
         expect(screen.page).toBe('items');
         const page = screen.items;
+        // The title with the player's name, before he has tapped anything.
+        const words = printed(screen);
+        expect(words).toContain('MIKA, DUELIST');
+        expect(words).toContain('WORN');
         expect(everyPage({ sheet, view }, (t, i) => expectTargets(t, `items page ${i + 1}`))).toEqual(visible(page.menu));
         page.menu.reset(0);
         tree.advance(2);
