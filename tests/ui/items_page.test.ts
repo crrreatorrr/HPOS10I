@@ -15,10 +15,12 @@ import { Input, type Action } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
 import { tree } from '../../src/runtime/tree';
 import { labelOf, type MenuList } from '../../src/ui/common/menu';
+import { Display } from '../../src/ui/display';
 import { FullScreen } from '../../src/ui/fullscreen';
 import { FAILED_HINT, ITEMS_LABEL, ItemsPage, lateLine, LOADING_HINT, OLD_LIST_HINT, REFUSED } from '../../src/ui/items/items_page';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
+import type { SheetView, TicketSheet } from '../../src/ui/ticket_press/press';
 import { settingValue } from '../../src/ui/ticket_press/settings';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 import { CATALOG, enter, ItemsHub, richHub, settle, type Trouble } from '../items/items_hub';
@@ -47,6 +49,7 @@ afterEach(() => {
   HubClient.shutdown();
   FullScreen.use(null, null);
   Input.releaseAll();
+  Display.reset(false);
   tree.paused = false;
   SceneRouter.zoneId = '';
   SceneRouter.currentId = scene;
@@ -68,7 +71,7 @@ async function openPage(hub: ItemsHub, wait = false): Promise<ItemsPage> {
   pause.main.setFocus(pause.main.items.findIndex((it) => labelOf(it) === ITEMS_LABEL), true);
   key('ui_accept');
   expect(pause.page).toBe('items');
-  if (!wait) await arrive();
+  if (!wait) await arrive(READY);
   return pause.items;
 }
 
@@ -79,10 +82,12 @@ function resume(): void {
 }
 
 /** Lets the hub's answers arrive, and the page see them. */
-async function arrive(): Promise<void> {
+async function arrive(frames = 2): Promise<void> {
   await settle();
-  tree.advance(2);
+  tree.advance(frames);
 }
+/** The page is up, and long enough for a press to count. */
+const READY = 33;
 
 function focusOn(page: ItemsPage, label: string): void {
   const index = page.menu.items.findIndex((it) => labelOf(it) === label);
@@ -280,6 +285,48 @@ describe('an inventory that did not load', () => {
     await arrive();
     expect(hub.calls).toEqual(['getInventory']);
     expect(rows(page).SCRAPJAW).toBe('OWNED');
+  });
+
+  it('a press meant for BACK a moment later puts nothing on, by keys or by touch; BACK itself still works', async () => {
+    for (const [frames, touch] of [[1, false], [6, false], [25, false], [1, true], [25, true]] as const) {
+      const where = `${frames} frames, ${touch ? 'touch' : 'keys'}`;
+      const hub = richHub();
+      let open: () => void = () => undefined;
+      hub.gate = new Promise((done) => (open = done));
+      const page = await openPage(hub, true);
+      Display.setTouch(touch);
+      tree.advance(1);
+      expect(labelOf(page.menu.focused!), where).toBe('BACK');
+      const { sheet, view } = pause as unknown as { sheet: TicketSheet; view(): SheetView };
+      const box = (label: string) => sheet.targets(view.call(pause)).find((t) => t.name === label)!.rect.center;
+      const back = touch ? box('BACK') : null;
+      const press = () => {
+        if (!back) return key('ui_accept');
+        for (const phase of ['down', 'up'] as const) {
+          Input.pointerEvent(back, phase, 1, true);
+          tree.advance(1);
+        }
+      };
+      open();
+      await settle();
+      tree.advance(frames);
+      press();
+      await arrive();
+      expect(hub.calls, where).toEqual(['getInventory']);
+      expect(hub.row, where).toEqual({});
+      expect(pause.page, where).toBe('items');
+      // Half a second later the same press counts.
+      tree.advance(31);
+      press();
+      await arrive();
+      expect(hub.calls, where).toEqual(['getInventory', 'equipItem']);
+      resume();
+      Display.setTouch(false);
+    }
+    // Only putting something on waits.
+    await openPage(richHub());
+    key('ui_cancel');
+    expect(pause.page).toBe('main');
   });
 
   it('a visit that ends with the page open says so, without a list', async () => {

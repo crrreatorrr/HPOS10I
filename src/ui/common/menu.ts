@@ -140,6 +140,11 @@ export class MenuList {
     }
   }
 
+  /** Seconds since reset(). */
+  get age(): number {
+    return this.clock;
+  }
+
   /** True while input is ignored (the opening frame, or the grace time). */
   isSettling(): boolean {
     return tree.processFrames === this.armedFrame || this.clock < this.grace;

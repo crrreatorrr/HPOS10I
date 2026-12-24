@@ -32,6 +32,9 @@ export const REFUSED: Readonly<Record<Exclude<WearResult, 'saved'>, string>> = {
   no_answer: 'THE HUB DID NOT ANSWER. IT MAY BE SAVED. TRY AGAIN.',
 };
 
+/** Seconds an item cannot be chosen after the list came up on its own: the press may be meant for the BACK that was there. */
+const ARRIVAL_PAUSE = 0.5;
+
 /** Room for the footer line, the line under the page's name, a row and a touch box, in px. */
 const FOOTER_W = 414;
 const CONTEXT_W = 184;
@@ -61,6 +64,8 @@ export class ItemsPage {
   private message: { text: string; row: number } | null = null;
   private seen = -1;
   private hadList = false;
+  /** The rows came up under the player's finger less than ARRIVAL_PAUSE ago. */
+  private arriving = false;
   private frame = -1;
 
   constructor(private readonly back: () => void) {
@@ -70,6 +75,7 @@ export class ItemsPage {
   /** The page is opened: asks the hub again, and shows the last list meanwhile. */
   open(): void {
     this.message = null;
+    this.arriving = false;
     void Items.load();
     this.build();
     this.menu.reset(0);
@@ -79,14 +85,16 @@ export class ItemsPage {
   refresh(): void {
     this.frame = tree.processFrames;
     if (this.message && this.message.row !== this.menu.focus) this.message = null;
+    if (this.menu.age >= ARRIVAL_PAUSE) this.arriving = false;
     if (this.seen === Items.revision) return;
     const focused = this.menu.focused?.data;
     const waited = !this.hadList;
     this.build();
     const again = this.menu.items.findIndex((it) => it.data === focused);
-    // The list has arrived under the player's finger: a press that is on its way must not hit it.
-    if (waited || again < 0) this.menu.reset(0);
-    else this.menu.focus = again;
+    if (waited || again < 0) {
+      this.menu.reset(0);
+      this.arriving = true;
+    } else this.menu.focus = again;
     if (Items.state === 'failed' && this.hadList && !this.message) this.say(OLD_LIST_HINT);
   }
 
@@ -133,7 +141,7 @@ export class ItemsPage {
   }
 
   private async choose(def: ItemDef): Promise<void> {
-    if (Items.saving !== null) return;
+    if (Items.saving !== null || this.arriving) return;
     this.message = null;
     const slot = slotOf(def);
     if (slot === null || !Items.owns(def.id)) {

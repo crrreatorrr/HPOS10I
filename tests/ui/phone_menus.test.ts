@@ -210,7 +210,8 @@ for (const [name, w, h, insets] of PHONES) {
         expect(words).toContain('WORN');
         expect(everyPage({ sheet, view }, (t, i) => expectTargets(t, `items page ${i + 1}`))).toEqual(visible(page.menu));
         page.menu.reset(0);
-        tree.advance(2);
+        // A list that has just come up takes no choice for half a second.
+        tree.advance(33);
         for (const worn of ['pet_scrapjaw', null]) {
           tap(find('SCRAPJAW')!);
           await settle();
