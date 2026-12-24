@@ -16,6 +16,7 @@ import { Node } from '../../src/runtime/node';
 import { tree } from '../../src/runtime/tree';
 import { labelOf, type MenuList } from '../../src/ui/common/menu';
 import { menuLabels } from '../../src/ui/common/standard_items';
+import { Display } from '../../src/ui/display';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
 import { ImportQuestion } from '../../src/ui/zone_select/import_question';
@@ -464,6 +465,43 @@ describe('the question about this browser\'s progress', () => {
     expect(offer.accept).not.toHaveBeenCalled();
     expect(offer.decline).not.toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it('a phone held upright: nobody can read it under "turn your device", so it waits and no tap answers it', () => {
+    const upright = vi.spyOn(Display, 'isPortrait').mockReturnValue(true);
+    const tap = (label: string) => {
+      const { center } = title().question!.menu.items.find((i) => i.label === label)!.rect;
+      for (const phase of ['down', 'up'] as const) {
+        Input.pointerEvent(center, phase, 1, true);
+        tree.advance(1);
+      }
+    };
+    Display.reset(true);
+    try {
+      const offer = offerOf();
+      HubClient.importOffer = offer;
+      wait();
+      expect(title().question!.isOpen()).toBe(false);
+      upright.mockReturnValue(false);
+      wait();
+      expect(title().question!.isOpen()).toBe(true);
+
+      upright.mockReturnValue(true);
+      wait();
+      for (const label of ['ADD IT', 'NOT MINE', 'ASK ME LATER']) tap(label);
+      expect(title().question!.isOpen()).toBe(true);
+      // Turned back, it takes no tap for its first moment again.
+      upright.mockReturnValue(false);
+      tap('ADD IT');
+      expect(HubClient.importOffer).toBe(offer);
+      wait();
+      tap('NOT MINE');
+      expect(title().question!.isOpen()).toBe(false);
+      expect(offer.accept).not.toHaveBeenCalled();
+      expect(offer.decline).toHaveBeenCalledTimes(1);
+    } finally {
+      Display.reset(false);
+    }
   });
 
   it('NOT MINE declines, and neither answer comes back on this page', async () => {

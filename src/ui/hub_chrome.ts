@@ -6,7 +6,8 @@
 // (HubClient.hubNotice(): NOT CONNECTED, NOT SAVING, VISIT ENDED, SAVE NOT
 // SYNCED, SAVE OFFLINE or SAVE FAILED), with what it means as its tooltip and accessible name.
 // A click or tap on it shows that under the bar. A phone has no tooltips, so in touch mode a new
-// notice also opens it once by itself, on the next menu (never over a run). It closes when a run starts.
+// notice also opens it once by itself, on the next menu (never over a run, and not over the title's question
+// about this device's progress: then it opens once that is answered). It closes when a run starts.
 // With nothing wrong the same place tells of a new item (NEW ITEM, in green): what it is and where it
 // works opens by itself on every device, and the notice goes when the next run starts from that menu.
 //
@@ -36,6 +37,7 @@ import { signInLabel } from './common/standard_items';
 import { Display } from './display';
 import { HUD_RIGHT_X } from './hud/hud';
 import { touchLayout } from './touch_controls/layout';
+import { ImportQuestion } from './zone_select/import_question';
 
 export const CHROME_ID = 'hub-chrome';
 export const RETURN_LABEL = 'RETURN TO HUB';
@@ -285,6 +287,13 @@ export class HubChrome {
       this.explain();
       this.place();
     });
+    ImportQuestion.changed.connect(() => {
+      if (ImportQuestion.onScreen()) {
+        // Opened by itself and still open: nobody has read it to the end.
+        if (this.detailTimer) this.unread = true;
+        this.showDetail(false);
+      } else this.explain();
+    });
     this.render();
     this.place();
   }
@@ -311,9 +320,9 @@ export class HubChrome {
     this.detail.style.display = on ? '' : 'none';
   }
 
-  /** A new notice opens its explanation for a while, once there is no run under it. */
+  /** A new notice opens its explanation for a while, once there is no run and no question under it. */
   private explain(): void {
-    if (!this.unread || SceneRouter.inGameplay()) return;
+    if (!this.unread || SceneRouter.inGameplay() || ImportQuestion.onScreen()) return;
     this.unread = false;
     this.showDetail(true);
     this.detailTimer = setTimeout(() => this.showDetail(false), DETAIL_MS);

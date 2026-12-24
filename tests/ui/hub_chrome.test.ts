@@ -8,6 +8,7 @@ import type { HubSdk, HubSessionInfo, TicketBalanceResult } from '@hub-sdk';
 import { SceneRouter } from '../../src/core/scene_router';
 import { Scenes } from '../../src/core/scenes';
 import { GAME_ID, HubClient } from '../../src/hub/hub_client';
+import type { ImportResult } from '../../src/hub/sdk_next';
 import { memoryStore, Storage } from '../../src/hub/storage';
 import { Input } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
@@ -269,6 +270,88 @@ describe('a new item in the hub bar', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('an explanation while the title asks about this device\'s progress', () => {
+  const question = () => (tree.currentScene as ZoneSelect).question!;
+  const press = (label: string) => question().menu.items.find((i) => i.label === label)!.onSelect!();
+  const offer = (accept: () => Promise<ImportResult> = async () => 'imported') => {
+    HubClient.importOffer = { accountName: 'kenji', summary: ['3 acts'], accept, decline: async () => undefined };
+    tree.advance(2);
+    expect(question().isOpen()).toBe(true);
+  };
+  /** The hub has just given an item. */
+  const news = () => {
+    vi.spyOn(HubClient, 'hubNotice').mockReturnValue({ text: 'NEW ITEM', detail: 'You earned a thing.', good: true });
+    HubClient.stateChanged.emit();
+  };
+  const shown = (el: HTMLElement) => el.style.display !== 'none';
+
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('stays closed over the question, and opens once that is answered', () => {
+    const { chrome } = makeChrome();
+    offer();
+    news();
+    expect(shown(chrome.notice)).toBe(true);
+    expect(shown(chrome.detail)).toBe(false);
+    press('ASK ME LATER');
+    expect(shown(chrome.detail)).toBe(true);
+    vi.advanceTimersByTime(DETAIL_MS);
+    expect(shown(chrome.detail)).toBe(false);
+  });
+
+  it('open already, it makes way for the question and comes back after it for its whole time', () => {
+    const { chrome } = makeChrome();
+    news();
+    expect(shown(chrome.detail)).toBe(true);
+    vi.advanceTimersByTime(DETAIL_MS - 100);
+    offer();
+    expect(shown(chrome.detail)).toBe(false);
+    vi.advanceTimersByTime(DETAIL_MS);
+    press('NOT MINE');
+    expect(shown(chrome.detail)).toBe(true);
+    vi.advanceTimersByTime(DETAIL_MS - 100);
+    expect(shown(chrome.detail)).toBe(true);
+  });
+
+  it('read to the end before the question, it does not come back', () => {
+    const { chrome } = makeChrome();
+    news();
+    vi.advanceTimersByTime(DETAIL_MS);
+    offer();
+    press('ASK ME LATER');
+    expect(shown(chrome.detail)).toBe(false);
+  });
+
+  it('waits for the word on what became of ADD IT, too', async () => {
+    const { chrome } = makeChrome();
+    let added: (r: ImportResult) => void = () => {};
+    offer(() => new Promise((done) => (added = done)));
+    press('ADD IT');
+    news();
+    expect(shown(chrome.detail)).toBe(false);
+    added('imported');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(question().menu.items.map((i) => i.label)).toEqual(['OK']);
+    expect(shown(chrome.detail)).toBe(false);
+    press('OK');
+    expect(shown(chrome.detail)).toBe(true);
+  });
+
+  it('a title that goes with its question holds nothing up, also when the answer comes later', async () => {
+    const { chrome } = makeChrome();
+    let added: (r: ImportResult) => void = () => {};
+    offer(() => new Promise((done) => (added = done)));
+    press('ADD IT');
+    SceneRouter.changeTo('zone_select');
+    tree.advance(2);
+    added('imported');
+    await vi.advanceTimersByTimeAsync(0);
+    news();
+    expect(shown(chrome.detail)).toBe(true);
   });
 });
 
