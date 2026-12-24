@@ -7,9 +7,9 @@ import { GameState } from '../../src/core/game_state';
 import { SceneRouter } from '../../src/core/scene_router';
 import { Settings } from '../../src/core/settings';
 import { ZoneRegistry } from '../../src/core/zone_registry';
-import { GhostRaces } from '../../src/ghost/races';
+import { GhostRaces, RACE_ACT } from '../../src/ghost/races';
 import { HubClient } from '../../src/hub/hub_client';
-import { memoryStore, Storage } from '../../src/hub/storage';
+import { memoryStore, SAVE_KEYS, Storage } from '../../src/hub/storage';
 import { Fonts } from '../../src/runtime/font';
 import { Input, type Action } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
@@ -18,12 +18,12 @@ import type { Rect2 } from '../../src/runtime/vec2';
 import { labelOf, type MenuList } from '../../src/ui/common/menu';
 import { Display } from '../../src/ui/display';
 import { FullScreen } from '../../src/ui/fullscreen';
-import { chosenHint, rivalHint, rivalValue } from '../../src/ui/rivals/race_words';
+import { chosenHint, raceInstead, rivalHint, rivalValue } from '../../src/ui/rivals/race_words';
 import * as page from '../../src/ui/rivals/rivals_page';
 import { registerUiScenes } from '../../src/ui/setup';
 import { BOX_W, ROW_W } from '../../src/ui/ticket_press/fit';
 import { FOOTER_LINES, FOOTER_W, type SheetView, type TicketSheet } from '../../src/ui/ticket_press/press';
-import { settingValue } from '../../src/ui/ticket_press/settings';
+import { GHOST_SHARED_HELP, OPTION_ROWS, settingHint, settingItems, settingValue } from '../../src/ui/ticket_press/settings';
 import { computeMetrics, NO_INSETS, Viewport } from '../../src/ui/viewport';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 import { busyHub, enter, RaceHub, row, SAMPLE_TEXT, settle } from '../ghost/race_hub';
@@ -32,6 +32,8 @@ import { busyHub, enter, RaceHub, row, SAMPLE_TEXT, settle } from '../ghost/race
 let clock = 0;
 /** Frames until rows that came up on their own take a press. */
 const READY = 33;
+const OWN_KEY = `${SAVE_KEYS.ghost}${RACE_ACT}`;
+const GHOST_ROW = OPTION_ROWS.find((r) => r.key === 'ghost')!;
 
 const labels = (menu: MenuList) => menu.items.filter((it) => it.visible !== false).map(labelOf);
 const rows = (screen: ZoneSelect) => screen.rivals.menu.items.map((it) => [labelOf(it), settingValue(it)].filter(Boolean).join(' / '));
@@ -42,7 +44,9 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.advanceTimersByTime((clock += 600_000));
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
+  // Somebody who has a best run of the act on this device.
   Storage.use(memoryStore());
+  Storage.store.setItem(OWN_KEY, SAMPLE_TEXT);
   Settings.reset();
   HubClient.shutdown();
   GameState.resetGame();
@@ -196,7 +200,7 @@ describe('the page', () => {
     const screen = await openPage(hub);
     expect(rows(screen)).toEqual(['MY BEST / CHOSEN', 'ANN / FRIEND 0:55.38', 'BOB / FRIEND 1:00.00', 'ZOE / TOP 0:50.00', 'MAX / TOP 0:56.66', 'BACK']);
     expect(labelOf(screen.rivals.menu.focused!)).toBe('MY BEST');
-    expect(screen.rivals.hint()).toBe('YOUR BEST RUN ON THIS DEVICE.');
+    expect(screen.rivals.hint()).toBe(`YOUR BEST RUN ON THIS DEVICE. ${page.FIRST_HINT}`);
     key('ui_down');
     expect(screen.rivals.hint()).toBe('CHOOSE TO RACE ANN.');
     key('ui_accept');
@@ -245,7 +249,7 @@ describe('the page', () => {
     expect(screen.rivals.hint()).toBe(page.LOADING_HINT);
     await arrive();
     expect(rows(screen)).toEqual(['MY BEST / CHOSEN', 'TRY AGAIN', 'BACK']);
-    expect(screen.rivals.hint()).toBe(page.FAILED_HINT);
+    expect(screen.rivals.hint()).toBe(`${page.FAILED_HINT}, OR RACE YOUR OWN BEST RUN.`);
     focusOn(screen.rivals.menu, 'TRY AGAIN');
     key('ui_accept');
     await arrive();
@@ -268,6 +272,87 @@ describe('the page', () => {
     const guests = new RaceHub();
     guests.guest = true;
     expect((await openPage(guests)).rivals.hint()).toBe(page.EMPTY_HINT);
+  });
+
+  it('promises no own best run where this device has none', async () => {
+    Storage.store.removeItem(OWN_KEY);
+    const hub = busyHub();
+    hub.trouble['ghosts.list'] = ['offline'];
+    const ann = { userId: 'ann', name: 'ANN', ticks: 3323 };
+    await enter(hub);
+    expect([rivalValue(), rivalHint()]).toEqual(['MY BEST: NO RUN', 'YOU HAVE NO RUN ON THIS DEVICE YET. CHOOSE A FRIEND OR ONE OF THE BEST TO RACE.']);
+    const screen = await openPage(hub);
+    expect(rows(screen)).toEqual(['MY BEST / CHOSEN, NO RUN', 'TRY AGAIN', 'BACK']);
+    expect(screen.rivals.hint()).toBe(`${page.FAILED_HINT}.`);
+    await GhostRaces.load();
+    await arrive(READY);
+    expect(screen.rivals.hint()).toBe(`YOU HAVE NO RUN ON THIS DEVICE YET. ${page.FIRST_HINT}`);
+    focusOn(screen.rivals.menu, 'ANN');
+    hub.trouble['ghosts.get'] = ['offline'];
+    key('ui_accept');
+    expect(screen.rivals.hint()).toBe('THE GHOST OF ANN IS LOADING. UNTIL IT IS HERE YOU RACE NO GHOST.');
+    await arrive();
+    expect(rows(screen).slice(0, 2)).toEqual(['MY BEST / NO RUN YET', 'ANN / NOT HERE']);
+    expect(screen.rivals.hint()).toBe('THE GHOST OF ANN DID NOT LOAD, SO YOU RACE NO GHOST. CHOOSE IT AGAIN TO RETRY.');
+    expect(rivalValue()).toBe('ANN: NOT HERE');
+    hub.texts.delete('ann');
+    await GhostRaces.choose(ann);
+    expect([rivalValue(), rivalHint()]).toEqual(['ANN: NOT HERE', 'ANN HAS NO GHOST FOR THIS ACT NOW, SO YOU RACE NO GHOST.']);
+    // A run that this version cannot race is none.
+    Storage.store.setItem(OWN_KEY, SAMPLE_TEXT.replace('CQDA', 'CQDB'));
+    expect(rivalValue()).toBe('ANN: NOT HERE');
+    Storage.store.setItem(OWN_KEY, SAMPLE_TEXT);
+    expect(rivalValue()).toBe('MY BEST, NOT ANN');
+    Storage.store.removeItem(OWN_KEY);
+    hub.end();
+    tree.advance(1);
+    expect(screen.rivals.hint()).toBe(`${page.ENDED_HINT} YOU RACE NO GHOST.`);
+  });
+
+  it('says that others can race the player\'s runs before the first one goes, and what GHOST off does', async () => {
+    const hub = busyHub();
+    const screen = await openPage(hub);
+    const said = () => [settingHint(ghostRow()), screen.rivals.hint()];
+    const ghostRow = () => settingItems().find((it) => it.data === GHOST_ROW)!;
+    expect(said()).toEqual([GHOST_SHARED_HELP, `YOUR BEST RUN ON THIS DEVICE. ${page.FIRST_HINT}`]);
+    Settings.data.ghost = false;
+    expect(said()).toEqual([GHOST_SHARED_HELP, page.GHOST_OFF_HINT]);
+    // One that went before stays at the hub.
+    hub.mine = row('player', 3000);
+    await GhostRaces.load();
+    tree.advance(1);
+    expect(screen.rivals.hint()).toBe(`${page.NOT_SENT_HINT} OTHERS CAN RACE YOUR RUN OF 0:50.00.`);
+    focusOn(screen.rivals.menu, 'ANN');
+    expect(screen.rivals.hint()).toBe(page.GHOST_OFF_HINT);
+    focusOn(screen.rivals.menu, 'MY BEST');
+    Settings.data.ghost = true;
+    expect(screen.rivals.hint()).toBe('YOUR BEST RUN ON THIS DEVICE. OTHERS CAN RACE YOUR RUN OF 0:50.00.');
+    // Nothing of a guest is sent, and without the hub nothing is: the words are what they were.
+    const guests = busyHub();
+    guests.guest = true;
+    const guest = await openPage(guests);
+    expect([settingHint(ghostRow()), guest.rivals.hint()]).toEqual([GHOST_ROW.help, 'YOUR BEST RUN ON THIS DEVICE.']);
+    HubClient.shutdown();
+    expect(settingHint(ghostRow())).toBe('RACE YOUR BEST RUN ON THIS DEVICE');
+    guests.guest = false;
+    await enter(guests, 'old');
+    expect(settingHint(ghostRow())).toBe('RACE YOUR BEST RUN ON THIS DEVICE');
+  });
+
+  it('gives a rival one name: the one in the newest list', async () => {
+    const hub = busyHub();
+    const screen = await openPage(hub);
+    focusOn(screen.rivals.menu, 'ANN');
+    key('ui_accept');
+    await arrive();
+    key('ui_cancel');
+    hub.friends = [row('ann', 3323, '')];
+    key('ui_accept');
+    await arrive(READY);
+    expect(rows(screen)[1]).toBe('PLAYER ANN / CHOSEN 0:55.38');
+    expect(screen.rivals.hint()).toBe('YOU RACE PLAYER ANN FROM THE NEXT START OF THIS ACT.');
+    key('ui_cancel');
+    expect(settingValue(screen.options.focused!)).toBe('PLAYER ANN 0:55.38');
   });
 
   it('a guest can choose a rival', async () => {
@@ -324,7 +409,7 @@ describe('the page', () => {
     hub.end();
     tree.advance(1);
     expect(rows(screen)).toEqual(['BACK']);
-    expect(screen.rivals.hint()).toBe(page.ENDED_HINT);
+    expect(screen.rivals.hint()).toBe(`${page.ENDED_HINT} YOU RACE YOUR OWN BEST RUN.`);
     expect(GhostRaces.rival).toBeNull();
     key('ui_accept');
     expect(screen.page).toBe('settings');
@@ -338,7 +423,7 @@ describe('the page', () => {
     key('ui_accept');
     await arrive();
     expect(rows(screen)).toEqual(['BACK']);
-    expect(screen.rivals.hint()).toBe(page.OFF_HINT);
+    expect(screen.rivals.hint()).toBe(`${page.OFF_HINT} YOU RACE YOUR OWN BEST RUN.`);
   });
 
   it('asks the hub of a visit that begins under the open page: the session goes on, or another player comes', async () => {
@@ -471,6 +556,27 @@ describe('a long list', () => {
       }
     }
   });
+
+  it('never makes the RIVAL row or MY BEST wider than their places, with an own run and without', async () => {
+    const hub = fullHub();
+    const screen = await openPage(hub);
+    const seen = new Set<string>();
+    for (const own of [true, false]) {
+      if (!own) Storage.store.removeItem(OWN_KEY);
+      for (const trouble of [null, 'none', 'offline'] as const) {
+        if (trouble === 'offline') hub.trouble['ghosts.get'] = ['offline'];
+        await GhostRaces.choose(trouble && GhostRaces.list!.friends[1]!);
+        for (const touch of [false, true]) {
+          Display.setTouch(touch);
+          for (const [label, value] of [['RIVAL', rivalValue()], ['MY BEST', settingValue(screen.rivals.menu.items[0]!)]] as const) {
+            seen.add(value.replace(/W+/, 'W'));
+            expect(Fonts.ink.measure(value) + (touch ? 0 : 8 + Fonts.ink.measure(label)), `${label} ${value}`).toBeLessThanOrEqual(touch ? BOX_W : ROW_W);
+          }
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(['', 'CHOSEN', 'CHOSEN, NO RUN', 'MY BEST', 'MY BEST, NOT W...', 'MY BEST: NO RUN', 'NO RUN YET', 'W... 0:55.38', 'W...: NOT HERE'].sort());
+  });
 });
 
 it('no text under the sheet is longer than its two lines, and every letter is in the font', async () => {
@@ -480,8 +586,14 @@ it('no text under the sheet is longer than its two lines, and every letter is in
   };
   await enter(busyHub());
   const name = 'W'.repeat(24);
-  const lines: string[] = [page.LOADING_HINT, page.FAILED_HINT, page.OLD_LIST_HINT, `${page.EMPTY_HINT} ${page.FIRST_HINT}`, page.ENDED_HINT, page.OFF_HINT, page.GHOST_OFF_HINT, rivalHint()];
-  for (const state of ['loading', 'ready', 'failed', 'gone'] as const) lines.push(chosenHint({ userId: 'w', name, ticks: 35_999, state }));
+  const mine = 'OTHERS CAN RACE YOUR RUN OF 9:59.98.';
+  const lines: string[] = [page.LOADING_HINT, page.OLD_LIST_HINT, page.GHOST_OFF_HINT, GHOST_SHARED_HELP, `${page.FAILED_HINT}, OR RACE YOUR OWN BEST RUN.`, `${page.NOT_SENT_HINT} ${mine}`];
+  for (const about of [page.EMPTY_HINT, 'YOU HAVE NO RUN ON THIS DEVICE YET.', 'YOUR BEST RUN ON THIS DEVICE.']) lines.push(`${about} ${page.FIRST_HINT}`, `${about} ${mine}`);
+  for (const own of [true, false]) {
+    if (!own) Storage.store.removeItem(OWN_KEY);
+    lines.push(rivalHint(), ...[page.ENDED_HINT, page.OFF_HINT].map((why) => `${why} ${raceInstead()}.`));
+    for (const state of ['loading', 'ready', 'failed', 'gone'] as const) lines.push(chosenHint({ userId: 'w', name, ticks: 35_999, state }));
+  }
   for (const text of lines) {
     const wrapped = Fonts.small.wrap(text, FOOTER_W);
     expect(wrapped.length, text).toBeLessThanOrEqual(FOOTER_LINES);

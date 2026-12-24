@@ -11,13 +11,16 @@
 // ghost it began with.
 //
 // The own run goes out after the board has taken its time, once, when it is faster than the ghost the
-// hub has. A run that does not get there is lost, and the next one goes: there is no second try.
+// hub has. A run that does not get there is lost, and the next one goes: there is no second try. GHOST off
+// stops this as well: then nobody gets a new run of the player.
 
 import { GameState } from '../core/game_state';
+import { Settings } from '../core/settings';
 import { BOARD_ACT, BOARD_ZONE, HubClient } from '../hub/hub_client';
 import type { HubSdkNext } from '../hub/sdk_next';
 import { decodeGhost, GHOST_VERSION, MAX_TICKS } from './ghost_codec';
 import { runFinished, runStarted, type FinishedRun, type StartedRun } from './ghost_run';
+import { GhostStore } from './ghost_store';
 import { GhostRival } from './rival';
 
 /** The one act with races, as the ghosts name it, and as the hub does. */
@@ -33,6 +36,11 @@ const COURSE = { track: RACE_TRACK, course: RACE_LAYOUT.toString(16) };
 /** The hub takes a ghost every 5 s, and answers 30 lists and 30 ghosts a minute. Refused calls count too. */
 export const PUT_EVERY_MS = 5000;
 export const ASKS_A_MINUTE = 30;
+/**
+ * The hub is asked about the chosen rival again when an attempt starts this long after the last time:
+ * he may have blocked the player, have a faster ghost or be gone from the board.
+ */
+export const RIVAL_CHECK_MS = 120_000;
 /** The most rows it sends. */
 const MOST_FRIENDS = 20;
 const MOST_BEST = 5;
@@ -114,6 +122,10 @@ class GhostRacesImpl {
   private waiting: { runId: string; text: string } | null = null;
   private sending: Promise<void> = Promise.resolve();
   private nextPut = 0;
+  /** When the hub was last asked about the rival. */
+  private checked = 0;
+  /** The last stored run that was read for ownTicks. */
+  private own: { text: string | null; ticks: number | null } = { text: null, ticks: null };
   private readonly asked = new Map<string, number[]>();
 
   constructor() {
@@ -129,6 +141,19 @@ class GhostRacesImpl {
     return this.sdk() !== null;
   }
 
+  /** Whether a run of this player can go to the hub, for others to race. */
+  get shares(): boolean {
+    return this.available && Settings.data.ghost && !HubClient.playsAsGuest;
+  }
+
+  /** The time of the own best run on this device, which is raced without a rival; null when there is none. */
+  get ownTicks(): number | null {
+    const text = GhostStore.text(RACE_ACT);
+    // Read once: a menu asks on every frame.
+    if (text !== this.own.text) this.own = { text, ticks: text === null ? null : (decodeGhost(text, RACE_ACT, RACE_LAYOUT)?.ticks ?? null) };
+    return this.own.ticks;
+  }
+
   /** The race of the attempt under way, for the words at the start and at the goal. Only its own player's. */
   get race(): Race | null {
     return this.current?.player === HubClient.playerId ? this.current : null;
@@ -138,6 +163,7 @@ class GhostRacesImpl {
   load(): Promise<void> {
     if (this.loading) return this.loading;
     const visit = this.visit;
+    this.checked = performance.now();
     this.set('loading');
     this.loading = this.ask('ghosts.list', { ...COURSE, format: GHOST_VERSION }).then((answer) => {
       if (visit !== this.visit) return;
@@ -149,10 +175,12 @@ class GhostRacesImpl {
       const seen = new Set<string>();
       const mine = (answer.mine as { time?: unknown } | null | undefined)?.time;
       this.list = { mine: isTicks(mine) ? mine : null, friends: racers(answer.friends, MOST_FRIENDS, seen), best: racers(answer.best, MOST_BEST, seen) };
-      this.set('ready');
-      // He has a faster ghost by now, or none the player may race: the hub knows which.
       const rival = this.rival;
       const row = [...this.list.friends, ...this.list.best].find((r) => r.userId === rival?.userId);
+      // The name the hub gives him now, wherever the old one stood.
+      if (rival && row) this.rival = { ...rival, name: row.name };
+      this.set('ready');
+      // He has a faster ghost by now, or none the player may race: the hub knows which.
       if (rival?.state === 'ready' && row?.ticks !== rival.ticks) void this.choose(row ?? rival);
     });
     return this.loading;
@@ -165,12 +193,13 @@ class GhostRacesImpl {
     this.rival = racer && { ...racer, state: 'loading' };
     this.tell();
     if (!racer) return;
+    this.checked = performance.now();
     const answer = await this.ask('ghosts.get', { ...COURSE, format: GHOST_VERSION, userId: racer.userId });
     if (pick !== this.pick) return;
     const text = typeof answer?.text === 'string' ? answer.text : null;
     const track = text === null ? null : decodeGhost(text, RACE_ACT, RACE_LAYOUT);
     if (track) GhostRival.choose(text);
-    this.rival = { ...racer, ticks: track?.ticks ?? racer.ticks, state: track ? 'ready' : answer ? 'gone' : 'failed' };
+    this.rival = { ...racer, name: this.rival?.name ?? racer.name, ticks: track?.ticks ?? racer.ticks, state: track ? 'ready' : answer ? 'gone' : 'failed' };
     this.tell();
   }
 
@@ -215,6 +244,8 @@ class GhostRacesImpl {
   private onStart({ act, rival }: StartedRun): void {
     if (act !== RACE_ACT || !this.rival) return;
     this.current = { name: this.rival.name, ticks: rival, lead: null, player: HubClient.playerId };
+    // For the next attempt, and nothing waits for it: this one has its ghost.
+    if (this.rival.state === 'ready' && performance.now() - this.checked >= RIVAL_CHECK_MS) void this.load();
   }
 
   private onFinish({ text, against }: FinishedRun): void {
@@ -222,7 +253,7 @@ class GhostRacesImpl {
     // Only what the board takes: this act, without a death or a restart, in this visit.
     const clear = HubClient.lastClear;
     if (text === null || clear?.zone !== BOARD_ZONE || clear.act !== BOARD_ACT || !clear.clean) return;
-    if (!this.available || HubClient.playsAsGuest || HubClient.assisted) return;
+    if (!this.shares || HubClient.assisted) return;
     this.waiting = { runId: HubClient.save.currentRunId(), text };
   }
 
@@ -241,8 +272,8 @@ class GhostRacesImpl {
     if (wait > 0) await new Promise((done) => setTimeout(done, wait));
     const [, , , time, course] = text.split('|');
     const { list } = this;
-    // Without a list nobody knows whether it is faster.
-    if (visit !== this.visit || !list || (list.mine !== null && Number(time) >= list.mine)) return;
+    // Without a list nobody knows whether it is faster. GHOST may be off by now.
+    if (visit !== this.visit || !this.shares || !list || (list.mine !== null && Number(time) >= list.mine)) return;
     const answer = await this.ask('ghosts.put', { track: RACE_TRACK, course, text });
     this.nextPut = performance.now() + PUT_EVERY_MS;
     if (visit === this.visit && this.list && isTicks(answer?.time)) this.list.mine = answer.time;

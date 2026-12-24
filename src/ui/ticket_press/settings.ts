@@ -3,6 +3,8 @@
 
 import { Audio } from '../../core/audio';
 import { clampVolumeStep, GRAPHICS_MODES, Settings, VOLUME_STEPS, type GraphicsMode, type SettingsData, type SettingsValues, type VolumeKey } from '../../core/settings';
+import { GhostRaces } from '../../ghost/races';
+import { HubClient } from '../../hub/hub_client';
 import { RelicLoadout } from '../../hub/relic_loadout';
 import { Rect2 } from '../../runtime/vec2';
 import { fullScreenItem } from '../common/standard_items';
@@ -154,6 +156,9 @@ export function settingValue(item: MenuItem): string {
   return optionOn(row) ? 'ON' : 'OFF';
 }
 
+/** GHOST while the hub has ghost races: the switch also stops the sending of the player's runs (src/ghost/races.ts). */
+export const GHOST_SHARED_HELP = 'RACE YOUR BEST RUN ON THIS DEVICE, AND LET OTHERS RACE YOUR RUNS OF ZONE 1 ACT 1.';
+
 export function settingHint(item: MenuItem | null): string {
   if (FullScreen.notice()) return FullScreen.notice();
   if (item?.data === 'fullscreen') return 'THE WHOLE SCREEN FOR THE GAME';
@@ -164,5 +169,6 @@ export function settingHint(item: MenuItem | null): string {
   if (row.key === 'speedEffects' && Graphics.light) return 'LIGHT GRAPHICS LEAVE THIS EFFECT OUT';
   if (row.key === 'comfortMotion' && RelicLoadout.resolve().ranked) return 'RANKED REDUCES CAMERA MOTION AT FULL SPEED';
   if (row.key === 'graphics') return GRAPHICS_HELP[Settings.data.graphics];
+  if (row.key === 'ghost' && GhostRaces.available && !HubClient.playsAsGuest) return GHOST_SHARED_HELP;
   return row.help;
 }

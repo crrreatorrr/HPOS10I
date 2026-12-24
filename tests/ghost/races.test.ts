@@ -9,10 +9,10 @@ import { Scenes } from '../../src/core/scenes';
 import { Settings } from '../../src/core/settings';
 import { runFinished } from '../../src/ghost/ghost_run';
 import { installGhost } from '../../src/ghost/install';
-import { ASKS_A_MINUTE, GhostRaces, PUT_EVERY_MS, RACE_ACT, RACE_LAYOUT, racerName } from '../../src/ghost/races';
+import { ASKS_A_MINUTE, GhostRaces, PUT_EVERY_MS, RACE_ACT, RACE_LAYOUT, racerName, RIVAL_CHECK_MS } from '../../src/ghost/races';
 import { GhostRival } from '../../src/ghost/rival';
 import { HubClient, VISIT_PENDING_LIMIT_MS } from '../../src/hub/hub_client';
-import { memoryStore, Storage } from '../../src/hub/storage';
+import { memoryStore, SAVE_KEYS, Storage } from '../../src/hub/storage';
 import { Vec2 } from '../../src/runtime/vec2';
 import { buildMiniLevel } from '../levels/level_world';
 import { step } from '../helpers/world';
@@ -272,6 +272,94 @@ describe('choosing a rival', () => {
     expect(hub.of('ghosts.get').length).toBe(2);
     expect([GhostRaces.rival?.state, raced()]).toEqual(['gone', null]);
   });
+
+  it('is called what the hub calls him now, whatever his time is', async () => {
+    const hub = busyHub();
+    await enter(hub);
+    await GhostRaces.choose({ userId: 'ann', name: 'ANN', ticks: 3323 });
+    const call = (name: string) => (hub.friends = [row('ann', 3323, name)]);
+    call('');
+    await GhostRaces.load();
+    expect(GhostRaces.rival).toEqual({ userId: 'ann', name: 'PLAYER ANN', ticks: 3323, state: 'ready' });
+    // The same ghost as before: nothing to ask for.
+    expect(hub.of('ghosts.get').length).toBe(1);
+    expect(raced()).toBe(3323);
+    startAct(Z1, 1);
+    expect(GhostRaces.race?.name).toBe('PLAYER ANN');
+    // Also while his ghost is on its way, and when it did not come.
+    call('Eve');
+    let open: () => void = () => undefined;
+    const list = GhostRaces.load();
+    hub.gate = new Promise((done) => (open = done));
+    const chosen = GhostRaces.choose({ userId: 'ann', name: 'ANN', ticks: 3323 });
+    await list;
+    expect(GhostRaces.rival).toMatchObject({ name: 'EVE', state: 'loading' });
+    open();
+    await chosen;
+    expect(GhostRaces.rival).toMatchObject({ name: 'EVE', state: 'ready' });
+    hub.trouble['ghosts.get'] = ['offline'];
+    await GhostRaces.choose({ userId: 'ann', name: 'ANN', ticks: 3323 });
+    await GhostRaces.load();
+    expect(GhostRaces.rival).toMatchObject({ name: 'EVE', state: 'failed' });
+  });
+
+  it('is asked about again as an attempt starts, now and then: a rival who is gone is not raced on and on', async () => {
+    const hub = busyHub();
+    await enter(hub);
+    await GhostRaces.load();
+    await GhostRaces.choose(GhostRaces.list!.friends[0]!);
+    const attempt = async (act = 1) => {
+      startAct(Z1, act);
+      await settle();
+      return [hub.of('ghosts.list').length, hub.of('ghosts.get').length, raced()];
+    };
+    expect(await attempt()).toEqual([1, 1, 3323]);
+    // A block, or a row that is deleted: the hub has no ghost of her for this player.
+    for (const rows of ['friends', 'best'] as const) hub[rows] = hub[rows].filter((r) => r.userId !== 'ann');
+    const text = hub.texts.get('ann')!;
+    hub.texts.delete('ann');
+    vi.advanceTimersByTime(RIVAL_CHECK_MS - 1000);
+    expect(await attempt()).toEqual([1, 1, 3323]);
+    vi.advanceTimersByTime(1000);
+    // Not for another act, and not when the hub cannot be asked: he stays then, and the next try comes later.
+    expect(await attempt(2)).toEqual([1, 1, 3323]);
+    hub.trouble['ghosts.list'] = ['offline'];
+    expect(await attempt()).toEqual([2, 1, 3323]);
+    expect(await attempt()).toEqual([2, 1, 3323]);
+    vi.advanceTimersByTime(RIVAL_CHECK_MS);
+    expect(await attempt()).toEqual([3, 2, null]);
+    expect(GhostRaces.rival).toMatchObject({ name: 'ANN', state: 'gone' });
+    vi.advanceTimersByTime(RIVAL_CHECK_MS);
+    expect(await attempt()).toEqual([3, 2, null]);
+    expect(GhostRaces.race).toMatchObject({ name: 'ANN', ticks: null });
+    // Chosen just now is known well enough, and without a rival nobody is asked about.
+    hub.texts.set('ann', text);
+    await GhostRaces.choose({ userId: 'ann', name: 'ANN', ticks: 3323 });
+    expect(await attempt()).toEqual([3, 3, 3323]);
+    await GhostRaces.choose(null);
+    vi.advanceTimersByTime(RIVAL_CHECK_MS);
+    expect(await attempt()).toEqual([3, 3, null]);
+  });
+});
+
+describe('the own best run on this device', () => {
+  const keep = (text: string) => Storage.store.setItem(`${SAVE_KEYS.ghost}${RACE_ACT}`, text);
+
+  it('is known before the act is built, when it is one that would be raced, and the look removes nothing', () => {
+    expect(GhostRaces.ownTicks).toBeNull();
+    keep(SAMPLE_TEXT);
+    expect(GhostRaces.ownTicks).toBe(3323);
+    const others = [SAMPLE_TEXT.replace('CQDA', 'CQDB'), 'x', ghostText(200, (t) => new Vec2(200 + t, -19), 0xbb4a0985, RACE_ACT), SAMPLE_TEXT.replace('|1|', '|2|')];
+    for (const text of others) {
+      keep(text);
+      expect(GhostRaces.ownTicks, text.slice(0, 40)).toBeNull();
+      expect(Storage.store.getItem(`${SAVE_KEYS.ghost}${RACE_ACT}`)).toBe(text);
+    }
+    keep(ghostText(200, (t) => new Vec2(200 + t, -19), RACE_LAYOUT, RACE_ACT));
+    expect(GhostRaces.ownTicks).toBe(200);
+    Storage.use(memoryStore());
+    expect(GhostRaces.ownTicks).toBeNull();
+  });
 });
 
 describe('the end of a visit', () => {
@@ -402,6 +490,45 @@ describe('sending the own run', () => {
     await finish(60);
     expect(hub.scores.at(-1)).toBe(1);
     expect(hub.calls).toEqual([]);
+  });
+
+  it('not with GHOST off: at the goal, or when it is its turn to go', async () => {
+    const hub = new RaceHub();
+    let answer: (v: unknown) => void = () => undefined;
+    hub.scoreAnswer = () => new Promise((done) => (answer = done));
+    await enter(hub);
+    expect(GhostRaces.shares).toBe(true);
+    Settings.data.ghost = false;
+    expect(GhostRaces.shares).toBe(false);
+    expect(await finish(90)).not.toBeNull();
+    // On again before the board has answered: that run was made with it off.
+    Settings.data.ghost = true;
+    answer({ accepted: true });
+    await settle();
+    expect([hub.scores.length, hub.calls]).toEqual([1, []]);
+    hub.scoreAnswer = async () => ({ accepted: true });
+    await finish(80);
+    await finish(70);
+    expect(hub.of('ghosts.put').length).toBe(1);
+    // The faster one waits for the pause between two ghosts.
+    Settings.data.ghost = false;
+    await vi.advanceTimersByTimeAsync(PUT_EVERY_MS * 3);
+    expect(hub.of('ghosts.put').length).toBe(1);
+    Settings.data.ghost = true;
+    await finish(60);
+    await vi.advanceTimersByTimeAsync(PUT_EVERY_MS * 3);
+    expect(hub.of('ghosts.put').map((c) => Number(String(c.body.text).split('|')[3]))).toEqual([80, 60]);
+  });
+
+  it('has no second try, whatever the board says again', async () => {
+    const hub = new RaceHub();
+    await enter(hub);
+    hub.trouble['ghosts.put'] = ['offline'];
+    await finish(60);
+    expect(hub.of('ghosts.put').length).toBe(1);
+    HubClient.scoreAnswered.emit(HubClient.save.currentRunId(), true);
+    await vi.advanceTimersByTimeAsync(PUT_EVERY_MS * 3);
+    expect(hub.of('ghosts.put').length).toBe(1);
   });
 
   it('never a run that was played while nobody knew whether the visit is Ranked', async () => {

@@ -12,36 +12,44 @@ import { BOX_W, fit, ROW_W } from '../ticket_press/fit';
 
 export const RIVAL_LABEL = 'RIVAL';
 export const OWN_LABEL = 'MY BEST';
+/** Where the own best run stands, on a device that has none of this act. */
+export const NO_RUN = 'NO RUN';
 
 /** A ghost's time as every act time is shown. */
 export const ghostTime = (ticks: number): string => formatActTime(ticks / PHYSICS_FPS);
+
+/** What is raced without a rival's ghost. */
+export const raceInstead = (): string => (Settings.data.ghost && GhostRaces.ownTicks !== null ? 'YOU RACE YOUR OWN BEST RUN' : 'YOU RACE NO GHOST');
 
 /** What the RIVAL row is set to. */
 export function rivalValue(): string {
   const { rival } = GhostRaces;
   if (!Settings.data.ghost) return 'GHOST IS OFF';
-  if (!rival) return OWN_LABEL;
+  const own = GhostRaces.ownTicks !== null;
+  if (!rival) return own ? OWN_LABEL : `${OWN_LABEL}: ${NO_RUN}`;
   const width = Display.isTouch ? BOX_W : ROW_W - 8 - Fonts.ink.measure(RIVAL_LABEL);
   if (rival.state === 'loading') return fit(rival.name, width, Fonts.ink, ': LOADING');
   if (rival.state === 'ready') return fit(rival.name, width, Fonts.ink, ` ${ghostTime(rival.ticks)}`);
-  return fit(`${OWN_LABEL}, NOT ${rival.name}`, width, Fonts.ink);
+  return own ? fit(`${OWN_LABEL}, NOT ${rival.name}`, width, Fonts.ink) : fit(rival.name, width, Fonts.ink, ': NOT HERE');
 }
 
 /** What is raced, and why, in the lines under the sheet. */
 export function rivalHint(): string {
   if (!Settings.data.ghost) return 'TURN GHOST ON TO RACE ONE.';
-  return GhostRaces.rival ? chosenHint(GhostRaces.rival) : 'YOU RACE YOUR BEST RUN ON THIS DEVICE. CHOOSE A FRIEND OR ONE OF THE BEST INSTEAD.';
+  if (GhostRaces.rival) return chosenHint(GhostRaces.rival);
+  return GhostRaces.ownTicks === null ? 'YOU HAVE NO RUN ON THIS DEVICE YET. CHOOSE A FRIEND OR ONE OF THE BEST TO RACE.'
+    : 'YOU RACE YOUR BEST RUN ON THIS DEVICE. CHOOSE A FRIEND OR ONE OF THE BEST INSTEAD.';
 }
 
 /** How it stands with the chosen rival. */
 export function chosenHint({ name, state }: Rival): string {
   switch (state) {
     case 'loading':
-      return `THE GHOST OF ${name} IS LOADING. UNTIL IT IS HERE YOU RACE YOUR OWN BEST RUN.`;
+      return `THE GHOST OF ${name} IS LOADING. UNTIL IT IS HERE ${raceInstead()}.`;
     case 'failed':
-      return `THE GHOST OF ${name} DID NOT LOAD, SO YOU RACE YOUR OWN BEST RUN. CHOOSE IT AGAIN TO RETRY.`;
+      return `THE GHOST OF ${name} DID NOT LOAD, SO ${raceInstead()}. CHOOSE IT AGAIN TO RETRY.`;
     case 'gone':
-      return `${name} HAS NO GHOST FOR THIS ACT NOW, SO YOU RACE YOUR OWN BEST RUN.`;
+      return `${name} HAS NO GHOST FOR THIS ACT NOW, SO ${raceInstead()}.`;
     default:
       return `YOU RACE ${name} FROM THE NEXT START OF THIS ACT.`;
   }
