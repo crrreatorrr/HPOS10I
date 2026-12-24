@@ -10,7 +10,7 @@ import { SceneRouter } from '../../src/core/scene_router';
 import { REWARD_ASKING, REWARD_ITEM, REWARD_NO_NAME, REWARD_WAITING } from '../../src/hub/emerald_reward';
 import { GAME_ID, HubClient } from '../../src/hub/hub_client';
 import type { Inventory, SessionState } from '../../src/hub/sdk_next';
-import { memoryStore, Storage } from '../../src/hub/storage';
+import { memoryStore, SAVE_KEYS, Storage } from '../../src/hub/storage';
 import { tree } from '../../src/runtime/tree';
 import { PANEL_BOTTOM, PANEL_TOP, ScoreTally } from '../../src/ui/tally/score_tally';
 
@@ -39,13 +39,14 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 }
 
-/** A hub SDK of 0.17.0 whose account owns what `inventory` says. */
-function nextSdk(opts: { session?: boolean; items?: string[]; newItems?: unknown; inventory?: string[] | null } = {}) {
+/** A hub SDK of 0.17.0 whose account owns what `inventory` says; null: it does not load, 'hanging': no answer comes. */
+function nextSdk(opts: { session?: boolean; items?: string[]; newItems?: unknown; inventory?: string[] | null | 'hanging'; player?: string } = {}) {
   let listener: (s: SessionState) => void = () => {};
+  const { player = 'p' } = opts;
   const state = { session: opts.session ?? true, inventory: opts.inventory === undefined ? ['pet_starter'] : opts.inventory };
   const sdk = {
-    init: async () => ({ playerId: 'p', ranked: false, relics: [], effects: {}, ticketsCapLeft: 20, items: opts.items ?? ['pet_starter'], newItems: opts.newItems }),
-    getSession: () => (state.session ? { token: 't', playerId: 'p', game: GAME_ID, ranked: false, expiresAt: Date.now() + 60_000 } : null),
+    init: async () => ({ playerId: player, ranked: false, relics: [], effects: {}, ticketsCapLeft: 20, items: opts.items ?? ['pet_starter'], newItems: opts.newItems }),
+    getSession: () => (state.session ? { token: 't', playerId: player, game: GAME_ID, ranked: false, expiresAt: Date.now() + 60_000 } : null),
     getTicketBalance: async () => ({ balance: 0 }),
     earnTickets: async (n: number) => ({ balance: n, capped: false }),
     reportEvent: async () => ({}),
@@ -53,6 +54,7 @@ function nextSdk(opts: { session?: boolean; items?: string[]; newItems?: unknown
     exit: () => undefined,
     supports: (feature: string) => feature === 'items.v1',
     getInventory: vi.fn(async (): Promise<Inventory> => {
+      if (state.inventory === 'hanging') return new Promise(() => {});
       if (!state.inventory) throw new TypeError('Failed to fetch');
       return {
         defs: new Map([[REWARD_ITEM, { id: REWARD_ITEM, name: 'Trail X', uses: { hub: { text: 'Behind you in the plaza.' } } }]]),
@@ -100,22 +102,26 @@ function tally(): ScoreTally {
   return t;
 }
 
-const listeners: Record<string, (() => void)[]> = {};
+const listeners: Record<string, ((e?: object) => void)[]> = {};
+const page = { visibilityState: 'visible', addEventListener: (type: string, fn: () => void) => (listeners[type] ??= []).push(fn) };
 const realWindow = (globalThis as { window?: unknown }).window;
 
 beforeAll(() => {
   // HubClient adds its page listeners at the first init only.
   (globalThis as { window?: unknown }).window = {
     location: { assign: vi.fn() },
-    addEventListener: (type: string, fn: () => void) => (listeners[type] ??= []).push(fn),
+    addEventListener: page.addEventListener,
   };
+  vi.stubGlobal('document', page);
   ScoreTally.watchBanks();
 });
 afterAll(() => {
   (globalThis as { window?: unknown }).window = realWindow;
+  vi.unstubAllGlobals();
 });
 
 beforeEach(() => {
+  page.visibilityState = 'visible';
   Storage.use(memoryStore());
   HubClient.shutdown();
   goals.there = true;
@@ -212,7 +218,7 @@ describe('the item for every emerald', () => {
     expect(goals.asked).toHaveLength(1);
   });
 
-  // init().newItems: planned for SDK 0.17.0, in no SDK yet when this was written. The double stands in for it.
+  // init().newItems comes with SDK 0.17.0; here the double says it. one_login_mock.test.ts reads the SDK's own.
   describe('won just before a reload, so init() brings it itself', () => {
     const waited = { items: ['pet_starter', REWARD_ITEM], newItems: [REWARD_ITEM], inventory: ['pet_starter', REWARD_ITEM] };
 
@@ -252,6 +258,131 @@ describe('the item for every emerald', () => {
         expect(HubClient.reward.state, JSON.stringify(newItems)).toBe('owned');
         expect(HubClient.hubNotice().text).toBe('');
       }
+    });
+  });
+
+  describe('the page goes away after the hub gave it, before the player could be told', () => {
+    const news = { text: 'NEW ITEM', detail: `${EARNED} the plaza NOBU`, good: true };
+    const has = { items: ['pet_starter', REWARD_ITEM], inventory: ['pet_starter', REWARD_ITEM] };
+
+    /** The next page loads tell it, once. */
+    async function toldByTheNextPage(): Promise<void> {
+      HubClient.shutdown();
+      goals.asked.length = 0;
+      await connect(nextSdk(has));
+      expect(HubClient.hubNotice()).toEqual(news);
+      expect(HubClient.grantedItems).toEqual([REWARD_ITEM]);
+      expect(goals.asked).toEqual([]);
+      HubClient.shutdown();
+      await connect(nextSdk(has));
+      expect(HubClient.hubNotice().text).toBe('');
+    }
+
+    it('the report was answered, and the inventory was still on its way', async () => {
+      await connect(nextSdk({ inventory: 'hanging' }));
+      winAllBut(0);
+      goals.asked[0]!.answer([REWARD_ITEM]);
+      await settle();
+      expect(HubClient.reward.state).toBe('asking');
+      expect(HubClient.hubNotice().text).toBe('');
+      await toldByTheNextPage();
+    });
+
+    it('init() brought it, and the inventory was still on its way', async () => {
+      await connect(nextSdk({ ...has, newItems: [REWARD_ITEM], inventory: 'hanging' }));
+      expect(HubClient.hubNotice().text).toBe('');
+      await toldByTheNextPage();
+    });
+
+    it('the player signed out before the answer', async () => {
+      const hub = nextSdk();
+      await connect(hub);
+      winAllBut(0);
+      hub.end('signed_out');
+      goals.asked[0]!.answer([REWARD_ITEM]);
+      await settle();
+      expect(HubClient.reward.news()).toBe('');
+      await toldByTheNextPage();
+    });
+
+    it('and the next init() could not read the account\'s items', async () => {
+      await connect(nextSdk({ inventory: 'hanging' }));
+      winAllBut(0);
+      goals.asked[0]!.answer([REWARD_ITEM]);
+      await settle();
+      HubClient.shutdown();
+      await connect(nextSdk({ ...has, items: [] }));
+      expect(HubClient.hubNotice()).toEqual(news);
+    });
+
+    it('another account on this browser hears nothing of it', async () => {
+      await connect(nextSdk({ inventory: 'hanging' }));
+      winAllBut(0);
+      goals.asked[0]!.answer([REWARD_ITEM]);
+      await settle();
+      HubClient.shutdown();
+      const other = nextSdk({ ...has, player: 'q' });
+      await connect(other);
+      winAllBut(0);
+      expect(HubClient.reward.state).toBe('owned');
+      expect(HubClient.hubNotice().text).toBe('');
+    });
+  });
+
+  describe('two pages of one browser, both loaded before the last emerald', () => {
+    const TOLD = SAVE_KEYS.rewardTold;
+    /** What the other page writes is in the store, and this page hears of the save. */
+    function otherPageWins(mark?: boolean): void {
+      const key = `${SAVE_KEYS.progress}@p`;
+      const save = JSON.parse(Storage.store.getItem(key)!) as object;
+      Storage.store.setItem(key, JSON.stringify({ ...save, emeralds: Emeralds.allKeys() }));
+      if (mark !== undefined) Storage.store.setItem(TOLD, JSON.stringify({ p: mark }));
+      for (const fn of listeners.storage!) fn({ key });
+    }
+
+    it('the other page has told it: this one asks and says nothing', async () => {
+      await connect(nextSdk({ inventory: ['pet_starter', REWARD_ITEM] }));
+      winAllBut(1);
+      otherPageWins(true);
+      expect(HubClient.save.emeralds.size).toBe(Emeralds.total());
+      expect(goals.asked).toEqual([]);
+      expect(HubClient.reward.state).toBe('owned');
+      expect(HubClient.hubNotice().text).toBe('');
+    });
+
+    for (const [what, answer, mark] of [
+      ['got the item and has told it', [], true],
+      ['got the item and is about to tell it', [], false],
+      // A report whose first answer got lost is answered again as the first time.
+      ['found it in the inventory and told it, and then the answer to this page came', [REWARD_ITEM], true],
+    ] as const) {
+      it(`both ask at once, and the other page ${what}: this one says nothing`, async () => {
+        await connect(nextSdk({ inventory: ['pet_starter', REWARD_ITEM] }));
+        winAllBut(0);
+        Storage.store.setItem(TOLD, JSON.stringify({ p: mark }));
+        goals.asked[0]!.answer([...answer]);
+        await settle();
+        expect(HubClient.reward.state).toBe('owned');
+        expect(HubClient.hubNotice().text).toBe('');
+        expect(Storage.readJson(TOLD)).toEqual({ p: mark });
+      });
+    }
+
+    it('a page nobody looks at leaves the question to the one in front, and asks when it is looked at', async () => {
+      await connect(nextSdk({ inventory: ['pet_starter', REWARD_ITEM] }));
+      winAllBut(1);
+      page.visibilityState = 'hidden';
+      otherPageWins();
+      expect(HubClient.save.emeralds.size).toBe(Emeralds.total());
+      for (const fn of listeners.visibilitychange!) fn();
+      expect(goals.asked).toEqual([]);
+      expect(HubClient.hubNotice().text).toBe('');
+      page.visibilityState = 'visible';
+      for (const fn of listeners.visibilitychange!) fn();
+      expect(goals.asked).toHaveLength(1);
+      goals.asked[0]!.answer([REWARD_ITEM]);
+      await settle();
+      expect(HubClient.hubNotice().text).toBe('NEW ITEM');
     });
   });
 

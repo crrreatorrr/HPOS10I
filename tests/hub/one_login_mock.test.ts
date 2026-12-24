@@ -74,8 +74,8 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
   /** This browser's storage for the game. */
   let browser: KeyValue;
   let sdk: HubSdk;
-  /** RPCs that do not get out (`cut`), or that the hub does and whose answer is lost (`lost`), until changed. */
-  let line: Record<string, 'cut' | 'lost' | undefined>;
+  /** RPCs that do not get out (`cut`), that the hub does and whose answer is lost (`lost`), or that get no answer at all (`hang`), until changed. */
+  let line: Record<string, 'cut' | 'lost' | 'hang' | undefined>;
 
   /** The game loads on `page`, as main.ts does it. Returns how the visit began. */
   async function load(page: MockPage): Promise<string> {
@@ -85,20 +85,12 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
     const client = page.env.client!;
     const rpc = async (id: string, ...rest: [object]) => {
       const fails = line[id];
+      if (fails === 'hang') return new Promise(() => {});
       const answer = fails === 'cut' ? null : await client.rpc(id, ...rest);
       if (fails) throw new TypeError('Failed to fetch');
-      brought?.push(...((answer as { granted_items?: string[] } | null)?.granted_items ?? []));
       return answer;
     };
-    // init().newItems is planned for SDK 0.17.0. Until it is there, a stand-in: what the hub gives while init() runs.
-    let brought: string[] | null = null;
     sdk = hubSdk.createHubSdk({ ...page.env, client: { ...client, rpc: rpc as typeof client.rpc } });
-    const init = sdk.init.bind(sdk);
-    sdk.init = async (game) => {
-      const newItems = (brought = []);
-      const answer = await init(game).finally(() => (brought = null));
-      return { newItems, ...answer };
-    };
     await HubClient.init({ sdk, hubUrl: 'https://hub.test/', visitStarting: kind !== 'none' && kind !== 'cancelled' });
     await flush();
     return kind;
@@ -509,6 +501,84 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
       expect(HubClient.reward.line()).toBe(EARNED);
       expect(told().text).toBe('NEW ITEM');
       await onlyOnce(page);
+    });
+
+    it('the hub gave it and the answer got lost, then a reload: told once', async () => {
+      hub.player().save(GAME_ID, allButLast());
+      const page = await visit();
+      line = { 'session.event': 'lost', 'inventory.get': 'cut' };
+      winLast();
+      await HubClient.save.flush();
+      await flush();
+      expect(owned()).toBe(1);
+      expect(HubClient.reward.state).toBe('waiting');
+      line = {};
+      await load(page.reload());
+      await onlyOnceAfter(page);
+    });
+
+    it('a reload while the inventory is on its way, after the answer to the report: the next page tells it, once', async () => {
+      hub.player().save(GAME_ID, allButLast());
+      const page = await visit();
+      line = { 'inventory.get': 'hang' };
+      winLast();
+      await HubClient.save.flush();
+      await flush();
+      expect(owned()).toBe(1);
+      expect(HubClient.reward.state).toBe('asking');
+      line = {};
+      await load(page.reload());
+      expect(HubClient.initAnswer.items).toContain(REWARD_ITEM);
+      expect(HubClient.initAnswer.newItems ?? []).toEqual([]);
+      expect(told().text).toBe('NEW ITEM');
+      await onlyOnceAfter(page);
+    });
+
+    it('a reload while the inventory is on its way, after init() brought it: the next page tells it, once', async () => {
+      hub.player().save(GAME_ID, allButLast());
+      const page = await visit();
+      line = { 'session.event': 'cut', 'inventory.get': 'cut' };
+      winLast();
+      await HubClient.save.flush();
+      await flush();
+      line = { 'inventory.get': 'hang' };
+      await load(page.reload());
+      expect(HubClient.initAnswer.newItems).toEqual([REWARD_ITEM]);
+      expect(told().text).toBe('');
+      line = {};
+      await load(page.reload());
+      expect(HubClient.initAnswer.newItems ?? []).toEqual([]);
+      expect(told().text).toBe('NEW ITEM');
+      await onlyOnceAfter(page);
+    });
+
+    it('a second tab, open since before the last emerald, does not tell it again', async () => {
+      hub.player().save(GAME_ID, allButLast());
+      const page = await visit();
+      // The duplicate has modules of its own, and this browser's storage and session.
+      vi.resetModules();
+      const [tab, storage] = [await import('../../src/hub/hub_client'), await import('../../src/hub/storage')];
+      storage.Storage.use(browser);
+      const copy = page.reload();
+      next.beginHubVisit(GAME_ID, copy.visit);
+      try {
+        await tab.HubClient.init({ sdk: hubSdk.createHubSdk(copy.env), hubUrl: 'https://hub.test/', visitStarting: true });
+        await flush();
+        expect(tab.HubClient).not.toBe(HubClient);
+        expect(tab.HubClient.inSession).toBe(true);
+        winLast();
+        await flush();
+        expect(told().text).toBe('NEW ITEM');
+        tab.HubClient.save.refresh(); // what the browser's storage event does
+        await flush();
+        expect(tab.HubClient.save.emeralds.size).toBe(Emeralds.total());
+        expect(tab.HubClient.reward.state).toBe('owned');
+        expect(tab.HubClient.hubNotice().text).toBe('');
+        expect(owned()).toBe(1);
+      } finally {
+        tab.HubClient.shutdown();
+        vi.resetModules();
+      }
     });
 
     for (const [reason, end] of Object.entries(endings)) {

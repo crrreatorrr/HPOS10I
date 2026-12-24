@@ -71,7 +71,7 @@ import { SceneRouter } from '../core/scene_router';
 import { MENU_SCENES } from '../core/scenes';
 import { Signal } from '../runtime/signal';
 import { tree } from '../runtime/tree';
-import { broughtByInit, EmeraldReward } from './emerald_reward';
+import { EmeraldReward, isUntold } from './emerald_reward';
 import { HubSave } from './hub_save';
 import { sessionEndedText, type HubSdkNext, type ImportOffer, type ImportResult, type SessionEndReason, type SessionState } from './sdk_next';
 import { pageServerKey } from './server_key';
@@ -623,15 +623,16 @@ class HubClientImpl {
   }
 
   /**
-   * The save of a hub account has every emerald, or init() brought the item: asks for it, unless the hub has
-   * answered. After the end of a session it only waits: an answer to a queued report would reach nobody, the
-   * next visit's does.
+   * The save of a hub account has every emerald, or the hub gave the item and no page has said so: asks for
+   * it, unless the hub has answered. After the end of a session it only waits: an answer to a queued report
+   * would reach nobody, the next visit's does. So does a page behind another one: when both ask, the hub's
+   * answer can go to the page that nobody looks at.
    */
   private askForReward(): void {
     const sdk = this.sdk;
     if (!sdk || this.save.owner().kind !== 'account') return;
-    if (this.save.emeralds.size < Emeralds.total() && !broughtByInit(this.initAnswer)) return;
-    const asked = this.reward.check(sdk, this.initAnswer, this.canPay() && !this.visitEnded);
+    if (this.save.emeralds.size < Emeralds.total() && !isUntold(this.initAnswer)) return;
+    const asked = this.reward.check(sdk, this.initAnswer, this.canPay() && !this.visitEnded && !pageHidden());
     if (asked) this.track(asked.then((ids) => this.onEventResult({ granted_items: ids })));
   }
 
@@ -795,6 +796,11 @@ class HubClientImpl {
       // be over. Loaded again, it asks the hub who is here now.
       window.addEventListener('pageshow', (e) => {
         if (e.persisted && this.left) window.location.reload();
+      });
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (!pageHidden()) this.askForReward();
       });
     }
   }
@@ -1233,6 +1239,11 @@ async function atMost(work: Promise<unknown>, ms: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   await Promise.race([work, new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]);
   if (timer) clearTimeout(timer);
+}
+
+/** Another tab, window or app is in front of this page. */
+function pageHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'hidden';
 }
 
 function listOf(value: unknown): unknown[] {

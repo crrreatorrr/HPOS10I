@@ -121,7 +121,7 @@ export const SAVE_KEYS = {
   story: 'hpos10i/story.json',
   /** Best-run ghosts, one key per act: `${ghost}<zone>:<act>` (src/ghost). This device only, safe to lose. */
   ghost: 'hpos10i/ghost/',
-  /** The accounts this browser has told about their new item (src/hub/emerald_reward.ts). */
+  /** Per account: true once this browser has told of its new item, false while it still has to (src/hub/emerald_reward.ts). */
   rewardTold: 'hpos10i/reward_told.json',
   migrated: 'hpos10i/migrated_from_godot',
 } as const;

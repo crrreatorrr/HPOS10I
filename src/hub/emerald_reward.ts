@@ -6,8 +6,11 @@
 // The hub gives the item once, whatever is sent. What this class decides is what the player is told:
 // "earned" only when the hub's answer or the hub's inventory has the item. An answer that got lost is
 // found in the inventory. A report that waited in the browser goes out while the next page's init() runs:
-// its item is in `init.items` like an old one, and init().newItems says that it is new. After a lost answer
-// both can happen, so this browser remembers which account it has told.
+// its item is in `init.items` like an old one, and init().newItems says that it is new.
+//
+// This browser remembers of each account whether the hub gave the item (`false`: still to tell) and whether
+// a page has told the player (`true`). So a page that closes before it knew the item's name leaves the news to
+// the next one, and what one page has said, another does not say again.
 //
 // The name and the places where it works come from the hub's catalog. It has no use in this game.
 
@@ -24,9 +27,12 @@ export const REWARD_NO_NAME_WHERE = 'You earned a new item. You find it with you
 
 /**
  * `asking`: no answer yet. `waiting`: not confirmed (no answer, no session, or a hub that gave nothing),
- * so it is asked again. `earned`: the hub confirmed that it is new. `owned`: the account had it before.
+ * so it is asked again. `earned`: the hub confirmed that it is new. `owned`: the account had it before, or
+ * another page has the news.
  */
 export type RewardState = 'none' | 'asking' | 'waiting' | 'earned' | 'owned';
+
+type InitAnswer = Readonly<Record<string, unknown>>;
 
 export class EmeraldReward {
   state: RewardState = 'none';
@@ -65,13 +71,13 @@ export class EmeraldReward {
 
   /**
    * The account has every emerald: asks the hub, unless it has answered already. `live`: there is a
-   * session to ask in; without one nothing is sent, and the account's next visit asks. Resolves with
-   * the item ids to add to what this page was granted; null when nothing was asked.
+   * session to ask in, and a player who looks; without them nothing is sent, and it is asked later. Resolves
+   * with the item ids to add to what this page was granted; null when nothing was asked.
    */
-  check(sdk: HubSdk, init: Readonly<Record<string, unknown>>, live: boolean): Promise<string[]> | null {
+  check(sdk: HubSdk, init: InitAnswer, live: boolean): Promise<string[]> | null {
     if (!canReportGoals() || (this.state !== 'none' && this.state !== 'waiting')) return null;
     const before = Array.isArray(init.items) ? (init.items as unknown[]) : [];
-    if (before.includes(REWARD_ITEM) && !broughtByInit(init)) {
+    if (toldMark(init) === true || (before.includes(REWARD_ITEM) && !isUntold(init))) {
       this.state = 'owned';
       return null;
     }
@@ -80,16 +86,20 @@ export class EmeraldReward {
     return live ? this.ask(sdk, init, before.length > 0) : null;
   }
 
-  private async ask(sdk: HubSdkNext, init: Readonly<Record<string, unknown>>, knewItems: boolean): Promise<string[]> {
+  private async ask(sdk: HubSdkNext, init: InitAnswer, knewItems: boolean): Promise<string[]> {
     const visit = this.visit;
-    const granted = broughtByInit(init) || (await reportEmeralds(sdk, init)).includes(REWARD_ITEM);
+    const granted = isUntold(init) || (await reportEmeralds(sdk, init)).includes(REWARD_ITEM);
+    // First of all: the page can close, or the player sign out, while the inventory is on its way.
+    if (granted && toldMark(init) === undefined) setMark(init, false);
     const inventory = visit === this.visit ? await readInventory(sdk) : null;
     if (visit !== this.visit) return [];
     if (!granted && !inventory?.items.some((item) => item.id === REWARD_ITEM)) {
       this.state = 'waiting';
       return [];
     }
-    if (!granted && !knewItems) {
+    const told = toldMark(init);
+    // Another page has told it, or got the item and is about to. Or nobody can say whether it is new.
+    if (told === true || (!granted && (told === false || !knewItems))) {
       this.state = 'owned';
       return [];
     }
@@ -97,20 +107,27 @@ export class EmeraldReward {
     this.short = def ? earnedText(def) : REWARD_NO_NAME;
     this.full = def ? `${this.short} ${placesText(def, inventory?.targetNames)}`.trim() : REWARD_NO_NAME_WHERE;
     this.state = 'earned';
-    remember(init.playerId);
+    setMark(init, true);
     return [REWARD_ITEM];
   }
 }
 
-/** init() itself brought the item, and nobody has told this player yet. */
-export function broughtByInit(init: Readonly<Record<string, unknown>>): boolean {
-  return newItems(init).includes(REWARD_ITEM) && Storage.readJson(SAVE_KEYS.rewardTold)[String(init.playerId)] !== true;
+/** The hub gave this account the item, by init() itself or to a page that is gone, and no page has told the player. */
+export function isUntold(init: InitAnswer): boolean {
+  const told = toldMark(init);
+  return told === false || (told === undefined && newItems(init).includes(REWARD_ITEM));
 }
 
-/** Straight to the store: when it is full the player may be told twice, and nothing of the save is lost. */
-function remember(playerId: unknown): void {
+/** What this browser remembers of the account: `false` the hub gave the item, `true` the player knows. */
+function toldMark(init: InitAnswer): boolean | undefined {
+  const mark = Storage.readJson(SAVE_KEYS.rewardTold)[String(init.playerId)];
+  return typeof mark === 'boolean' ? mark : undefined;
+}
+
+/** Straight to the store: when it is full the player may be told twice or not at all, and nothing of the save is lost. */
+function setMark(init: InitAnswer, told: boolean): void {
   try {
-    Storage.store.setItem(SAVE_KEYS.rewardTold, JSON.stringify({ ...Storage.readJson(SAVE_KEYS.rewardTold), [String(playerId)]: true }));
+    Storage.store.setItem(SAVE_KEYS.rewardTold, JSON.stringify({ ...Storage.readJson(SAVE_KEYS.rewardTold), [String(init.playerId)]: told }));
   } catch {
     // Full or blocked.
   }

@@ -509,17 +509,19 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
     Nothing is sent without a live session or once the session has ended: the
     account's next visit asks. A guest can earn it.
   - `HubClient.reward.state`: `asking`, `waiting` (not confirmed), `earned`,
-    `owned` (had it before). **`earned` needs the hub's word**: the id in the
-    answer, or in the hub's inventory. `reportGoal` answers `[]` as well when its
-    answer was lost, so the inventory is asked each time.
+    `owned` (had it before, or another page tells it). **`earned` needs the hub's
+    word**: the id in the answer, or in the hub's inventory. `reportGoal` answers
+    `[]` as well when its answer was lost, so the inventory is asked each time.
   - A report that waited in the browser goes out while the next page's `init()`
     runs. Its item is in `init().items` like an old one, and only
-    `init().newItems` says that it is new (read by `newItems()` in `sdk_next.ts`
-    and nowhere else). **Planned for SDK 0.17.0 and in no SDK yet:** without it
-    such an item counts as `owned`, and the player finds it on the ITEMS page
-    without a word. `hpos10i/reward_told.json` has the accounts that were told,
-    because after a lost answer the same item can come from the inventory first
-    and from the next `init()` again.
+    `init().newItems` says that it is new (SDK 0.17.0, read by `newItems()` in
+    `sdk_next.ts` and nowhere else).
+  - **Told once per browser:** `hpos10i/reward_told.json` has, per account,
+    `false` as soon as the hub gave the item and `true` once a page has told the
+    player. The name comes from the inventory, one more request: a page that
+    closes meanwhile leaves the news to the account's next one. Of two open pages
+    the one in front asks (a hidden page waits until it is looked at), and the
+    other says nothing.
   - The name and the places where it works come from the hub's catalog, in the
     SDK's words (`earnedText`, `placesText`). It has no use in this game. The
     tally says that it was earned, the hub bar and the ITEMS page also where it
@@ -627,7 +629,7 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
   times to post, the current run id), `hpos10i/relic_slots.json`,
   `hpos10i/settings.json`, `hpos10i/controls.json`, `hpos10i/story.json` (story
   scenes and lines already seen, shared by every account on the browser),
-  `hpos10i/reward_told.json` (accounts told of their Speed Trail); the older ones
+  `hpos10i/reward_told.json` (accounts whose Speed Trail was given, and told); the older ones
   are imported once from the old Godot build's storage (`godot_migration.ts`).
 
 ## Ghost (`src/ghost`)
