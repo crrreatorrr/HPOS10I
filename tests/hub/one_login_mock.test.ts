@@ -1,6 +1,7 @@
-// One login end to end: this game's client, saves and title question on the real SDK, against the mock
-// hub that comes with SDK 0.17.0. The vendored 0.16.1 has no such mock, so these are skipped until 0.17.0
-// is vendored; tests/hub/one_login.test.ts covers the same on doubles meanwhile.
+// One login, and the item for every emerald, end to end: this game's client, saves and title question on
+// the real SDK, against the mock hub that comes with SDK 0.17.0. The vendored 0.16.1 has no such mock, so
+// these are skipped until 0.17.0 is vendored; tests/hub/one_login.test.ts and emerald_reward.test.ts cover
+// the same on doubles meanwhile.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as hubSdk from '@hub-sdk';
@@ -10,6 +11,7 @@ import { Emeralds } from '../../src/core/emeralds';
 import { GameState } from '../../src/core/game_state';
 import { SceneRouter } from '../../src/core/scene_router';
 import { ZoneRegistry } from '../../src/core/zone_registry';
+import { REWARD_ITEM } from '../../src/hub/emerald_reward';
 import { GAME_ID, HubClient } from '../../src/hub/hub_client';
 import type { Progress } from '../../src/hub/progress';
 import { memoryStore, SAVE_KEYS, Storage } from '../../src/hub/storage';
@@ -26,6 +28,8 @@ interface MockPlayer {
   id: string;
   guest: boolean;
   tickets: Record<string, number | undefined>;
+  readonly items: readonly string[];
+  give(id: string): void;
   save(game: string, data?: Record<string, unknown>): { data: unknown };
 }
 interface MockHub {
@@ -35,7 +39,7 @@ interface MockHub {
   signIn(url: string, opts?: { player?: string; cancel?: boolean }): Promise<string>;
   plaza(playerId?: string): { rpc(id: string): Promise<unknown> };
   fail(rpc: string, how: string | { error: string }, times?: number): void;
-  calls(rpc: string): readonly { userId: string }[];
+  calls(rpc: string): readonly { userId: string; body: Record<string, unknown> }[];
   advance(ms: number): void;
 }
 const createMockHub = (mockEntry as unknown as { createMockHub?: (o?: object) => MockHub }).createMockHub;
@@ -69,13 +73,22 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
   /** This browser's storage for the game. */
   let browser: KeyValue;
   let sdk: HubSdk;
+  /** RPCs that do not get out (`cut`), or that the hub does and whose answer is lost (`lost`), until changed. */
+  let line: Record<string, 'cut' | 'lost' | undefined>;
 
   /** The game loads on `page`, as main.ts does it. Returns how the visit began. */
   async function load(page: MockPage): Promise<string> {
     HubClient.shutdown();
     Storage.use(browser);
     const { kind } = next.beginHubVisit(GAME_ID, page.visit);
-    sdk = hubSdk.createHubSdk(page.env);
+    const client = page.env.client!;
+    const rpc = async (id: string, ...rest: [object]) => {
+      const fails = line[id];
+      const answer = fails === 'cut' ? null : await client.rpc(id, ...rest);
+      if (fails) throw new TypeError('Failed to fetch');
+      return answer;
+    };
+    sdk = hubSdk.createHubSdk({ ...page.env, client: { ...client, rpc: rpc as typeof client.rpc } });
     await HubClient.init({ sdk, hubUrl: 'https://hub.test/', visitStarting: kind !== 'none' && kind !== 'cancelled' });
     await flush();
     return kind;
@@ -115,6 +128,7 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
   beforeEach(() => {
     hub = createMockHub!({ HubSdkError: hubSdk.HubSdkError });
     browser = memoryStore();
+    line = {};
     GameState.resetGame();
     GameState.clearEmeralds();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -292,6 +306,236 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
     expect(tickets()).toBe(8);
     await visit();
     expect(tickets()).toBe(8);
+  });
+
+  describe('the item for every emerald', () => {
+    const ACTS = Emeralds.allKeys().map((key) => ({ zone: key.split(':')[0]!, act: Number(key.split(':')[1]) }));
+    const LAST = ACTS[ACTS.length - 1]!;
+    const saveWith = (emeralds: string[]) => ({ v: 3, cleared: emeralds, best_times: {}, best_ranks: {}, emeralds, unlock_all: false });
+    const allButLast = () => saveWith(Emeralds.allKeys().slice(0, -1));
+    const winLast = () => clearAct(LAST.zone, LAST.act, 1);
+    /** The times this account was given the item. */
+    const owned = (player?: string) => hub.player(player).items.filter((id) => id === REWARD_ITEM).length;
+    /** The keys of the reports that reached the hub, once each: a resend has the key of the first try. */
+    const keys = () => [...new Set(hub.calls('session.event').filter((c) => c.body.eventId === 'hpos10i.emeralds_complete').map((c) => c.body.key))];
+    const told = () => HubClient.hubNotice();
+    const EARNED = 'You earned Speed Trail.';
+
+    async function onlyOnceAfter(page: MockPage): Promise<void> {
+      expect(owned()).toBe(1);
+      expect(HubClient.reward.line()).toBe(EARNED);
+      await onlyOnce(page);
+    }
+
+    /** Nothing more is sent, given or told by another clear, a reload and a new visit. */
+    async function onlyOnce(page: MockPage): Promise<void> {
+      const sent = keys().length;
+      winLast();
+      await flush();
+      await load(page.reload());
+      winLast();
+      await flush();
+      expect(told().text).toBe('');
+      await visit();
+      expect(told().text).toBe('');
+      expect(owned()).toBe(1);
+      expect(keys()).toHaveLength(sent);
+    }
+
+    it('the last emerald asks once, and only the hub\'s answer says earned', async () => {
+      hub.player().save(GAME_ID, allButLast());
+      const page = await visit();
+      expect(keys()).toEqual([]);
+      winLast();
+      expect(HubClient.reward.state).toBe('asking');
+      expect(told().text).toBe('');
+      await flush();
+      expect(HubClient.reward.line()).toBe(EARNED);
+      expect(told()).toMatchObject({ text: 'NEW ITEM', good: true });
+      expect(told().detail).toMatch(/^You earned Speed Trail\. .*plaza/);
+      expect(HubClient.grantedItems).toContain(REWARD_ITEM);
+      expect(keys()).toHaveLength(1);
+      await onlyOnce(page);
+    });
+
+    it('an account that had them all long ago gets it at the start', async () => {
+      hub.player().save(GAME_ID, saveWith(Emeralds.allKeys()));
+      const page = await visit();
+      expect(HubClient.reward.line()).toBe(EARNED);
+      expect(keys()).toHaveLength(1);
+      await onlyOnce(page);
+    });
+
+    it('emeralds that come from the cloud after the start count, also when this device won the others', async () => {
+      hub.player().save(GAME_ID, allButLast());
+      const page = await visit();
+      await HubClient.save.flush();
+      // Another device wins the last one; this page reads it with its next save.
+      hub.player().save(GAME_ID, saveWith([Emeralds.key(LAST.zone, LAST.act)]));
+      expect(HubClient.reward.state).toBe('none');
+      clearAct(ACTS[0]!.zone, ACTS[0]!.act, 1, 20);
+      await flush();
+      await HubClient.save.flush();
+      await flush();
+      expect(HubClient.save.emeralds.size).toBe(Emeralds.total());
+      expect(HubClient.reward.line()).toBe(EARNED);
+      expect(keys()).toHaveLength(1);
+      await onlyOnce(page);
+    });
+
+    it('emeralds won without a session count only once they are added to the account', async () => {
+      const page = hub.page(GAME_ID);
+      await load(page);
+      for (const { zone, act } of ACTS) clearAct(zone, act, 1);
+      await flush();
+      expect(HubClient.reward.state).toBe('none');
+      const back = await signIn(page);
+      expect(keys()).toEqual([]);
+      expect(owned()).toBe(0);
+      expect(await HubClient.answerImport('add')).toBe('imported');
+      await flush();
+      expect(HubClient.reward.line()).toBe(EARNED);
+      expect(owned()).toBe(1);
+      expect(keys()).toHaveLength(1);
+      await onlyOnce(back);
+    });
+
+    it('emeralds of this browser that are not the player\'s give nothing', async () => {
+      await load(hub.page(GAME_ID));
+      for (const { zone, act } of ACTS) clearAct(zone, act, 1);
+      await visit();
+      await HubClient.answerImport('not_mine');
+      await flush();
+      expect(keys()).toEqual([]);
+      expect(owned()).toBe(0);
+    });
+
+    it('a lost answer: the inventory has the item, so it is told now, and asked for no more', async () => {
+      hub.player().save(GAME_ID, allButLast());
+      const page = await visit();
+      line['session.event'] = 'lost';
+      winLast();
+      await flush();
+      expect(owned()).toBe(1);
+      expect(HubClient.reward.line()).toBe(EARNED);
+      line = {};
+      await onlyOnce(page);
+    });
+
+    it('no way to the hub: nothing is claimed, and the next change asks again under the same key', async () => {
+      hub.player().save(GAME_ID, allButLast());
+      const page = await visit();
+      line = { 'session.event': 'lost', 'inventory.get': 'cut' };
+      winLast();
+      await flush();
+      expect(HubClient.reward.state).toBe('waiting');
+      expect(told().text).toBe('');
+      expect(HubClient.reward.line()).not.toContain('earned');
+      line = {};
+      clearAct(ACTS[0]!.zone, ACTS[0]!.act, 1, 20);
+      await flush();
+      expect(HubClient.reward.line()).toBe(EARNED);
+      expect(keys()).toHaveLength(1);
+      expect(owned()).toBe(1);
+      await onlyOnce(page);
+    });
+
+    it('a reload before the answer: the new page tells it, and there is one item', async () => {
+      hub.player().save(GAME_ID, allButLast());
+      const page = await visit();
+      line = { 'session.event': 'cut', 'inventory.get': 'cut' };
+      winLast();
+      await HubClient.save.flush();
+      await flush();
+      expect(owned()).toBe(0);
+      line = {};
+      await load(page.reload());
+      expect(owned()).toBe(1);
+      expect(HubClient.reward.line()).toBe(EARNED);
+      expect(told().text).toBe('NEW ITEM');
+      await onlyOnce(page);
+    });
+
+    for (const [reason, end] of Object.entries(endings)) {
+      it(`${reason}: nothing is claimed after the end, and the next visit gives it once and says so`, async () => {
+        hub.player().save(GAME_ID, allButLast());
+        const page = await visit();
+        await end();
+        winLast();
+        await flush();
+        await HubClient.save.flush();
+        expect(HubClient.sessionEnd?.reason).toBe(reason);
+        expect(owned()).toBe(0);
+        expect(HubClient.reward.line()).not.toContain('earned');
+        const back = await signIn(page);
+        expect(owned()).toBe(1);
+        expect(HubClient.reward.line()).toBe(EARNED);
+        await onlyOnce(back);
+      });
+
+      it(`${reason}, known before the last emerald: nothing is sent until the next visit`, async () => {
+        hub.player().save(GAME_ID, allButLast());
+        const page = await visit();
+        await end();
+        clearAct(ACTS[0]!.zone, ACTS[0]!.act, 1, 20);
+        await flush();
+        await HubClient.save.flush();
+        expect(HubClient.sessionEnd?.reason).toBe(reason);
+        winLast();
+        await flush();
+        expect(keys()).toEqual([]);
+        expect(HubClient.reward.state).toBe('waiting');
+        const back = await signIn(page);
+        expect(owned()).toBe(1);
+        expect(HubClient.reward.line()).toBe(EARNED);
+        expect(keys()).toHaveLength(1);
+        await onlyOnce(back);
+      });
+    }
+
+    it('an account that has it already is asked nothing and told nothing', async () => {
+      hub.player().give(REWARD_ITEM);
+      hub.player().save(GAME_ID, allButLast());
+      await visit();
+      winLast();
+      await flush();
+      expect(keys()).toEqual([]);
+      expect(HubClient.reward.line()).toBe('');
+      expect(told().text).toBe('');
+    });
+
+    it('a guest can earn it', async () => {
+      hub.player('visitor').guest = true;
+      hub.player('visitor').save(GAME_ID, allButLast());
+      await visit('visitor');
+      winLast();
+      await flush();
+      expect(owned('visitor')).toBe(1);
+      expect(HubClient.reward.line()).toBe(EARNED);
+    });
+
+    it('the next account on this page load is told nothing about the one before', async () => {
+      hub.player().save(GAME_ID, saveWith(Emeralds.allKeys()));
+      await visit();
+      expect(told().text).toBe('NEW ITEM');
+      await visit('nobu');
+      expect(told().text).toBe('');
+      expect(owned('nobu')).toBe(0);
+    });
+
+    it('a hub without rewards gives nothing, nothing is claimed, and it comes once the hub has them', async () => {
+      const features = ['identity.v1', 'import.v1', 'items.v1'];
+      hub = createMockHub!({ HubSdkError: hubSdk.HubSdkError, features });
+      hub.player().save(GAME_ID, allButLast());
+      await visit();
+      winLast();
+      await flush();
+      expect(owned()).toBe(0);
+      expect(HubClient.reward.state).toBe('waiting');
+      expect(told().text).toBe('');
+      features.push('rewards.v1');
+      await onlyOnceAfter(await visit());
+    });
   });
 
   it('without any hub nothing is asked, said or sent', async () => {

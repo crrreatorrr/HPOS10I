@@ -1,7 +1,8 @@
-// What hub SDK 0.17.0 adds and this game uses: signing in from a game, how a session ended, and
-// adding progress made before sign-in to an account. The vendored 0.16.1 has none of it, so every
-// member is optional here and callers check for it: without it there is no SIGN IN, no question, and
-// the texts of before. Once 0.17.0 is vendored, the SDK's own types can replace these.
+// What hub SDK 0.17.0 adds and this game uses: signing in from a game, how a session ended, adding
+// progress made before sign-in to an account, and the item for a reached goal. The vendored 0.16.1
+// has none of it, so every member is optional here and callers check for it: without it there is no
+// SIGN IN, no question, no item, and the texts of before. Once 0.17.0 is vendored, the SDK's own
+// types can replace these.
 //
 // Read the module as `sdk.name` only. Passing the namespace around would keep the whole SDK in the build.
 
@@ -20,7 +21,23 @@ export type SessionState =
 export type HubSdkNext = HubSdk & {
   signIn?(gameId: 'hpos10i'): void;
   onSessionState?(listener: (state: SessionState) => void): () => void;
+  supports?(feature: 'items.v1'): boolean;
+  getInventory?(): Promise<Inventory>;
 };
+
+/** A row of the hub's item catalog: its name, and what it does at each place. */
+export interface ItemDef {
+  id: string;
+  name: string;
+  uses: Readonly<Partial<Record<string, { text: string }>>>;
+}
+
+export interface Inventory {
+  defs: ReadonlyMap<string, ItemDef>;
+  items: readonly { id: string }[];
+  /** Each place's name as players read it, by the keys of `uses`. */
+  targetNames?: Readonly<Record<string, string>>;
+}
 
 /** What became of "Add it". `pending`: added here, the next visit finishes the job. `failed`: nothing changed. */
 export type ImportResult = 'imported' | 'pending' | 'failed';
@@ -45,6 +62,8 @@ export type ProgressStoreNext<T> = ProgressStore<T> & { importOffer?(): Promise<
 type SdkModule = {
   beginHubVisit?(gameId: 'hpos10i', env: { hubUrl: string }): unknown;
   SESSION_ENDED_TEXT?: Readonly<Record<'saved' | 'device', string>>;
+  reportGoal?(sdk: HubSdk, init: object, goal: 'hpos10i.emeralds_complete'): Promise<string[]>;
+  earnedText?(def: ItemDef, targetNames: Readonly<Record<string, string>>): string;
 };
 
 /** The SDK looks at how this page load began, and puts back the address a sign-in left from. */
@@ -55,4 +74,23 @@ export function beginVisit(hubUrl: string): void {
 /** The words every game shows when a session ends ('' with an SDK that has none). */
 export function sessionEndedText(savesContinue: boolean): string {
   return (sdk as unknown as SdkModule).SESSION_ENDED_TEXT?.[savesContinue ? 'saved' : 'device'] ?? '';
+}
+
+/** Whether this SDK can tell the hub about a reached goal. */
+export function canReportGoals(): boolean {
+  return typeof (sdk as unknown as SdkModule).reportGoal === 'function';
+}
+
+/**
+ * Tells the hub that the account has every emerald, and resolves with the items this call was given.
+ * The SDK sends it once per page load, and again under the same key only when no answer came. It never
+ * rejects, and `[]` has many meanings: no answer, no session, owned already, or an older hub.
+ */
+export async function reportEmeralds(hub: HubSdk, init: object): Promise<string[]> {
+  return (await (sdk as unknown as SdkModule).reportGoal?.(hub, init, 'hpos10i.emeralds_complete')) ?? [];
+}
+
+/** "You earned X. Use it in ..." in the SDK's words; without `places`, only the first sentence. */
+export function earnedText(def: ItemDef, places: Readonly<Record<string, string>> = {}): string {
+  return (sdk as unknown as SdkModule).earnedText?.(def, places) ?? `You earned ${def.name}.`;
 }

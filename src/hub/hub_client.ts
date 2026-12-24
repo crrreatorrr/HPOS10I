@@ -23,6 +23,8 @@
 //   The answer (SDK 0.9.0) names a Relic it granted (`granted`, or `grantedOther`
 //   for an id this SDK does not type) and the pets (`granted_items`): the Relic
 //   joins `relics` at once, the pets are kept in `grantedItems`.
+// - An account whose save has every emerald gets this game's own item (SDK 0.17.0,
+//   emerald_reward.ts). It is asked for on every change of the save, not only at a clear.
 // - The act-time board keeps one time per player, so only Zone 1 Act 1 posts
 //   to it (a like-for-like time trial), and only from a clean run. Times are the
 //   attempt clock (GameState.attemptTime). The server files a Ranked session's time
@@ -60,6 +62,7 @@
 
 import { createHubSdk, feedbackTransportFromSdk, hubVisitStarting, type FeedbackTransport, type HubSdk, type GameId } from '@hub-sdk';
 import { Difficulty } from '../core/difficulty';
+import { Emeralds } from '../core/emeralds';
 import { shouldGrantLifeMedal } from '../story/defaults';
 import { StoryFlags } from '../story/flags';
 import { GameState } from '../core/game_state';
@@ -68,6 +71,7 @@ import { SceneRouter } from '../core/scene_router';
 import { MENU_SCENES } from '../core/scenes';
 import { Signal } from '../runtime/signal';
 import { tree } from '../runtime/tree';
+import { EmeraldReward } from './emerald_reward';
 import { HubSave } from './hub_save';
 import { sessionEndedText, type HubSdkNext, type ImportOffer, type ImportResult, type SessionEndReason, type SessionState } from './sdk_next';
 import { pageServerKey } from './server_key';
@@ -240,6 +244,8 @@ class HubClientImpl {
   grantedItems: string[] = [];
   ranked = false;
   serverLoadout: Record<string, unknown> = {};
+  /** All that init answered, for what an SDK newer than the vendored one adds (src/items). Empty without a visit. */
+  initAnswer: Readonly<Record<string, unknown>> = {};
   /** Bumped on every state change (RelicLoadout caches on it). */
   revision = 0;
   /**
@@ -267,6 +273,8 @@ class HubClientImpl {
   private balanceStamp = 0;
 
   readonly save = new HubSave();
+  /** The item for every emerald, and what the player may be told about it. */
+  readonly reward = new EmeraldReward();
   private sdk: HubSdk | null = null;
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
   private wired = false;
@@ -389,6 +397,7 @@ class HubClientImpl {
     this.grantedItems = [];
     this.ranked = false;
     this.serverLoadout = {};
+    this.initAnswer = {};
     this.ticketBalance = 0;
     this.balanceKnown = false;
     this.balanceStamp++;
@@ -541,6 +550,7 @@ class HubClientImpl {
     this.importOffer = null;
     this.guest = false;
     this.importAsked = false;
+    this.reward.reset();
     this.signInSdk = sdk;
     this.unwatch = sdk?.onSessionState?.((state) => this.onSessionState(state)) ?? null;
   }
@@ -552,6 +562,7 @@ class HubClientImpl {
       if (this.signedOut) {
         this.inSession = false;
         this.importOffer = null;
+        this.reward.reset();
       }
     } else if (state.status === 'live' && this.sessionEnd) {
       this.sessionEnd = null;
@@ -597,6 +608,23 @@ class HubClientImpl {
       this.importOffer = offer;
       this.changed();
     });
+  }
+
+  /**
+   * The save of a hub account has every emerald: asks for the item, unless the hub has answered. After the
+   * end of a session it only waits: an answer to a queued report would reach nobody, the next visit's does.
+   */
+  private askForReward(): void {
+    const sdk = this.sdk;
+    if (!sdk || this.save.owner().kind !== 'account' || this.save.emeralds.size < Emeralds.total()) return;
+    const asked = this.reward.check(sdk, this.initAnswer, this.canPay() && !this.visitEnded);
+    if (asked) this.track(asked.then((ids) => this.onEventResult({ granted_items: ids })));
+  }
+
+  /** The player has read what hubNotice() said about the new item. */
+  rewardSeen(): void {
+    this.reward.markSeen();
+    this.changed();
   }
 
   /** Answers the question. `later` stores nothing: it comes back on the next visit. */
@@ -679,9 +707,10 @@ class HubClientImpl {
   /**
    * A short notice for the hub chrome ('' when all is well) and what it means: progress is not
    * being saved anywhere, this visit never connected or ended, or the account's cloud save is not
-   * synced (refused as stale, offline, or refused for good).
+   * synced (refused as stale, offline, or refused for good). With nothing wrong, a new item
+   * (`good`) until the player has seen it.
    */
-  hubNotice(): { text: string; detail: string } {
+  hubNotice(): { text: string; detail: string; good?: true } {
     const issue = this.save.cloudIssue();
     const off = this.save.savingOff();
     // A hub account whose cloud save works loses nothing.
@@ -706,7 +735,8 @@ class HubClientImpl {
     if (issue === 'failed') {
       return { text: 'SAVE FAILED', detail: 'The hub refused this cloud save. Your progress is kept on this device only.' };
     }
-    return { text: '', detail: '' };
+    const news = this.reward.news();
+    return news === '' ? { text: '', detail: '' } : { text: 'NEW ITEM', detail: news, good: true };
   }
 
   /** The hub URL players return to (shown in the pause menu). */
@@ -732,6 +762,7 @@ class HubClientImpl {
     this.save.subscribe(() => {
       this.showProgress();
       this.lookForImport();
+      this.askForReward();
       this.changed();
     });
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -773,6 +804,7 @@ class HubClientImpl {
       this.relics = [];
       this.ranked = false;
       this.serverLoadout = {};
+      this.initAnswer = {};
       this.changed();
       return;
     }
@@ -781,6 +813,7 @@ class HubClientImpl {
     this.relics = stringList([...listOf(payload.relics), ...listOf(payload.otherRelics)]);
     this.ranked = payload.ranked === true;
     this.serverLoadout = loadoutFrom(payload);
+    this.initAnswer = payload;
     this.ticketsCapLeft = Number(payload.ticketsCapLeft ?? 0);
     this.inSession = this.readSession();
     // Only a live session's account owns progress: a standalone init also answers a profile.
@@ -820,12 +853,13 @@ class HubClientImpl {
 
   /**
    * Back online: this page's unacked earns (saved ones, and one whose key storage could not
-   * keep) go out again, each with its own key, and so does a failed act-time post. The SDK's outbox
-   * otherwise waits for the next init.
+   * keep) go out again, each with its own key, and so do a failed act-time post and an unanswered
+   * question for the emeralds' item. The SDK's outbox otherwise waits for the next init.
    */
   private onOnline(): void {
     if (!this.canPay()) return;
     this.resendPendingEarns();
+    this.askForReward();
     const b = this.lastBanked;
     if (b?.runId && b.unsaved && !b.acked && (b.failure === 'queued' || b.failure === 'storage')) this.sendEarn(b.runId, b.amount);
     this.resendScore();
