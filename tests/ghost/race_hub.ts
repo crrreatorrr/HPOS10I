@@ -19,6 +19,9 @@ export const SAMPLE_LIST = sample('friends and the best, each with the fastest g
 export const SAMPLE_EMPTY = sample('nobody has a ghost here yet');
 export const SAMPLE_NOBODY = sample('a player without a ghost');
 export const SAMPLE_TEXT = SAMPLE_GET.answer.text as string;
+/** The shortest text of such a run that both sides read, and one that the hub refuses. */
+export const SHORT_TEXT = sample('a ghost without a time on the board is not kept').request.text as string;
+export const TEXT_OF_ANOTHER_ACT = sample('no ghost: another act').request.text as string;
 export const COURSE = SAMPLE_GET.request.course as string;
 
 export class RaceHub {

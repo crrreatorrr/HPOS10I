@@ -103,11 +103,11 @@
  {
   "name": "a ghost without a time on the board is not kept",
   "rpc": "ghosts.put",
-  "game": "nobu",
+  "game": "hpos10i",
   "request": {
-   "track": "4",
-   "course": 1,
-   "text": "{\"v\":1,\"variant\":\"4\",\"ms\":26017,\"n\":302,\"o\":[-3.68,0,-14.68],\"q\":0.01,\"holds\":[[5000,4017]],\"cuts\":[[10008,44,0,-1046,-1,0,1]],\"d\":\"CQDA\"}"
+   "track": "z1a1",
+   "course": "bb4a0984",
+   "text": "HPOSGHOST|1|z1_retro_rush_hills:1|3323|bb4a0984|3c8BAIg=|3fe47845"
   },
   "answer": {
    "error": "no_score"
@@ -116,11 +116,11 @@
  {
   "name": "one ghost every five seconds",
   "rpc": "ghosts.put",
-  "game": "nobu",
+  "game": "hpos10i",
   "request": {
-   "track": "4",
-   "course": 1,
-   "text": "{\"v\":1,\"variant\":\"4\",\"ms\":26017,\"n\":302,\"o\":[-3.68,0,-14.68],\"q\":0.01,\"holds\":[[5000,4017]],\"cuts\":[[10008,44,0,-1046,-1,0,1]],\"d\":\"CQDA\"}"
+   "track": "z1a1",
+   "course": "bb4a0984",
+   "text": "HPOSGHOST|1|z1_retro_rush_hills:1|3323|bb4a0984|3c8BAIg=|3fe47845"
   },
   "answer": {
    "error": "rate_limited"
@@ -133,7 +133,7 @@
   "request": {
    "track": "z1a1",
    "course": "bb4a0984",
-   "text": "HPOSGHOST|1|z1_retro_rush_hills:2|3323|bb4a0984|CQDA|0"
+   "text": "HPOSGHOST|1|z1_retro_rush_hills:2|3323|bb4a0984|3c8BAIg=|e4bfb4ba"
   },
   "answer": {
    "error": "bad_ghost"

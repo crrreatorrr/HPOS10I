@@ -6,7 +6,7 @@ import { decodeGhost } from '../../src/ghost/ghost_codec';
 import { installGhost } from '../../src/ghost/install';
 import { RACE_ACT, RACE_LAYOUT } from '../../src/ghost/races';
 import { memoryStore, Storage } from '../../src/hub/storage';
-import { COURSE, SAMPLE_TEXT } from './race_hub';
+import { COURSE, SAMPLE_TEXT, SHORT_TEXT, TEXT_OF_ANOTHER_ACT } from './race_hub';
 import { measure, registerActs, Z1_ACT1 } from './real_run';
 
 beforeAll(() => {
@@ -23,3 +23,8 @@ it('is the one of the act as it is built now, and of the hub\'s own sample', asy
   expect(COURSE).toBe(layout);
   expect(decodeGhost(SAMPLE_TEXT, RACE_ACT, RACE_LAYOUT)?.ticks).toBe(3323);
 }, 120_000);
+
+it('reads the hub\'s texts as the hub does: the hub keeps only what this game can read', () => {
+  expect(decodeGhost(SHORT_TEXT, RACE_ACT, RACE_LAYOUT)?.ticks).toBe(3323);
+  expect(decodeGhost(TEXT_OF_ANOTHER_ACT, RACE_ACT, RACE_LAYOUT)).toBeNull();
+});
