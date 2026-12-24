@@ -29,6 +29,8 @@ export class Node {
   processMode = ProcessMode.INHERIT;
   /** Lower runs earlier in the physics and process passes (ties keep tree order). */
   processPriority = 0;
+  /** Higher sees each input event earlier, before the scene's own nodes (ties: last in tree order first). */
+  inputPriority = 0;
 
   readonly treeEntered = new Signal();
   readonly treeExiting = new Signal();

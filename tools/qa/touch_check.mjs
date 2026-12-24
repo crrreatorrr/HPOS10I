@@ -5,11 +5,12 @@
 //
 //   HPOS_TEST_BUILD=1 npx vite build --outDir build/web-test && node tools/qa/touch_check.mjs [build_dir]
 //
-// On each size: the title and the pause menu by taps, run + jump with two fingers, a finger that
-// slides over the pad, spin dash, Time Focus with a third finger, a cancelled touch, lost focus,
-// turning the phone, and pinches and drags that must not move the page. Then, on two sizes, the
-// ghost: one run to the goal, and the next one beside it. And a computer with a touch screen,
-// where a mouse click puts the touch controls away and a tap brings them back.
+// On each size: the title held upright, where no tap may reach it, the title and the pause menu by
+// taps, run + jump with two fingers, a finger that slides over the pad, spin dash, Time Focus with
+// a third finger, a cancelled touch, lost focus, turning the phone, and pinches and drags that must
+// not move the page. Then, on two sizes, the ghost: one run to the goal, and the next one beside it.
+// And a computer with a touch screen, where a mouse click puts the touch controls away and a tap
+// brings them back.
 //
 // TOUCH_SHOTS=<dir> also saves a screenshot per step. CHROMIUM_PATH picks a browser binary.
 // Exit: 0 all passed, 1 any FAIL, 2 usage error.
@@ -219,6 +220,27 @@ async function playByTouch(browser, size) {
   const { page, hand } = k;
   try {
     await k.until(() => window.hpos.router.currentId === 'title');
+    // Upright first: nothing under "turn your device" answers, but the first tap still brings the sound.
+    await page.setViewportSize({ width: size.height, height: size.width });
+    await k.until(() => window.probe.turnHint());
+    await k.frames(20);
+    const title = () => page.evaluate(() => {
+      const { router, tree } = window.hpos;
+      const { page, index, busy, menu } = tree.currentScene;
+      return JSON.stringify([router.currentId, page, index, busy, menu?.focus]);
+    });
+    const asItWas = await title();
+    const answered = [];
+    for (const t of await page.evaluate(() => window.probe.targets())) {
+      await hand.tap(t.at);
+      await k.frames(4);
+      if ((await title()) !== asItWas) answered.push(t.name);
+    }
+    k.check('upright: no tap reaches the title', answered.length === 0, answered.join(', '));
+    k.check('upright: a tap unlocks the sound', await k.until(() => window.hpos.audio.debug().context === 'running', undefined, 10_000));
+    await k.shot('0_upright_title');
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await k.until((w) => innerWidth === w && !window.probe.turnHint(), size.width);
     await k.shot('1_title');
     await k.tapTarget('START ACT');
     k.check('title: a tap starts the act', await k.until(() => window.hpos.router.inGameplay() && !!window.hpos.tree.getFirstNodeInGroup('player')));
