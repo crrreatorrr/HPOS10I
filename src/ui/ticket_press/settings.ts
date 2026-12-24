@@ -142,6 +142,7 @@ export function settingItems(): MenuItem[] {
 }
 
 export function settingValue(item: MenuItem): string {
+  if (item.value) return item.value();
   if (item.data === 'fullscreen') return FullScreen.isOn() ? 'ON' : 'OFF';
   const row = item.data as OptionRow | undefined;
   if (!row?.key) return '';

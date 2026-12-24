@@ -664,6 +664,11 @@ class HubClientImpl {
     this.inFlight.add(done);
   }
 
+  /** The SDK while this visit's session is live, else null: src/items asks it for the player's items. */
+  liveSdk(): HubSdk | null {
+    return this.sdk && this.inSession && this.hasLiveSession(this.sdk) ? this.sdk : null;
+  }
+
   private hasLiveSession(sdk: HubSdk): boolean {
     try {
       return !!sdk.getSession?.();
