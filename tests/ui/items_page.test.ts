@@ -325,8 +325,10 @@ describe('an inventory that did not load', () => {
       resume();
       Display.setTouch(false);
     }
-    // Only putting something on waits.
-    await openPage(richHub());
+    // Only putting something on waits: the way back is open at once.
+    const page = await openPage(richHub(), true);
+    await arrive();
+    expect(labelOf(page.menu.focused!)).toBe('SCRAPJAW');
     key('ui_cancel');
     expect(pause.page).toBe('main');
   });
