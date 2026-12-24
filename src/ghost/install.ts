@@ -1,4 +1,4 @@
-// The ghost of the player's best run, wired into every act at boot: an attempt
+// The ghost of the player's best run or a rival's, wired into every act at boot: an attempt
 // (GameState.levelStarted) gets one recording, every level built for it (the
 // first and each respawn) a GhostNode, and the goal keeps the run when it is
 // the best on this device. Acts only: a boss arena has no best time, and a

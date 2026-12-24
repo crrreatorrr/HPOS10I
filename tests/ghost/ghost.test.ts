@@ -1,6 +1,7 @@
 // The ghost in play (src/ghost): what is recorded and kept over deaths,
 // RESTART and RESTART ACT, which run is the best, when the ghost shows and
-// where, and that storage trouble or a fault in it never reaches the game.
+// where, what a chosen rival changes, and that storage trouble or a fault in it
+// never reaches the game.
 // A flat act stands in for the test zone's (ghost_world.ts); real acts are in
 // runs.test.ts and same_run.test.ts.
 
@@ -10,8 +11,11 @@ import { SceneRouter } from '../../src/core/scene_router';
 import { Settings } from '../../src/core/settings';
 import { decodeGhost, GHOST_VERSION, GhostTrack, GhostWriter } from '../../src/ghost/ghost_codec';
 import { FAR, GHOST_ALPHA, type GhostNode } from '../../src/ghost/ghost_node';
+import { runFinished, type FinishedRun } from '../../src/ghost/ghost_run';
 import { GhostStore, ROOM } from '../../src/ghost/ghost_store';
 import { installGhost } from '../../src/ghost/install';
+import { layoutOf } from '../../src/ghost/layout';
+import { GhostRival } from '../../src/ghost/rival';
 import { SAVE_KEYS, Storage, memoryStore, type KeyValue } from '../../src/hub/storage';
 import { Gfx } from '../../src/runtime/gfx';
 import { CollisionObject2D } from '../../src/runtime/physics';
@@ -32,6 +36,7 @@ beforeEach(() => {
   Storage.use(memoryStore());
   Settings.reset();
   GameState.resetGame();
+  GhostRival.choose(null);
   mini.width = 4000;
 });
 
@@ -378,6 +383,208 @@ describe('where there is none', () => {
   });
 });
 
+describe('a rival', () => {
+  const OWN = new Vec2(420, -19);
+  const RIVAL = new Vec2(700, -19);
+  let layout = 0;
+
+  /** A rival standing still for `ticks` ticks. */
+  const rival = (ticks = 2000): string => ghostText(ticks, () => RIVAL, layout);
+
+  /** Starts the act and returns where the ghost is once it shows. */
+  function shownAt(): number {
+    startAct();
+    step(30);
+    expect(ghost()!.presence()).toBe(1);
+    return ghost()!.position.x;
+  }
+
+  beforeEach(() => {
+    play(60);
+    layout = storedLayout();
+    standIn(OWN);
+  });
+
+  it('is raced in place of the own best until the choice ends', () => {
+    GhostRival.choose(rival());
+    expect(shownAt()).toBe(RIVAL.x);
+    GhostRival.choose(null);
+    expect(shownAt()).toBe(OWN.x);
+  });
+
+  it('is raced without an own best too', () => {
+    Storage.store.removeItem(KEY);
+    GhostRival.choose(rival());
+    expect(shownAt()).toBe(RIVAL.x);
+  });
+
+  it('chosen during an attempt, it waits for the next one, over a respawn as well', () => {
+    expect(shownAt()).toBe(OWN.x);
+    GhostRival.choose(rival());
+    step(30);
+    expect(ghost()!.position.x).toBe(OWN.x);
+    const first = level();
+    sproto().kill();
+    while (level() === first) step(1);
+    step(30);
+    expect(ghost()!.position.x).toBe(OWN.x);
+    expect(shownAt()).toBe(RIVAL.x);
+  });
+
+  it('chosen during an attempt with GHOST off, it waits for the next one as well', () => {
+    Settings.set('ghost', false);
+    startAct();
+    step(30);
+    GhostRival.choose(rival());
+    Settings.set('ghost', true);
+    expect(ghost()!.position.x).toBe(OWN.x);
+    expect(shownAt()).toBe(RIVAL.x);
+  });
+
+  const broken: [string, () => unknown][] = [
+    ['cut short', () => rival().slice(0, -20)],
+    ['one character changed', () => rival().replace('|2000|', '|1999|')],
+    ['another format', () => rival().replace(/^HPOSGHOST\|1\|/, `HPOSGHOST|${GHOST_VERSION + 1}|`)],
+    ["another act's", () => ghostText(2000, () => RIVAL, layout, 'z1_retro_rush_hills:1')],
+    ['played on another layout', () => ghostText(2000, () => RIVAL, layout + 1)],
+    ['megabytes of it', () => rival() + 'A'.repeat(3_000_000)],
+    ['empty', () => ''],
+    ['no text at all', () => ({ text: rival() })],
+  ];
+  for (const [what, text] of broken) {
+    it(`${what}: the own best is raced, and stays stored`, () => {
+      const own = stored();
+      GhostRival.choose(text() as string);
+      expect(shownAt()).toBe(OWN.x);
+      expect(stored()).toBe(own);
+    });
+  }
+
+  it('GHOST off hides it at once, and on again shows it', () => {
+    GhostRival.choose(rival());
+    expect(shownAt()).toBe(RIVAL.x);
+    Settings.set('ghost', false);
+    expect(ghost()!.visible).toBe(false);
+    step(20);
+    expect(ghost()!.visible).toBe(false);
+    Settings.set('ghost', true);
+    expect(ghost()!.presence()).toBe(1);
+    expect(ghost()!.position.x).toBe(RIVAL.x);
+  });
+
+  it('is not in a boss arena, even with a run made for it', () => {
+    startAct('z1_retro_rush_hills', 3);
+    GhostRival.choose(ghostText(2000, () => RIVAL, layoutOf(level()), 'z1_retro_rush_hills:3'));
+    startAct('z1_retro_rush_hills', 3);
+    step(30);
+    expect(ghost()).toBeNull();
+  });
+
+  // Ticks of the stored best, the rival and the run played, and which of them is stored after it.
+  const kept: [string, number, number, number, number][] = [
+    ['slower than the rival, faster than the own best', 200, 50, 150, 150],
+    ['faster than the rival, slower than the own best', 100, 300, 200, 100],
+    ['faster than both', 200, 300, 150, 150],
+    ['slower than both', 100, 120, 200, 100],
+  ];
+  for (const [what, own, theirs, mine, best] of kept) {
+    it(`${what}: the same is stored as without a rival, and never the rival`, () => {
+      standIn(OWN, own);
+      const before = Storage.store.getItem(KEY)!;
+      play(mine);
+      const without = stored();
+      expect(storedTicks()).toBe(best);
+
+      Storage.store.setItem(KEY, before);
+      const writes = vi.spyOn(Storage.store, 'setItem');
+      GhostRival.choose(rival(theirs));
+      play(mine);
+      expect(stored()).toBe(without);
+      expect(writes.mock.calls.filter(([, text]) => text.includes(rival(theirs)))).toEqual([]);
+    });
+  }
+
+  it("a stored ghost that can't be used is removed as without a rival", () => {
+    Storage.store.setItem(KEY, stored()!.slice(0, -20));
+    GhostRival.choose(rival());
+    expect(shownAt()).toBe(RIVAL.x);
+    expect(stored()).toBeNull();
+  });
+});
+
+describe('what a cleared act hands out', () => {
+  const at = new Vec2(420, -19);
+  let layout = 0;
+  let runs: FinishedRun[] = [];
+  const keep = (run: FinishedRun): void => void runs.push(run);
+
+  beforeEach(() => {
+    play(200);
+    layout = storedLayout();
+    runs = [];
+    runFinished.connect(keep);
+  });
+  afterEach(() => runFinished.disconnect(keep));
+
+  it('is its own run, also when a faster one stays stored', () => {
+    const best = stored();
+    play(260);
+    expect(stored()).toBe(best);
+    expect(runs.length).toBe(1);
+    expect(decodeGhost(runs[0]!.text!, ACT, layout)!.ticks).toBe(260);
+    play(150);
+    expect(runs.length).toBe(2);
+    expect(runs[1]!.text).toBe(stored());
+  });
+
+  it('says who won, and by how many ticks', () => {
+    play(260);
+    play(150);
+    GhostRival.choose(ghostText(180, () => at, layout));
+    play(170);
+    play(180);
+    play(200);
+    expect(runs.map((r) => r.against)).toEqual([
+      { rival: false, lead: -60 },
+      { rival: false, lead: 50 },
+      { rival: true, lead: 10 },
+      { rival: true, lead: 0 },
+      { rival: true, lead: -20 },
+    ]);
+  });
+
+  it('names no ghost when there was none, or with GHOST off', () => {
+    Storage.store.removeItem(KEY);
+    play(200);
+    GhostRival.choose(ghostText(180, () => at, layout));
+    Settings.set('ghost', false);
+    play(200);
+    startAct();
+    Settings.set('ghost', true);
+    step(50);
+    Settings.set('ghost', false);
+    reachGoal();
+    expect(runs.map((r) => r.against)).toEqual([null, null, null]);
+    expect(runs.every((r) => r.text !== null)).toBe(true);
+  });
+
+  it('a run too long to keep has no text, but still lost', () => {
+    startAct();
+    GameState.attemptTime = 599.9;
+    step(30);
+    const ticks = reachGoal();
+    expect(runs).toEqual([{ text: null, against: { rival: false, lead: 200 - ticks } }]);
+  });
+
+  it('is nothing before the goal', () => {
+    startAct();
+    step(100);
+    SceneRouter.goZoneSelect();
+    step(5);
+    expect(runs).toEqual([]);
+  });
+});
+
 describe('damaged and foreign data', () => {
   beforeEach(() => play(100));
 
@@ -489,7 +696,11 @@ describe('a fault in the ghost', () => {
       expect(warn).toHaveBeenCalledTimes(1);
       expect(ghost()!.visible).toBe(false);
       expect(GameState.timerRunning).toBe(true);
+      const handed = vi.fn();
+      runFinished.connect(handed);
       reachGoal();
+      runFinished.disconnect(handed);
+      expect(handed).not.toHaveBeenCalled();
       expect(stored()).toBe(kept);
       vi.restoreAllMocks();
       startAct();

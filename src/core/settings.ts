@@ -15,7 +15,7 @@ export interface SettingsData {
   screenShake: boolean;
   /** Speed lines and the afterimage trail. */
   speedEffects: boolean;
-  /** The translucent ghost of the best run on this device (src/ghost). */
+  /** The translucent ghost of the best run on this device or of a chosen rival (src/ghost). */
   ghost: boolean;
   muted: boolean;
 }
