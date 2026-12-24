@@ -11,6 +11,7 @@ import { Scenes } from '../../src/core/scenes';
 import { Settings } from '../../src/core/settings';
 import { HubClient } from '../../src/hub/hub_client';
 import { memoryStore, Storage } from '../../src/hub/storage';
+import { Items } from '../../src/items/items';
 import { ACTIONS, Input } from '../../src/runtime/input';
 import { Node, type InputEventLike } from '../../src/runtime/node';
 import { SceneTree, tree } from '../../src/runtime/tree';
@@ -21,6 +22,7 @@ import { DevMenu } from '../../src/ui/dev_menu';
 import { Display } from '../../src/ui/display';
 import { EndingScreen } from '../../src/ui/ending/ending';
 import { GameOverScreen } from '../../src/ui/game_over/game_over';
+import { ITEMS_LABEL } from '../../src/ui/items/items_page';
 import type { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { RotateHint } from '../../src/ui/rotate_hint';
 import { installUi } from '../../src/ui/setup';
@@ -29,6 +31,7 @@ import { ScoreTally } from '../../src/ui/tally/score_tally';
 import type { SheetView, TicketSheet } from '../../src/ui/ticket_press/press';
 import { touchLayout } from '../../src/ui/touch_controls/layout';
 import { TouchControls } from '../../src/ui/touch_controls/touch_controls';
+import { QUESTION_GRACE } from '../../src/ui/zone_select/import_question';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
 /** A sandbox, so the dev menu lists it. */
@@ -70,10 +73,10 @@ function spyOnItems(menu: MenuList, log: string[]): void {
     if (it.onStep) it.onStep = () => (log.push(`step ${labelOf(it)}`), true);
   }
 }
-/** Where a sheet (settings, pause) has this item now. */
+/** Where a sheet (settings, items, pause) has this item now. */
 function onSheet(screen: ZoneSelect | PauseMenu, name: string): Vec2 {
-  const s = screen as unknown as { sheet: TicketSheet; view?: () => SheetView; settingsView?: () => SheetView };
-  const view = s.settingsView ? s.settingsView() : s.view!();
+  const s = screen as unknown as { sheet: TicketSheet; view?: () => SheetView; sheetView?: () => SheetView };
+  const view = s.sheetView ? s.sheetView() : s.view!();
   return s.sheet.targets(view).find((t) => t.name.startsWith(name))!.rect.center;
 }
 /** The title draws its machine squeezed over the footer: a point on the machine, on the screen. */
@@ -89,6 +92,8 @@ interface Screen {
   /** One tap that must work as soon as the phone is sideways, and what it leaves in the log. */
   first(): Vec2;
   does: string;
+  /** Frames it takes no press for once the phone is sideways. */
+  waits?: number;
 }
 
 const SCREENS: Screen[] = [
@@ -113,8 +118,36 @@ const SCREENS: Screen[] = [
           spyOnItems(screen.options, log);
         },
       },
+      {
+        // The hub did not answer: two rows, and no list that comes in later.
+        name: `the items of ${name}`, does: 'TRY AGAIN', first: () => onSheet(screen, 'TRY AGAIN'),
+        open: (log) => {
+          vi.spyOn(Items, 'available', 'get').mockReturnValue(true);
+          vi.spyOn(Items, 'load').mockResolvedValue();
+          Items.state = 'failed';
+          open();
+          screen.showSettings();
+          frames(2);
+          screen.options.items.find((it) => it.label === ITEMS_LABEL)!.onSelect!();
+          frames(2);
+          expect(screen.page).toBe('items');
+          spyOnItems(screen.items.menu, log);
+        },
+      },
     ];
   }),
+  {
+    name: 'the question about this device\'s progress', does: 'ADD IT', waits: Math.ceil(QUESTION_GRACE * 60) + 1,
+    first: () => (tree.currentScene as ZoneSelect).question!.menu.items[0]!.rect.center,
+    open: (log) => {
+      HubClient.importOffer = { accountName: 'kenji', summary: ['3 acts'], accept: async () => 'imported', decline: async () => undefined };
+      SceneRouter.goTitle();
+      frames(90);
+      const question = (tree.currentScene as ZoneSelect).question!;
+      expect(question.isOpen()).toBe(true);
+      spyOnItems(question.menu, log);
+    },
+  },
   {
     name: 'CONTROLS over the title', does: 'BACK', first: () => controlsScreen().menu.items[0]!.rect.center,
     open: (log) => {
@@ -201,6 +234,8 @@ afterEach(() => {
   controlsScreen().close();
   for (const o of overlays) o.free();
   overlays = [];
+  HubClient.importOffer = null;
+  Items.state = 'idle';
   Input.releaseAll();
   Display.reset(false);
   Settings.reset();
@@ -209,7 +244,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-for (const { name, open, first, does } of SCREENS) {
+for (const { name, open, first, does, waits = 0 } of SCREENS) {
   describe(`upright over ${name}`, () => {
     let log: string[];
     beforeEach(() => {
@@ -252,6 +287,7 @@ for (const { name, open, first, does } of SCREENS) {
       frames(5);
       tap(first());
       turnBack();
+      frames(waits);
       tap(first());
       expect(log).toEqual([does]);
     });
@@ -263,6 +299,7 @@ for (const { name, open, first, does } of SCREENS) {
       send(first(), 'up');
       turnBack();
       expect([log, sounds]).toEqual([[], []]);
+      frames(waits);
       tap(first());
       expect(log).toEqual([does]);
     });
@@ -283,6 +320,7 @@ for (const { name, open, first, does } of SCREENS) {
       finger(first(), 'move');
       finger(first(), 'up');
       expect([log, sounds]).toEqual([[], []]);
+      frames(waits);
       tap(first());
       expect(log).toEqual([does]);
     });

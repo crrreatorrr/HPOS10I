@@ -59,7 +59,7 @@ export class ImportQuestion extends UiLayer {
 
   /** The title calls this every frame. True while the question has the controls; it opens only when `mayOpen`. */
   step(delta: number, mayOpen: boolean): boolean {
-    // "Turn your device" is over the title, which still gets the taps on it (rotate_hint.ts).
+    // "Turn your device" (rotate_hint.ts) is over the title and takes every tap.
     const covered = Display.isTouch && Display.isPortrait();
     if (!this.open) {
       if (!mayOpen || covered || !HubClient.importOffer || HubClient.leaving) return false;
@@ -69,6 +69,7 @@ export class ImportQuestion extends UiLayer {
       this.close();
       return true;
     }
+    // Turned back, it waits its first moment again: the player has only now got it in view.
     if (covered) this.menu.reset(this.menu.focus);
     this.menu.update(delta);
     return true;
