@@ -170,6 +170,18 @@ describe('a full browser storage (HPOS-ON-004)', () => {
     await reply(again[1]!, true, { balance: 7, capLeft: 33 });
     expect(t.bankedLine()).toBe('+7 Tickets sent to the hub');
   });
+
+  it('over the session\'s Ticket cap it promises no next visit: nothing keeps that earn', async () => {
+    Storage.use(fullStorage());
+    const sdk = await boot();
+    clear(ZONE_B, 1, 7);
+    const t = tally(ZONE_B);
+    await reply(sdk.of('earnTickets')[0]!, false, hubError('session_ticket_cap'));
+    expect(t.bankedLine()).toBe(STORAGE_FULL_LINE);
+    expect(HubClient.clearedTickets()).toBe('unsure'); // the pause menu says the same
+    // The next visit has no such earn to send.
+    expect((await boot()).of('earnTickets')).toHaveLength(0);
+  });
 });
 
 describe('the tally says what happened to the earn (HPOS-ON-005)', () => {
@@ -212,6 +224,22 @@ describe('the tally says what happened to the earn (HPOS-ON-005)', () => {
     await reply(resent[1]!, true, { balance: 5, capLeft: 35 });
     expect(t.bankedLine()).toBe('+5 Tickets sent to the hub');
     expect(pendingEarnKeys()).toEqual([]);
+  });
+
+  it('over the session\'s Ticket cap it waits for the next visit, also when the resend finds the visit ended', async () => {
+    const sdk = await boot();
+    const runId = clear(ZONE_B, 1, 7);
+    const t = tally(ZONE_B);
+    await reply(sdk.of('earnTickets')[0]!, false, hubError('session_ticket_cap'));
+    expect(t.bankedLine()).toBe('Visit limit: +7 Tickets next visit');
+    fire('online');
+    await settle();
+    const again = sdk.of('earnTickets');
+    expect(again).toHaveLength(2);
+    expect(t.bankedLine()).toBe('Sending +7 Tickets to the hub');
+    await reply(again[1]!, false, hubError('session_closed'));
+    expect(t.bankedLine()).toBe('Visit ended: +7 Tickets next visit');
+    expect((await boot()).of('earnTickets').map((c) => c.args[2])).toEqual([runId]);
   });
 
   it('a timeout or a 5xx waits too; a final refusal says the hub refused them', async () => {

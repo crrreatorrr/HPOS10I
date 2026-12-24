@@ -15,6 +15,7 @@ import { REWARD_ITEM } from '../../src/hub/emerald_reward';
 import { GAME_ID, HubClient } from '../../src/hub/hub_client';
 import type { Progress } from '../../src/hub/progress';
 import { memoryStore, SAVE_KEYS, Storage } from '../../src/hub/storage';
+import { bankedLineFor, STORAGE_FULL_LINE } from '../../src/ui/tally/score_tally';
 
 /** What these tests use of the SDK's mock (createMockHub, 0.17.0). */
 interface MockPage {
@@ -306,6 +307,26 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
     expect(tickets()).toBe(8);
     await visit();
     expect(tickets()).toBe(8);
+  });
+
+  it('over the session\'s cap with a full storage the SDK keeps nothing either: lost, and the tally promises nothing', async () => {
+    const room = browser;
+    browser = {
+      getItem: (k) => room.getItem(k),
+      removeItem: (k) => room.removeItem(k),
+      setItem: (k, v) => {
+        if (k === SAVE_KEYS.writeKeys) throw new Error('quota');
+        room.setItem(k, v);
+      },
+    };
+    await visit();
+    hub.fail('tickets.earn', { error: 'session_ticket_cap' });
+    clearAct(ZONE, 1, 8);
+    await flush();
+    expect(bankedLineFor(8, HubClient.lastBanked)).toBe(STORAGE_FULL_LINE);
+    browser = room;
+    await visit();
+    expect(tickets()).toBe(0);
   });
 
   describe('the item for every emerald', () => {

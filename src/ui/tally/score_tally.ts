@@ -86,12 +86,13 @@ export function bankedLineFor(amount: number, b: BankedEarn | null): string {
   if (amount <= 0) return '';
   // Credited: the only state that says "sent".
   if (b?.acked === true) return `+${amount} Tickets sent to the hub`;
-  // The hub refused this earn for a cap: nothing was added. Only a session's cap leaves it waiting.
-  if (b?.capped === true) return b.failure === 'queued' ? `Visit limit: +${amount} Tickets next visit` : HUB_LIMIT_LINE;
   if (b?.failure === 'refused') return HUB_REFUSED_LINE;
   if (b?.failure === 'storage') return STORAGE_FAILED_LINE;
-  // Not credited and its key is only in this page (and the SDK outbox): say why.
+  // Not credited and its key is only in this page: say why. Before the caps, because the SDK's outbox
+  // keeps an earn that got no answer, but not one refused for the session's cap: that one is lost.
   if (b?.failure && b.unsaved === true) return STORAGE_FULL_LINE;
+  // The hub refused this earn for a cap: nothing was added. Only a session's cap leaves it waiting.
+  if (b?.capped === true) return b.failure === 'queued' ? `Visit limit: +${amount} Tickets next visit` : HUB_LIMIT_LINE;
   if (b?.failure === 'ended') return `Visit ended: +${amount} Tickets next visit`;
   if (b?.failure === 'queued') return `+${amount} Tickets wait for next visit`;
   return `Sending +${amount} Tickets to the hub`;

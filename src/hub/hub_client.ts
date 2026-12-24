@@ -210,7 +210,8 @@ export interface BankedEarn {
   runId?: string;
   /**
    * The hub refused it for its session or daily Ticket limit (only this run's own answer sets it).
-   * With `failure: 'queued'` it was the session's limit: it goes out again on the next visit.
+   * With `failure: 'queued'` it was the session's limit: it goes out again on the next visit,
+   * unless `unsaved`: then nothing keeps it (the SDK drops a refused earn).
    */
   capped?: boolean;
   /** Not credited, and why. Absent while the answer is pending. */
@@ -1090,7 +1091,7 @@ class HubClientImpl {
     const sdk = this.sdk;
     if (!sdk) return;
     // Sent again: pending until this answer.
-    if (this.lastBanked?.runId === runId && this.lastBanked.failure) this.lastBanked = { ...this.lastBanked, failure: undefined };
+    if (this.lastBanked?.runId === runId && this.lastBanked.failure) this.lastBanked = { ...this.lastBanked, failure: undefined, capped: undefined };
     this.track(
       sdk.earnTickets(amount, EARN_REASON, runId).then(
         (res) => this.onEarn(true, (res ?? {}) as unknown as Payload, runId, sdk),
