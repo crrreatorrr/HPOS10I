@@ -1,21 +1,23 @@
 // The ITEMS page of the pause menu and of the title's settings: the player's items from other games
-// that do something here, and his title. One row an item: worn, owned or locked, with one line under
-// the sheet that says what it does or how to get it. Choosing an owned item puts it on or takes it
-// off, and the row changes once the hub has saved that. A title is chosen in the plaza: a game may
-// change only its own slots.
+// that do something here, his title, and the items this game gives. One row an item: worn, owned or
+// locked, with a line or two under the sheet that say what it does or how to get it. Choosing an owned
+// item puts it on or takes it off, and the row changes once the hub has saved that. A title is chosen
+// in the plaza: a game may change only its own slots. What this game gives has no use in it, so its
+// row says WON HERE and the line says where it works.
 //
 // A list that did not load is never shown as an empty one: the page says so and offers TRY AGAIN.
 
 import { Audio } from '../../core/audio';
 import { GAME_ID } from '../../hub/hub_client';
-import { competitiveNow, isTitle, Items, SLOT_TITLE, type WearResult } from '../../items/items';
+import { earnedText, placesText } from '../../hub/sdk_next';
+import { competitiveNow, isGivenHere, isNotDrawnYet, isTitle, Items, SLOT_TITLE, type WearResult } from '../../items/items';
 import { usableHere, type ItemDef } from '../../items/sdk_items';
 import { Fonts, type BitmapFont } from '../../runtime/font';
 import { tree } from '../../runtime/tree';
 import { Rect2 } from '../../runtime/vec2';
 import { MenuList, type MenuItem } from '../common/menu';
 import { Display } from '../display';
-import type { SheetView } from '../ticket_press/press';
+import { FOOTER_LINES, FOOTER_W, type SheetView } from '../ticket_press/press';
 
 export const ITEMS_LABEL = 'ITEMS';
 export const LOADING_HINT = 'ASKING THE HUB FOR YOUR ITEMS';
@@ -26,7 +28,7 @@ export const REFUSED: Readonly<Record<Exclude<WearResult, 'saved'>, string>> = {
   not_owned: 'THE HUB SAYS YOU DO NOT HAVE THIS ITEM.',
   bad_slot: 'THE HUB SAYS THIS CAN NOT BE WORN HERE.',
   stale_seq: 'CHANGED ON ANOTHER DEVICE MEANWHILE. TRY AGAIN.',
-  no_session: 'YOUR HUB VISIT ENDED. ENTER FROM THE HUB TO CHANGE ITEMS.',
+  no_session: 'YOUR HUB VISIT ENDED. SIGN IN AGAIN TO CHANGE ITEMS.',
   too_many: 'TOO MANY CHANGES AT ONCE. WAIT A MOMENT.',
   not_saved: 'NOT SAVED: THE HUB DID NOT ANSWER. TRY AGAIN.',
   no_answer: 'THE HUB DID NOT ANSWER. IT MAY BE SAVED. TRY AGAIN.',
@@ -35,18 +37,26 @@ export const REFUSED: Readonly<Record<Exclude<WearResult, 'saved'>, string>> = {
 /** Seconds an item cannot be chosen after the list came up on its own: the press may be meant for the BACK that was there. */
 const ARRIVAL_PAUSE = 0.5;
 
-/** Room for the footer line, the line under the page's name, a row and a touch box, in px. */
-const FOOTER_W = 414;
+/** Room for the line under the page's name, a row and a touch box, in px. */
 const CONTEXT_W = 184;
 const ROW_W = 217;
 const BOX_W = 113;
 
 /** `text` and `tail` in `width` px: `text` is cut if need be, never `tail`. */
 function fit(text: string, width: number, font: BitmapFont, tail = ''): string {
-  if (font.measure(text + tail) <= width) return text + tail;
+  return cutTo((t) => font.measure(t) <= width, text, tail);
+}
+
+/** `text` in the two lines under the sheet. */
+function fitFooter(text: string): string {
+  return cutTo((t) => Fonts.small.wrap(t, FOOTER_W).length <= FOOTER_LINES, text);
+}
+
+function cutTo(fits: (text: string) => boolean, text: string, tail = ''): string {
+  if (fits(text + tail)) return text + tail;
   const letters = [...text];
   const cut = () => `${letters.join('').trimEnd()}...${tail}`;
-  while (letters.length > 0 && font.measure(cut()) > width) letters.pop();
+  while (letters.length > 0 && !fits(cut())) letters.pop();
   return cut();
 }
 
@@ -136,7 +146,7 @@ export class ItemsPage {
 
   private stateOf(def: ItemDef): string {
     if (Items.saving === def.id) return 'SAVING';
-    if (!this.isWorn(def)) return Items.owns(def.id) ? 'OWNED' : 'LOCKED';
+    if (!this.isWorn(def)) return !Items.owns(def.id) ? 'LOCKED' : isGivenHere(def) ? 'WON HERE' : 'OWNED';
     return def.uses[GAME_ID] && !usableHere(def, GAME_ID, competitiveNow()) ? 'OFF NOW' : 'WORN';
   }
 
@@ -144,8 +154,8 @@ export class ItemsPage {
     if (Items.saving !== null || this.arriving) return;
     this.message = null;
     const slot = slotOf(def);
-    if (slot === null || !Items.owns(def.id)) {
-      // The line under the sheet says how to get it, or where it is chosen.
+    if (slot === null || !Items.owns(def.id) || (isNotDrawnYet(def) && !this.isWorn(def))) {
+      // The line under the sheet says how to get it, where it works or is chosen, or that nothing would show.
       Audio.play('ui_error');
       return;
     }
@@ -162,19 +172,22 @@ export class ItemsPage {
     this.message = { text, row: this.menu.focus };
   }
 
-  /** The line under the sheet. */
+  /** What stands under the sheet, in up to two lines. */
   hint(): string {
     if (this.message?.row === this.menu.focus) return this.message.text;
     // The visit ended with the page open.
     if (!Items.available) return REFUSED.no_session;
     if (!Items.inventory) return Items.state === 'failed' ? FAILED_HINT : LOADING_HINT;
     const def = Items.listed().find((d) => d.id === this.menu.focused?.data);
-    return def ? fit(this.about(def).toUpperCase(), FOOTER_W, Fonts.small) : '';
+    return def ? fitFooter(this.about(def).trim().toUpperCase()) : '';
   }
 
   private about(def: ItemDef): string {
     const use = def.uses[GAME_ID];
-    if (!Items.owns(def.id)) return def.howTo;
+    const owned = Items.owns(def.id);
+    if (isGivenHere(def)) return `${owned ? earnedText(def) : def.howTo} ${placesText(def, Items.inventory?.targetNames)}`;
+    if (use && isNotDrawnYet(def)) return `${owned ? use.text : def.howTo} This game cannot show it yet.`;
+    if (!owned) return def.howTo;
     if (!use) return this.isWorn(def) ? `${this.player()}. Titles are chosen in the plaza.` : 'Yours. Titles are chosen in the plaza.';
     if (use.slot === null) return use.text;
     if (use.kind === 'perk' && competitiveNow()) return `${use.text} Off while your time counts.`;

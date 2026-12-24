@@ -28,7 +28,7 @@ import { StoryScreen } from '../../src/ui/story/story_screen';
 import { COURSE_HEIGHT, type SheetView, type TicketSheet } from '../../src/ui/ticket_press/press';
 import { computeMetrics, NO_INSETS, Viewport, type Insets } from '../../src/ui/viewport';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
-import { enter, richHub, settle } from '../items/items_hub';
+import { enter, ItemsHub, richHub, settle } from '../items/items_hub';
 
 vi.mock('../../src/items/sdk_items', () => import('../items/usable_here'));
 
@@ -225,6 +225,36 @@ for (const [name, w, h, insets] of PHONES) {
         tap(lever);
         expect(screen.page).toBe(screen === pause ? 'main' : 'settings');
         if (screen === title) tree.changeSceneNow(() => new Node('Empty'));
+      }
+    });
+
+    it('a guest\'s settings, with ITEMS and CREATE ACCOUNT in one list: both open by a tap', async () => {
+      const hub = new ItemsHub();
+      hub.account = { name: null, guest: true };
+      await enter(hub);
+      const left = vi.spyOn(HubClient, 'signIn').mockResolvedValue();
+      for (const title of [true, false]) {
+        const screen = tree.changeSceneNow(() => new ZoneSelect(title)) as ZoneSelect;
+        screen.showSettings();
+        const { sheet, view } = sheetOf(screen);
+        expect(everyPage({ sheet, view }, (t, page) => expectTargets(t, `guest settings page ${page + 1}`))).toEqual(visible(screen.options));
+        const open = (label: string) => {
+          const find = () => sheet.targets(view()).find((t) => t.name === label)?.rect;
+          for (let i = 0; i < 8 && !find(); i++) sheet.turn(view(), 1);
+          tree.advance(2);
+          tap(find()!);
+        };
+        open('ITEMS');
+        expect(screen.page).toBe('items');
+        await settle();
+        tree.advance(33);
+        expect(everyPage({ sheet, view }, (t, page) => expectTargets(t, `guest items page ${page + 1}`))).toEqual(visible(screen.items.menu));
+        tap(sheet.targets(view()).find((t) => t.name === 'lever')!.rect);
+        expect(screen.page).toBe('settings');
+        left.mockClear();
+        open('CREATE ACCOUNT');
+        await settle();
+        expect(left).toHaveBeenCalledTimes(1);
       }
     });
 

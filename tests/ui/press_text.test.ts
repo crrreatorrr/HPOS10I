@@ -108,6 +108,7 @@ it('ITEMS prints whole letters, and every name and state fits its row and its bo
   Storage.use(memoryStore());
   const hub = richHub({ pet: 'pet_scrapjaw' });
   hub.owned.delete('racer_racing_stripes');
+  hub.owned.add('hpos_speed_trail');
   await enter(hub);
   const title = tree.root.addChild(new ZoneSelect(true));
   title.page = 'items';
@@ -116,7 +117,7 @@ it('ITEMS prints whole letters, and every name and state fits its row and its bo
   title.items.refresh();
   for (const touch of [false, true]) {
     Display.reset(touch);
-    for (const [i, name, state] of [[0, 'SCRAPJAW', 'WORN'], [1, 'RACING STRIPES', 'LOCKED'], [2, 'TITLE: DUELIST', 'OWNED']] as const) {
+    for (const [i, name, state] of [[0, 'SCRAPJAW', 'WORN'], [1, 'RACING STRIPES', 'LOCKED'], [2, 'TITLE: DUELIST', 'OWNED'], [6, 'SPEED TRAIL', 'WON HERE']] as const) {
       title.items.menu.setFocus(i);
       const lines = printed(title);
       expectWhole(lines, name);
@@ -124,6 +125,21 @@ it('ITEMS prints whole letters, and every name and state fits its row and its bo
       expect(Fonts.ink.measure(name) + (touch ? 0 : Fonts.ink.measure(state))).toBeLessThanOrEqual(touch ? 113 : 209);
     }
   }
+  // Two lines under the sheet when one is too short: both on the screen, none over the other.
+  const drawn = vi.spyOn(Fonts.small, 'draw').mockImplementation(() => undefined);
+  const footer = (row: number) => {
+    drawn.mockClear();
+    title.items.menu.setFocus(row);
+    printed(title);
+    return drawn.mock.calls.map(([, text, at]) => ({ text, y: at.y }));
+  };
+  expect(footer(0)).toHaveLength(1);
+  const [first, second, ...more] = footer(3);
+  expect(more).toEqual([]);
+  expect(`${first!.text} ${second!.text}`).toBe(title.items.hint());
+  expect(second!.y - first!.y).toBeGreaterThanOrEqual(Fonts.small.lineHeight);
+  expect(second!.y + Fonts.small.lineHeight).toBeLessThanOrEqual(240);
+  drawn.mockRestore();
   // A worn title has the player's name in its box: a long name is cut, the title is not.
   hub.plaza = { title: 'fighter_duelist_title' };
   hub.account = { name: 'W'.repeat(60) };

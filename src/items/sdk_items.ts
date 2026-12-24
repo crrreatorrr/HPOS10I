@@ -17,9 +17,13 @@ export interface ItemUse {
 export interface ItemDef {
   id: string;
   name: string;
+  /** The game that gives it, or `hub`. */
+  sourceGame: string;
   howTo: string;
   uses: Readonly<Partial<Record<string, ItemUse>>>;
   mature: boolean;
+  /** Only a signed-in player can win it, never a guest. */
+  signedInOnly?: boolean;
   status: 'live' | 'unreleased' | 'retired';
   sort: number;
 }
@@ -30,6 +34,8 @@ export type Look = Readonly<Record<string, string>>;
 export interface Inventory {
   defs: ReadonlyMap<string, ItemDef>;
   items: readonly { id: string }[];
+  /** Each place's name as players read it, by the keys of `uses`. */
+  targetNames?: Readonly<Record<string, string>>;
   /** `game` is null without a session: then the rest is empty too, and says nothing about the player. */
   worn: { game: object | null };
   shown: Look;

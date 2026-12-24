@@ -1,5 +1,5 @@
 // A pretend hub with items for the tests: the calls hub SDK 0.17.0 adds (init's `worn` and
-// `account`, supports, getInventory, equipItem) answered by the rules of the hub's contract, for one
+// `account`, signIn, supports, getInventory, equipItem) answered by the rules of the hub's contract, for one
 // account. The hub's own mock is not in this repository.
 
 import type { HubSdk } from '@hub-sdk';
@@ -7,13 +7,21 @@ import { HubClient } from '../../src/hub/hub_client';
 import type { EquipAnswer, Inventory, ItemDef, ItemUse } from '../../src/items/sdk_items';
 
 const look = (slot: string, text: string): ItemUse => ({ slot, kind: 'look', text });
-const def = (row: Partial<ItemDef> & Pick<ItemDef, 'id' | 'name' | 'sort'>): ItemDef => ({ howTo: '', uses: {}, mature: false, status: 'live', ...row });
+const def = (row: Partial<ItemDef> & Pick<ItemDef, 'id' | 'name' | 'sort'>): ItemDef => ({ sourceGame: 'nobu', howTo: '', uses: {}, mature: false, status: 'live', ...row });
 
 /** Rows as the hub has them, and made-up ones for the cases it has none of today. */
 export const CATALOG: readonly ItemDef[] = [
-  def({ id: 'fighter_duelist_title', name: 'Duelist', sort: 260, howTo: 'Win an online duel in Sproto Fighter.', uses: { hub: look('title', 'Shown with your name in the plaza, and in games that draw titles.') } }),
-  def({ id: 'racer_racing_stripes', name: 'Racing Stripes', sort: 250, howTo: 'Win an online race in Sproto Racer.', uses: { hpos10i: look('feet', 'Striped shoes.'), nobu: look('raft', 'A striped raft.') } }),
+  def({ id: 'fighter_duelist_title', name: 'Duelist', sort: 260, howTo: 'Win an online duel in Sproto Fighter.', signedInOnly: true, uses: { hub: look('title', 'Shown with your name in the plaza, and in games that draw titles.') } }),
+  def({ id: 'racer_racing_stripes', name: 'Racing Stripes', sort: 250, howTo: 'Win an online race in Sproto Racer.', signedInOnly: true, uses: { hpos10i: look('feet', 'Striped shoes.'), nobu: look('raft', 'A striped raft.') } }),
   def({ id: 'pet_scrapjaw', name: 'Scrapjaw', sort: 240, howTo: 'Beat Scrapjaw in Sproto Open World.', uses: { hub: look('pet', 'Follows you.'), hpos10i: look('pet', 'Follows you.') } }),
+  // This game's own: no use here, and one with no use at all.
+  def({ id: 'hpos_speed_trail', name: 'Speed Trail', sort: 200, sourceGame: 'hpos10i', howTo: 'Collect all 8 emeralds in HPOS10I.', uses: {
+    hub: look('trail', 'A speed trail behind you in the plaza.'), 'sproto-racer': look('trail', 'A speed trail behind your kart.'), 'sproto-open-world': look('trail', 'A speed trail when you run.'),
+    nobu: look('trail', 'A speed trail behind Nobu.'), 'sproto-fighter': look('nameplate', 'A speed trail on your nameplate.'),
+  } }),
+  def({ id: 'hpos10i_core', name: 'HPOS10I Core', sort: 100, sourceGame: 'hpos10i', howTo: 'Clear Retro Rush Hills, act 1.' }),
+  // The hub has a use for it here, and this game no drawing yet.
+  def({ id: 'pet_kennel_pup', name: 'Kennel Pup', sort: 210, howTo: 'Free every dog in NOBU: Saviour Dog.', uses: { hub: look('pet', 'Follows you.'), hpos10i: look('pet', 'Follows you.') } }),
   // Nothing to do in this game: not on its page.
   def({ id: 'duel_warlock_robe', name: 'Warlock Robe', sort: 230, howTo: 'Clear the Boss Gauntlet.', uses: { hub: look('outfit', 'Wear the robe.') } }),
   // 18+.
@@ -25,6 +33,9 @@ export const CATALOG: readonly ItemDef[] = [
   // Changes play, so it is off whenever a time counts.
   def({ id: 'test_perk', name: 'Springs', sort: 280, howTo: `Try${' and try again'.repeat(12)}.`, uses: { hpos10i: { slot: 'feet', kind: 'perk', text: 'Higher jumps.' } } }),
 ];
+
+/** The places as the hub names them. */
+export const PLACES = { hub: 'the plaza', hpos10i: 'HPOS10I', nobu: 'NOBU: Saviour Dog', 'sproto-fighter': 'Sproto Fighter', 'sproto-open-world': 'Sproto Open World', 'sproto-racer': 'Sproto Racer' };
 
 export type Trouble = 'offline' | 'lost_answer' | { code: string };
 
@@ -69,7 +80,7 @@ export class ItemsHub {
   private inventory(): Inventory {
     // Without a session the SDK resolves, with nothing in it.
     if (!this.session) return { defs: new Map(), items: [], worn: { game: null }, shown: {} };
-    return { defs: new Map(CATALOG.map((d) => [d.id, d])), items: [...this.owned].map((id) => ({ id })), worn: { game: { slots: this.row } }, shown: this.shown() };
+    return { defs: new Map(CATALOG.map((d) => [d.id, d])), targetNames: PLACES, items: [...this.owned].map((id) => ({ id })), worn: { game: { slots: this.row } }, shown: this.shown() };
   }
 
   private equip(slot: string, itemId: string | null): EquipAnswer {
@@ -95,6 +106,7 @@ export class ItemsHub {
       reportEvent: never, submitScore: never, earnTickets: never, exchange: never, spendTickets: never, sellItem: never, redeemTicket: never,
     };
     const items = {
+      signIn: () => void this.calls.push('signIn'),
       supports: (feature: string) => this.session && this.supports && feature === 'items.v1',
       getInventory: () => this.answer('getInventory', () => this.inventory()),
       equipItem: (input: { slot: string; itemId: string | null }) => this.answer('equipItem', () => this.equip(input.slot, input.itemId)),

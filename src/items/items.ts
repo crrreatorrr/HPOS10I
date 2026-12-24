@@ -17,6 +17,7 @@ export const SLOT_TITLE = 'title';
 /** The two items this game draws. A slot can hold an item from a later release: that one is left out. */
 export const PET_SCRAPJAW = 'pet_scrapjaw';
 export const RACING_STRIPES = 'racer_racing_stripes';
+const DRAWN: readonly string[] = [PET_SCRAPJAW, RACING_STRIPES];
 
 /**
  * `saved`, a refusal of the hub, or its answer got lost: `not_saved` when its list, asked for next, is
@@ -77,6 +78,10 @@ class ItemsImpl {
     return (HubClient.initAnswer.account as { matureOk?: unknown } | undefined)?.matureOk === true;
   }
 
+  private get guest(): boolean {
+    return (HubClient.initAnswer.account as { guest?: unknown } | undefined)?.guest === true;
+  }
+
   /** The account's name, or null for a guest and with an SDK that does not say. */
   get playerName(): string | null {
     const name = (HubClient.initAnswer.account as { name?: unknown } | undefined)?.name;
@@ -109,15 +114,16 @@ class ItemsImpl {
   }
 
   /**
-   * What the ITEMS page lists: everything with a use in this game, and the titles, which are for
-   * every game. 18+ items only after the account said yes. An item nobody can get yet, or can no
-   * longer get, is there for its owners only.
+   * What the ITEMS page lists: everything with a use in this game, the titles, which are for every
+   * game, and last what this game gives for use elsewhere. 18+ items only after the account said yes.
+   * An item the player cannot get (not out yet, gone, or not for guests) is there for its owners only.
    */
   listed(): ItemDef[] {
     const defs = [...(this.inventory?.defs.values() ?? [])];
+    const canGet = (def: ItemDef) => def.status === 'live' && !(def.signedInOnly && this.guest);
     return defs
-      .filter((def) => (usableHere(def, GAME_ID, false) || isTitle(def)) && this.mayShow(def) && (def.status === 'live' || this.owns(def.id)))
-      .sort((a, b) => a.sort - b.sort);
+      .filter((def) => (usableHere(def, GAME_ID, false) || isTitle(def) || isGivenHere(def)) && this.mayShow(def) && (canGet(def) || this.owns(def.id)))
+      .sort((a, b) => group(a) - group(b) || a.sort - b.sort);
   }
 
   /** Asks the hub for the inventory. The last copy stays in use meanwhile, and if this fails. */
@@ -222,6 +228,21 @@ class ItemsImpl {
 /** Titles are worn in the plaza and shown with the player's name everywhere. */
 export function isTitle(def: ItemDef): boolean {
   return def.uses.hub?.slot === SLOT_TITLE;
+}
+
+/** An item this game gives for use elsewhere, or for nothing but having it. */
+export function isGivenHere(def: ItemDef): boolean {
+  return def.sourceGame === GAME_ID && !def.uses[GAME_ID] && !isTitle(def);
+}
+
+/** A look for this game that it has no drawing for: the hub's catalog can be ahead of the game. */
+export function isNotDrawnYet(def: ItemDef): boolean {
+  return def.uses[GAME_ID]?.kind === 'look' && !DRAWN.includes(def.id);
+}
+
+/** The order of the ITEMS page: what shows in this game, what it cannot draw yet, what it gives. */
+function group(def: ItemDef): number {
+  return isGivenHere(def) ? 2 : isNotDrawnYet(def) ? 1 : 0;
 }
 
 export const Items = new ItemsImpl();

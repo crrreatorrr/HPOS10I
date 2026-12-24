@@ -89,11 +89,23 @@ describe('what is worn', () => {
 });
 
 describe('the inventory', () => {
-  it('lists what has a use here and the titles, in the hub\'s order', async () => {
+  it('lists what has a use here and the titles, then what this game cannot draw yet, then what it gives, each in the hub\'s order', async () => {
     await enter(richHub());
     await Items.load();
     expect(Items.state).toBe('ready');
-    expect(listed()).toEqual(['pet_scrapjaw', 'racer_racing_stripes', 'fighter_duelist_title', 'test_perk']);
+    expect(listed()).toEqual(['pet_scrapjaw', 'racer_racing_stripes', 'fighter_duelist_title', 'test_perk', 'pet_kennel_pup', 'hpos10i_core', 'hpos_speed_trail']);
+  });
+
+  it('offers a guest nothing that only a signed-in player can win, but shows it to a guest who has it', async () => {
+    const hub = new ItemsHub();
+    hub.account = { name: null, guest: true, matureOk: false };
+    await enter(hub);
+    await Items.load();
+    expect(listed()).toEqual(['pet_scrapjaw', 'test_perk', 'pet_kennel_pup', 'hpos10i_core', 'hpos_speed_trail']);
+    hub.owned.add('racer_racing_stripes');
+    await enter(hub);
+    await Items.load();
+    expect(listed()).toEqual(['pet_scrapjaw', 'racer_racing_stripes', 'test_perk', 'pet_kennel_pup', 'hpos10i_core', 'hpos_speed_trail']);
   });
 
   it('shows no 18+ row until the account said yes, and takes an unreadable answer for a no', async () => {

@@ -9,7 +9,7 @@ vi.mock('@hub-sdk', () => sdk);
 
 const { usableHere } = await import('../../src/items/sdk_items');
 const def: ItemDef = {
-  id: 'pet_scrapjaw', name: 'Scrapjaw', howTo: '', mature: false, status: 'live', sort: 1,
+  id: 'pet_scrapjaw', name: 'Scrapjaw', sourceGame: 'sproto-open-world', howTo: '', mature: false, status: 'live', sort: 1,
   uses: { hpos10i: { slot: 'pet', kind: 'look', text: 'Follows you.' } },
 };
 

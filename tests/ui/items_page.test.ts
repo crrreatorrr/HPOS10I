@@ -1,6 +1,6 @@
 // The ITEMS page in the pause menu and in the title's settings: when its row is there, what a row
-// says, putting on and taking off by keys, every refusal, 18+ rows, and an inventory that did not
-// load, which must never look like an empty one.
+// says, putting on and taking off by keys, every refusal, 18+ rows, the items this game gives, and an
+// inventory that did not load, which must never look like an empty one.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Audio } from '../../src/core/audio';
@@ -23,9 +23,11 @@ import { registerUiScenes } from '../../src/ui/setup';
 import type { SheetView, TicketSheet } from '../../src/ui/ticket_press/press';
 import { settingValue } from '../../src/ui/ticket_press/settings';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
+import { FOOTER_LINES, FOOTER_W } from '../../src/ui/ticket_press/press';
 import { CATALOG, enter, ItemsHub, richHub, settle, type Trouble } from '../items/items_hub';
 
 vi.mock('../../src/items/sdk_items', () => import('../items/usable_here'));
+vi.mock('@hub-sdk', async (load) => (await import('../items/earned_text')).withEarnedText(await load<object>()));
 
 const labels = (menu: MenuList) => menu.items.filter((it) => it.visible !== false).map(labelOf);
 const rows = (page: ItemsPage) => Object.fromEntries(page.menu.items.map((it) => [labelOf(it), settingValue(it)]));
@@ -148,6 +150,32 @@ describe('the row', () => {
     }
   });
 
+  it('and SIGN IN are both there for a guest: the ways out come after it, and a D-pad reaches every row', async () => {
+    const hub = new ItemsHub();
+    hub.account = { name: null, guest: true };
+    await enter(hub);
+    for (const title of [true, false]) {
+      const screen = tree.changeSceneNow(() => new ZoneSelect(title)) as ZoneSelect;
+      screen.showSettings();
+      tree.advance(READY);
+      const all = labels(screen.options);
+      expect(all.slice(all.indexOf('CONTROLS'))).toEqual(['CONTROLS', ITEMS_LABEL, ...(title ? [] : ['MAIN MENU']), 'CREATE ACCOUNT', 'BACK']);
+      const met = [labelOf(screen.options.focused!)];
+      for (let i = 1; i < all.length; i++) {
+        key('ui_down');
+        met.push(labelOf(screen.options.focused!));
+      }
+      expect(met).toEqual(all);
+    }
+    // In a run they are on two pages: ITEMS in the pause list, the sign-in in its settings.
+    tree.changeSceneNow(() => new Node('Empty'));
+    pause.openMenu();
+    tree.advance(1);
+    expect(labels(pause.main).at(-1)).toBe(ITEMS_LABEL);
+    expect(labels(pause.main)).not.toContain('CREATE ACCOUNT');
+    expect(labels(pause.options).slice(-2)).toEqual(['CREATE ACCOUNT', 'BACK']);
+  });
+
   it('opens the same page there, and BACK returns to the row', async () => {
     await enter(richHub({ pet: 'pet_scrapjaw' }));
     const screen = tree.changeSceneNow(() => new ZoneSelect(true)) as ZoneSelect;
@@ -169,7 +197,10 @@ describe('the list', () => {
     const hub = new ItemsHub();
     hub.owned.add('pet_scrapjaw');
     const page = await openPage(hub);
-    expect(rows(page)).toEqual({ SCRAPJAW: 'OWNED', 'RACING STRIPES': 'LOCKED', 'TITLE: DUELIST': 'LOCKED', SPRINGS: 'LOCKED', BACK: '' });
+    expect(rows(page)).toEqual({
+      SCRAPJAW: 'OWNED', 'RACING STRIPES': 'LOCKED', 'TITLE: DUELIST': 'LOCKED', SPRINGS: 'LOCKED',
+      'KENNEL PUP': 'LOCKED', 'HPOS10I CORE': 'LOCKED', 'SPEED TRAIL': 'LOCKED', BACK: '',
+    });
     focusOn(page, 'SCRAPJAW');
     expect(page.hint()).toBe('FOLLOWS YOU. CHOOSE IT TO WEAR IT.');
     focusOn(page, 'RACING STRIPES');
@@ -191,7 +222,7 @@ describe('the list', () => {
     }
     hub.account = { matureOk: true };
     const page = await openPage(hub);
-    expect(Object.keys(rows(page)).filter((l) => l.includes('GROWN'))).toEqual(['GROWN-UP PET', 'TITLE: GROWN-UP']);
+    expect(Object.keys(rows(page)).filter((l) => l.includes('GROWN')).sort()).toEqual(['GROWN-UP PET', 'TITLE: GROWN-UP']);
   });
 
   it('shows the title with the player name, and says where it is chosen', async () => {
@@ -227,6 +258,68 @@ describe('the list', () => {
     hub.owned.add('test_perk');
     hub.ranked = true;
     expect(rows(await openPage(hub))).toMatchObject({ SCRAPJAW: 'WORN', SPRINGS: 'OFF NOW' });
+  });
+});
+
+describe('the items this game gives', () => {
+  const PLACES = 'USE IT IN THE PLAZA, NOBU: SAVIOUR DOG, SPROTO FIGHTER, SPROTO OPEN WORLD AND SPROTO RACER.';
+
+  it('are there without a use here: how to win one and where it works, and WON HERE once it is won', async () => {
+    const hub = new ItemsHub();
+    let page = await openPage(hub);
+    focusOn(page, 'SPEED TRAIL');
+    expect(page.hint()).toBe(`COLLECT ALL 8 EMERALDS IN HPOS10I. ${PLACES}`);
+    focusOn(page, 'HPOS10I CORE');
+    expect(page.hint()).toBe('CLEAR RETRO RUSH HILLS, ACT 1.');
+    // Won, and the page opened again.
+    resume();
+    for (const id of ['hpos_speed_trail', 'hpos10i_core']) hub.owned.add(id);
+    page = await openPage(hub);
+    expect(rows(page)).toMatchObject({ 'SPEED TRAIL': 'WON HERE', 'HPOS10I CORE': 'WON HERE', SCRAPJAW: 'LOCKED' });
+    focusOn(page, 'SPEED TRAIL');
+    expect(page.hint()).toBe(`YOU EARNED SPEED TRAIL. ${PLACES}`);
+    focusOn(page, 'HPOS10I CORE');
+    expect(page.hint()).toBe('YOU EARNED HPOS10I CORE.');
+  });
+
+  it('cannot be put on here: choosing one sends nothing', async () => {
+    const hub = richHub();
+    hub.owned.add('hpos_speed_trail');
+    const page = await openPage(hub);
+    const played = vi.spyOn(Audio, 'play');
+    focusOn(page, 'SPEED TRAIL');
+    key('ui_accept');
+    await arrive();
+    expect(hub.calls).toEqual(['getInventory']);
+    expect(played).toHaveBeenCalledWith('ui_error');
+    expect(rows(page)['SPEED TRAIL']).toBe('WON HERE');
+  });
+});
+
+describe('a look the hub has for this game and the game cannot draw yet', () => {
+  it('says so, and is not put on: that would take the pet off that does show', async () => {
+    const hub = richHub({ pet: 'pet_scrapjaw' });
+    hub.owned.add('pet_kennel_pup');
+    const page = await openPage(hub);
+    focusOn(page, 'KENNEL PUP');
+    expect(page.hint()).toBe('FOLLOWS YOU. THIS GAME CANNOT SHOW IT YET.');
+    key('ui_accept');
+    await arrive();
+    expect(hub.calls).toEqual(['getInventory']);
+    expect(hub.row).toEqual({ pet: 'pet_scrapjaw' });
+  });
+
+  it('worn from the plaza, it can be taken off', async () => {
+    const hub = richHub();
+    hub.owned.add('pet_kennel_pup');
+    hub.plaza = { pet: 'pet_kennel_pup' };
+    const page = await openPage(hub);
+    expect(rows(page)['KENNEL PUP']).toBe('WORN');
+    focusOn(page, 'KENNEL PUP');
+    key('ui_accept');
+    await arrive();
+    expect(hub.row).toEqual({ pet: null });
+    expect(rows(page)['KENNEL PUP']).toBe('OWNED');
   });
 });
 
@@ -499,16 +592,25 @@ describe('putting on and taking off', () => {
   });
 });
 
-it('every line fits the footer', async () => {
+it('every line fits the footer: what is said about an item in two lines, everything else in one', async () => {
   const hub = richHub();
+  hub.owned.add('hpos_speed_trail');
   hub.account = { name: 'W'.repeat(60), matureOk: true };
   hub.plaza = { title: 'fighter_duelist_title' };
   const page = await openPage(hub);
   const lines = [LOADING_HINT, FAILED_HINT, OLD_LIST_HINT, ...Object.values(REFUSED)];
+  let two = 0;
   for (let i = 0; i < page.menu.items.length; i++) {
     page.menu.setFocus(i, true);
-    lines.push(page.hint());
+    const wrapped = Fonts.small.wrap(page.hint(), FOOTER_W);
+    expect(wrapped.length, page.hint()).toBeLessThanOrEqual(FOOTER_LINES);
+    for (const line of wrapped) expect(Fonts.small.measure(line), line).toBeLessThanOrEqual(FOOTER_W);
+    if (wrapped.length === 2) two++;
+    // A cut line says so.
+    if (labelOf(page.menu.items[i]!) === 'SPRINGS') expect(page.hint()).toMatch(/\.\.\.$/);
+    if (labelOf(page.menu.items[i]!) === 'SPEED TRAIL') expect(page.hint()).toMatch(/SPROTO RACER\.$/);
   }
+  expect(two).toBe(2);
   // The hub's longest name, in front of a refusal that came after the player had moved on.
   const long = { ...CATALOG.find((d) => d.id === 'pet_scrapjaw')!, name: 'W'.repeat(40) };
   for (const text of Object.values(REFUSED)) {
@@ -516,5 +618,5 @@ it('every line fits the footer', async () => {
     expect(lines.at(-1)).toMatch(/^W+\.\.\.: /);
     expect(lines.at(-1)!.endsWith(text)).toBe(true);
   }
-  for (const line of lines) expect(Fonts.small.measure(line), line).toBeLessThanOrEqual(414);
+  for (const line of lines) expect(Fonts.small.measure(line), line).toBeLessThanOrEqual(FOOTER_W);
 });
