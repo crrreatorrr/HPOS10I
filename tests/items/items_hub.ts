@@ -41,6 +41,8 @@ export type Trouble = 'offline' | 'lost_answer' | { code: string };
 
 export class ItemsHub {
   readonly owned = new Set<string>();
+  /** What every account has from the start. The hub never leaves this out of an answer that worked. */
+  starters = ['pet_starter'];
   /** What the player chose for this game; null is empty on purpose. */
   row: Record<string, string | null> = {};
   /** What is worn in the plaza. */
@@ -80,7 +82,7 @@ export class ItemsHub {
   private inventory(): Inventory {
     // Without a session the SDK resolves, with nothing in it.
     if (!this.session) return { defs: new Map(), items: [], worn: { game: null }, shown: {} };
-    return { defs: new Map(CATALOG.map((d) => [d.id, d])), targetNames: PLACES, items: [...this.owned].map((id) => ({ id })), worn: { game: { slots: this.row } }, shown: this.shown() };
+    return { defs: new Map(CATALOG.map((d) => [d.id, d])), targetNames: PLACES, matureOk: this.account?.matureOk === true, items: [...this.starters, ...this.owned].map((id) => ({ id })), worn: { game: { slots: this.row } }, shown: this.shown() };
   }
 
   private equip(slot: string, itemId: string | null): EquipAnswer {

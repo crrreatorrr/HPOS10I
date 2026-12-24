@@ -73,9 +73,13 @@ class ItemsImpl {
     return this.sdk()?.supports?.('items.v1') === true;
   }
 
-  /** 18+ items may be shown. Anything but a clear yes is a no. */
+  /**
+   * 18+ items may be shown. Anything but a clear yes is a no. The hub's last word counts: a player can
+   * take the yes back in the plaza while this page is open.
+   */
   get matureOk(): boolean {
-    return (HubClient.initAnswer.account as { matureOk?: unknown } | undefined)?.matureOk === true;
+    const answer = this.inventory ?? (HubClient.initAnswer.account as { matureOk?: unknown } | undefined);
+    return answer?.matureOk === true;
   }
 
   private get guest(): boolean {
@@ -176,11 +180,14 @@ class ItemsImpl {
     return HubClient.liveSdk() as ItemsSdk | null;
   }
 
-  /** The inventory, or null when there is none to trust: no answer, or no session behind it. */
+  /**
+   * The inventory, or null when there is none to trust: no answer, no session behind it, or a player with
+   * nothing at all. Every account has items from the start, so that is a read that failed.
+   */
   private async ask(): Promise<Inventory | null> {
     try {
       const inventory = (await this.sdk()?.getInventory?.()) ?? null;
-      return inventory?.worn.game && inventory.defs.size > 0 ? inventory : null;
+      return inventory?.worn.game && inventory.defs.size > 0 && inventory.items.length > 0 ? inventory : null;
     } catch (err) {
       console.info('[Items] the inventory did not load', err);
       return null;

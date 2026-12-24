@@ -122,6 +122,20 @@ describe('the inventory', () => {
     }
   });
 
+  it('goes by the hub\'s last word on 18+ items, also in a page that stays open', async () => {
+    const hub = richHub();
+    hub.owned.add('test_mature_pet');
+    hub.row = { pet: 'test_mature_pet' };
+    hub.account = { name: 'Player', guest: false, matureOk: true };
+    await enter(hub);
+    for (const matureOk of [true, false, true]) {
+      hub.account = { name: 'Player', guest: false, matureOk };
+      await Items.load();
+      expect(listed().includes('test_mature_pet'), `${matureOk}`).toBe(matureOk);
+      expect(Items.shows('pet', 'test_mature_pet'), `${matureOk}`).toBe(matureOk);
+    }
+  });
+
   it('keeps items that are not out yet, or no longer, to their owners', async () => {
     const hub = richHub();
     hub.owned.add('test_gone');
@@ -129,6 +143,23 @@ describe('the inventory', () => {
     await Items.load();
     expect(listed()).toContain('test_gone');
     expect(listed()).not.toContain('test_soon');
+  });
+
+  it('without a single item is a read that failed: every account has some from the start', async () => {
+    const hub = richHub(BOTH);
+    await enter(hub);
+    await Items.load();
+    hub.starters = [];
+    hub.owned.clear();
+    await Items.load();
+    expect(Items.state).toBe('failed');
+    expect(Items.owns('pet_scrapjaw')).toBe(true);
+    expect(Items.shows('pet', 'pet_scrapjaw')).toBe(true);
+    // A new player's own list is no failure.
+    hub.starters = ['pet_starter'];
+    await Items.load();
+    expect(Items.state).toBe('ready');
+    expect(Items.owns('pet_scrapjaw')).toBe(false);
   });
 
   it('that did not load is failed, never empty, and the last copy stays', async () => {

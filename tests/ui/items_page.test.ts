@@ -211,6 +211,21 @@ describe('the list', () => {
     expect(page.hint()).toBe('');
   });
 
+  it('is walked to its end and back with a D-pad or the arrow keys, one row a press', async () => {
+    const page = await openPage(richHub());
+    const all = labels(page.menu);
+    expect(all.length).toBeGreaterThan(6);
+    const walk = (action: 'ui_down' | 'ui_up') => all.map(() => {
+      const at = labelOf(page.menu.focused!);
+      key(action);
+      return at;
+    });
+    focusOn(page, all[0]!);
+    expect(walk('ui_down')).toEqual(all);
+    focusOn(page, 'BACK');
+    expect(walk('ui_up')).toEqual([...all].reverse());
+  });
+
   it('never has an 18+ row before the account said yes', async () => {
     const hub = richHub();
     for (const def of CATALOG) if (def.mature) hub.owned.add(def.id);

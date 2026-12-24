@@ -36,6 +36,8 @@ export interface Inventory {
   items: readonly { id: string }[];
   /** Each place's name as players read it, by the keys of `uses`. */
   targetNames?: Readonly<Record<string, string>>;
+  /** The account's answer about 18+ items at the moment the hub was asked. */
+  matureOk?: boolean;
   /** `game` is null without a session: then the rest is empty too, and says nothing about the player. */
   worn: { game: object | null };
   shown: Look;

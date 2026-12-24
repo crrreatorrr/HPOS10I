@@ -698,13 +698,17 @@ without a visit, nothing is worn and no menu has an ITEMS row.
   gives (the hub's items contract, section 8, rule 9). Not out yet or gone: for its
   owners only. An item that only a signed-in player can win (`signedInOnly`) is not
   offered to a guest, as in the plaza.
+- **An inventory without a single item** is a read that failed, like one without a
+  catalog: every account has items from the start. The last copy stays.
 - **The hub's catalog can be ahead of the game.** `DRAWN` in `items.ts` has the looks
   this game has a drawing for. Any other look with a use here (today: Kennel Pup)
   is listed with THIS GAME CANNOT SHOW IT YET and cannot be put on, because that
   would take off the pet that does show. Add its id once it is drawn.
-- **18+ items** are listed and drawn only when `account.matureOk` is `true`. Before
-  the page was opened only the item's id is known, so the game draws just the two
-  ids it knows, which are not 18+.
+- **18+ items** are listed and drawn only when `matureOk` is `true`: the one of the
+  last inventory, since the player can take the yes back while the game is open, or
+  that of `init().account` before there is one. Before the page was opened only the
+  item's id is known, so the game draws just the two ids it knows, which are not
+  18+.
 - **Pet** (`scrapjaw.ts`, put into each level by `installItems()` through
   `LevelHooks.afterReady`): walks Sproto's own last steps `GAP` px behind him,
   drawn before `Objects`, `Enemies` and the player, so it hides no danger. A menu
