@@ -121,7 +121,8 @@ export class SceneTree {
     // Only nodes that override a hook are visited each tick / frame.
     this.physicsNodes = this.processOrder.filter((n) => n.physicsProcess !== BASE_PHYSICS);
     this.processNodes = this.processOrder.filter((n) => n.process !== BASE_PROCESS);
-    this.inputNodes = out.filter((n) => n.input !== BASE_INPUT);
+    // Read from the end (dispatchInput): the sort keeps the tree order of equals.
+    this.inputNodes = out.filter((n) => n.input !== BASE_INPUT).sort((p, q) => p.inputPriority - q.inputPriority);
     this.node2ds = out.filter((n): n is Node2D => n instanceof Node2D);
     this.groupCache.clear();
   }
@@ -239,7 +240,7 @@ export class SceneTree {
     this.flush();
   }
 
-  /** Delivers an input event to nodes, last in tree order first, until handled. */
+  /** Delivers an input event to nodes, highest inputPriority first, then last in tree order first, until handled. */
   dispatchInput(ev: InputEvent): void {
     this.refresh();
     const nodes = this.inputNodes.slice();
