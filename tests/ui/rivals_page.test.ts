@@ -116,25 +116,27 @@ function tapOn(screen: ZoneSelect, name: string): void {
 describe('the RIVAL row', () => {
   it('comes after GHOST while the hub has ghosts, and without them the settings are what they were', async () => {
     const hub = busyHub();
+    // SIGN IN comes and goes with the session.
+    const now = (title: boolean) => labels(settings(title).options).filter((l) => l !== 'SIGN IN');
     for (const title of [true, false]) {
       HubClient.shutdown();
-      const before = labels(settings(title).options);
+      const before = now(title);
       expect(before).not.toContain('RIVAL');
       expect(before.length).toBeGreaterThan(5);
       hub.supports = false;
       for (const kind of ['old', 'norpc', 'new'] as const) {
         await enter(hub, kind);
-        expect(labels(settings(title).options), kind).toEqual(before);
+        expect(now(title), kind).toEqual(before);
       }
       hub.supports = true;
       hub.session = false;
       await enter(hub);
-      expect(labels(settings(title).options)).toEqual(before);
+      expect(now(title)).toEqual(before);
       hub.session = true;
       await enter(hub);
-      const now = labels(settings(title).options);
-      expect(now.filter((l) => l !== 'RIVAL')).toEqual(before);
-      expect(now[now.indexOf('RIVAL') - 1]).toMatch(/^GHOST/);
+      const all = now(title);
+      expect(all.filter((l) => l !== 'RIVAL')).toEqual(before);
+      expect(all[all.indexOf('RIVAL') - 1]).toMatch(/^GHOST/);
       // Nothing was asked for before somebody opened the page.
       expect(hub.calls).toEqual([]);
     }
