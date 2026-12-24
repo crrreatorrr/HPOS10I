@@ -216,8 +216,8 @@ describe('volume rows', () => {
     tapAction('ui_down');
     tapAction('ui_accept'); // SETTINGS
     expect(pm.page).toBe('options');
-    // Five more, and the hidden SKIN and DEBUG OVERLAY.
-    expect(pm.options.items.length).toBe(OPTION_ROWS.length + 7);
+    // Five more, and the hidden SKIN, DEBUG OVERLAY and SIGN IN.
+    expect(pm.options.items.length).toBe(OPTION_ROWS.length + 8);
     pm.options.setFocus(OPTION_ROWS.findIndex((r) => r.key === 'volSfx'), true);
     played = [];
     tapAction('ui_left');

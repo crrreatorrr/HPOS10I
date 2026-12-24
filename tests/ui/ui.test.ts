@@ -709,8 +709,8 @@ describe('PauseMenu', () => {
     expect(pm.page).toBe('options');
     // The toggles, then CONTROLS, MOVE GUIDE, EXIT TO HUB, MAIN MENU and BACK (FULL SCREEN too where the browser has it)...
     expect(pm.options.items.filter((it) => it.visible !== false).length).toBe(OPTION_ROWS.length + 5);
-    // ...and SKIN and DEBUG OVERLAY, hidden here: no Relic skins, no player in the scene.
-    expect(pm.options.items.length).toBe(OPTION_ROWS.length + 7);
+    // ...and SKIN, DEBUG OVERLAY and SIGN IN, hidden here: no Relic skins, no player in the scene, no hub.
+    expect(pm.options.items.length).toBe(OPTION_ROWS.length + 8);
     const focusOption = (key: string) => pm.options.setFocus(OPTION_ROWS.findIndex(row => row.key === key), true);
     focusOption('extraMoves');
     expect(Settings.data.extraMoves).toBe(true);

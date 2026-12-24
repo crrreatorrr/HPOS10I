@@ -434,17 +434,18 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
 
 | Screen | |
 |---|---|
-| Title (`title`) | The Ticket Press opens on the stage last played this visit, else on the newest open one (after the furthest cleared); on Zone 1 Act 1 for a new player or once everything is cleared. Left/right browse the course roll, up/down select the lever or utility switches, and jump (not the pad's B, which is cancel only), Enter, P or Start activates the focused control. A pointer must press and release on the same control. Settings includes controls and fullscreen where available. The footer shows the one-line parody disclaimer. |
+| Title (`title`) | The Ticket Press opens on the stage last played this visit, else on the newest open one (after the furthest cleared); on Zone 1 Act 1 for a new player or once everything is cleared. Left/right browse the course roll, up/down select the lever or utility switches, and jump (not the pad's B, which is cancel only), Enter, P or Start activates the focused control. A pointer must press and release on the same control. Settings includes controls, fullscreen where available, ITEMS while the hub has items, and SIGN IN while `HubClient.canSignIn`; the rows that leave the screen (MAIN MENU on the zone select, SIGN IN, BACK) come last. After a sign-in the title may ask once whether this browser's progress goes into the account (`import_question.ts`); no other screen does. The footer shows the one-line parody disclaimer. |
 | Zone select (`zone_select`) | Uses the same press. Each of the four zones has two act tickets and a boss ticket. Locked tickets show their unlock condition. The lever calls `SceneRouter.startZone()` only for a released, available, unlocked stage. The paper and footer show the selected stage, best time, rank and emerald status. Existing progress, legacy unlocks and boss practice rules apply. Settings includes the available Relic skins. Cancel returns to the title. |
 | HUD | Score, time, tickets, lives, power-ups; speed lines; the teaching prompt line |
-| Pause menu | During gameplay, pause freezes the simulation and opens a three-row paper strip. Resume, Settings and Leave Act appear first. Further pages offer checkpoint restart, full act restart, hub exit, controls, feedback and browser fullscreen. Leaving the run requires confirmation; the note under the question says the act's tickets are not banked, or, once the stage is cleared, what became of them (`HubClient.clearedTickets()`). Settings shares the paper and machine controls with Pause and includes a move guide for the active input device. SETTINGS also has SKIN (with two or more Relic skins; left/right on the pause list does the same) and DEBUG OVERLAY (F1), so touch reaches them. |
+| Pause menu | During gameplay, pause freezes the simulation and opens a three-row paper strip. Resume, Settings and Leave Act appear first. Further pages offer checkpoint restart, full act restart, hub exit, controls, feedback and browser fullscreen. Leaving the run (hub exit, main menu, or SIGN IN) requires confirmation; the note under the question says the act's tickets are not banked, or, once the stage is cleared, what became of them (`HubClient.clearedTickets()`). Settings shares the paper and machine controls with Pause and includes a move guide for the active input device. SETTINGS also has SKIN (with two or more Relic skins; left/right on the pause list does the same) and DEBUG OVERLAY (F1), so touch reaches them, and SIGN IN while `HubClient.canSignIn`, so a gamepad reaches it. |
 | Controls (`controls/controls_screen.ts`) | Global overlay any menu opens over itself (title, zone select, pause, game over): per action, its keys and pad buttons; choose one and press the new key or button (Esc, B, a tap or 8 s cancel); stick deadzone; RESET TO DEFAULTS; BACK, plus MAIN MENU / HUB as the menu under it offers them, and FULL SCREEN. In touch mode it lists what each on-screen control does (`touchLines()`) over the same standard options as big buttons; the first key or pad press brings the table, the next touch the list. The menu under it takes no input while it is open. Bindings live in `src/core/controls.ts` |
+| Items (`items/items_page.ts`) | ITEMS, the last row of the pause list and a row of the title's and zone select's settings, only while `Items.available`. One page for all of them: each item with a use in this game and the titles, as WORN, OWNED, LOCKED or, for a perk while the time counts, OFF NOW; then a look the hub has for this game and the game cannot draw yet, which says so and cannot be put on; then the items this game gives (`sourceGame`), without a use here too, as WON HERE or LOCKED, with the places where they work in the hub's words. The footer says what an item does or how to get it, in up to two lines. Choosing an owned item puts it on or takes it off once the hub has saved it (SAVING); a refusal gets one line, with the item's name when the player has moved on. The player's name stands with his title: under the page's name with keys, in the title's box by touch. Titles are chosen in the plaza. A list that did not load offers TRY AGAIN and never looks empty; one that comes up late takes no choice for half a second, because the press may be meant for BACK |
 | Feedback (`feedback.ts`) | N twice, or SEND FEEDBACK in the pause menu, opens the hub SDK's feedback window (a DOM overlay; `installFeedback`, hub repo `docs/feedback.md`). `Feedback.install(canvas)` runs at boot before any other key listener, so the game never sees N or the keys typed in the window. The screenshot is the whole page: `#game` (which draws the menus, HUD and pause menu) with the page's HTML, the hub chrome bar, drawn over it (SDK 0.7.2). While it is open `tree.suspended` freezes everything and closing restores the exact state. Sends the scene id, mode, player position and state, level time, build id, crash-guard errors and breadcrumbs (act start, checkpoint, death, act clear, boss start/phase/defeat, scene changes). Signed-in hub players only; standalone shows a one-line toast |
-| Hub chrome (`hub_chrome.ts`) | DOM bar over the canvas's top-right on every screen: hub Ticket balance (`HubClient.ticketText()`, `--` with no session; display only) and RETURN TO HUB (straight away from menus, asks through the pause menu mid-run). Before them, only when something went wrong, a notice (`HubClient.hubNotice()`): NOT CONNECTED (this page load was starting a hub visit and it ended without a session: a used ticket, a hub that did not answer; standalone play never shows it), NOT SAVING (browser storage is full or blocked, so progress is lost when the page closes; not shown to an account whose cloud save works), VISIT ENDED (the hub answered a write with a closed session), SAVE NOT SYNCED (a stale cloud save was refused, `save_conflict`), SAVE OFFLINE (the hub can't be reached; retried) or SAVE FAILED; its tooltip and accessible name say what it means. In touch mode the bar keeps left of the touch pause button's reach (`chromeInset`, from `touchLayout()`), and its button takes taps 14 CSS px above and below itself (`TOUCH_REACH`); while the game leaves it reads LEAVING... |
+| Hub chrome (`hub_chrome.ts`) | DOM bar over the canvas's top-right on every screen: hub Ticket balance (`HubClient.ticketText()`, `--` with no session; display only), SIGN IN (`HubClient.canSignIn`; CREATE ACCOUNT for a guest in a session, here and in the menus, `signInLabel()`; the counter makes way for it where the bar has no room beside the HUD, and in a run, where that is not enough, it makes way itself) and RETURN TO HUB (both straight away from menus, both ask through the pause menu mid-run). Before them, when something went wrong, a notice (`HubClient.hubNotice()`): NOT CONNECTED (this page load was starting a hub visit and it ended without a session: a used ticket, a hub that did not answer; standalone play never shows it), NOT SAVING (browser storage is full or blocked, so progress is lost when the page closes; not shown to an account whose cloud save works), VISIT ENDED (the hub session ended; the SDK's words for it say whether progress is still saved to the account, which they do only while the cloud save has no problem of its own), SAVE NOT SYNCED (a stale cloud save was refused, `save_conflict`), SAVE OFFLINE (the hub can't be reached; retried) or SAVE FAILED; its tooltip and accessible name say what it means, a click or tap on it shows that under the bar, and in touch mode a new notice opens it by itself once, for 8 s, on the next menu (not over the title's question about this device's progress, but after it); it closes when a run starts. With nothing wrong the same place shows NEW ITEM in green (`good`) for an item the hub has just given: what it is and where it works opens by itself on the next menu on every device, and the notice goes when the next run starts from there. In touch mode the bar keeps left of the touch pause button's reach (`chromeInset`, from `touchLayout()`), and its button takes taps 14 CSS px above and below itself (`TOUCH_REACH`); while the game leaves it reads LEAVING... |
 | Touch mode (`display.ts`) | `Display.isTouch`: on from the start where the browser reports touch, off on the first key, pad or mouse press, on again on the next touch. `touchModeChanged(touch, pointed)`: with `pointed` the finger or click that switched is still on its way, so a menu whose boxes move resets its list and that press chooses nothing. Beside the canvas only fingers count (`pointer_input.ts`); with `?touch` the mouse is a finger everywhere |
 | Touch controls (`touch_controls/`) | Global overlay in touch mode, during gameplay, held sideways; presses the normal actions (source `touch`). `layout.ts`: `computeTouchLayout(ViewMetrics)` (pure) and `touchLayout()` for the window as it is now, in game pixels: pad, JUMP, TIME FOCUS and pause move into the bars beside the canvas (x below 0 or above 424) as far as the notch and the swipe-back strip allow; `clear` is the span between them that prompts and the story line keep to. `overlay.ts`: they draw on `#touch-controls`, a canvas over the page (z-index 3, no pointer events, same pixel grid), redrawn only on a change; without a DOM, on the game's canvas. Hidden under the CONTROLS screen; on the pause menu only the resume button stays. TIME FOCUS shows while `TimeFocus.state()` is not `off` (lit while active, grey once used). Everything is let go, and fingers still down are ignored until they land again, on pause and resume, leaving gameplay or touch mode, a new window size, blur, a hidden page, and whenever anything calls `Input.releaseAll()`; a respawn keeps them |
 | Pointer input (`pointer_input.ts`) | Pointers from the whole page to `Input.pointerEvent`, in game pixels (so also outside 0..424 x 0..240), except those on DOM controls. A finger the browser takes away (cancel, lost capture, blur, hidden page, `tree.suspended`) ends with an `up` at `AWAY`, on no button |
-| Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); a Ticket line when this clear banked in a live hub session, following the hub's answer (`bankedLineFor(n, HubClient.lastBanked)`): "Sending +N Tickets to the hub" until it answers, "+N Tickets sent to the hub" only once credited, "Hub Ticket limit reached" for a cap refusal, "+N Tickets wait for next visit" (no answer or a retryable one), "Visit ended: +N Tickets next visit" (closed session), "The hub refused these Tickets" (final refusal), "Tickets not saved: storage full" (not credited and its key could not be saved), "Tickets not confirmed: storage error" (the browser's database failed, so the SDK did not send it or could not finish; the next visit may fail the same way, so none is promised); the panel is sized for every one of them; a standalone clear banks nothing and shows no Ticket line |
+| Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); a Ticket line when this clear banked in a live hub session, following the hub's answer (`bankedLineFor(n, HubClient.lastBanked)`): "Sending +N Tickets to the hub" until it answers, "+N Tickets sent to the hub" only once credited, "Hub Ticket limit reached" for the day's cap, "Visit limit: +N Tickets next visit" for the session's, "+N Tickets wait for next visit" (no answer or a retryable one), "Visit ended: +N Tickets next visit" (closed session), "The hub refused these Tickets" (final refusal), "Tickets not saved: storage full" (not credited and its key could not be saved, over the session's cap too: the SDK drops that earn, so none is promised), "Tickets not confirmed: storage error" (the browser's database failed, so the SDK did not send it or could not finish; the next visit may fail the same way, so none is promised); the panel is sized for every one of them; a standalone clear banks nothing and shows no Ticket line; on the clear that wins the last emerald, a line about the item for it (`HubClient.reward.line()`), which says "You earned ..." only once the hub has confirmed it |
 | Game over | RETRY STAGE (default: a fresh game at the act or boss arena where the last life went), MAIN MENU, HUB, CONTROLS and FULL SCREEN; one continue prompt in sandbox scenes |
 | Ending | The credits roll, with the saved best rank of all eight acts |
 | Dev menu (`main`), sound hint, rotate hint | The sound hint (gamepad while audio is locked) shows once per screen, on the first press there, for 4 s. The rotate hint (`rotate_hint.ts`) covers the screen in touch mode while the window is taller than wide, and takes every finger before the scene and the overlays do, so nothing under it needs a check of its own: a finger that lands on it is its until it lifts, and one already down lifts at `AWAY` as it comes up. A key or a gamepad button leaves touch mode, which puts it away, and counts as usual |
@@ -466,13 +467,66 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
   pending is held in memory (its earn, its reports and its board time) and
   counts only if that init answers with a live session. An in-session earn whose answer was lost is saved with its account
   (`owner`) and resent after that account's next successful init; records with
-  no owner (standalone clears queued by older builds) are never sent. Caps, key
-  mismatches and bad requests are final.
+  no owner (standalone clears queued by older builds) are never sent. The day's
+  cap, key mismatches and bad requests are final. Over the session's cap
+  (`session_ticket_cap`) the hub stores nothing: the earn stays saved and is
+  paid, once, in the account's next session. With its key unsaved (storage full)
+  it is lost, and the tally says so.
 - When browser storage is full the earn is still sent: its key (the attempt's
   run id) stays in memory for this page, so nothing can send that clear under
   another key, and the SDK's outbox keeps the queued write. The tally says so
   when it is not credited (HPOS-ON-004). With IndexedDB blocked or full the SDK
   keeps that outbox in memory and sends all the same (SDK 0.16.0).
+- One login (SDK 0.17.0; `sdk_next.ts` checks for every member, so with the
+  vendored 0.16.1 none of this shows):
+  - `visit.ts` is the first import of `main.ts`: `beginHubVisit` puts back the
+    query and fragment a sign-in left from before any module reads them.
+  - `canSignIn`: no account session, a guest, or a session that ended. Never in
+    a build without a hub key. `signIn()` leaves like `exitToHub()`, but the
+    session stays open for the way back.
+  - `sessionEnd` (from `onSessionState`) is why the session ended. After
+    `expired`, `superseded` and `closed` cloud saves go on, and earns and reports
+    wait in the SDK for the next session. After `signed_out` progress stays in
+    this browser's copy of the account until the next sign-in, and the client
+    sends no earn and no report at all: a clear without a session never pays.
+    The one clear that finds the sign-out was played in a session as far as the
+    page knew: it waits like the others.
+  - The words for it are the SDK's, chosen in `sessionEndedText` only: `saved`
+    while the cloud save has no problem of its own, `loaded` when the player was
+    signed out before this page loaded (`atLoad`: the page has this browser's
+    own progress, and nothing here waits for the account), else `device`.
+  - `init()` releases held progress to this browser when the page starts without
+    a session. A session that ends on an open page never does.
+  - After `signIn()` or `exitToHub()` the browser's Back can show the page as it
+    was left (`pageshow`, `persisted`). It is then loaded again: another player
+    may be signed in.
+- This game's own item, for an account that has every emerald: `hpos_speed_trail`
+  (SDK 0.17.0, `emerald_reward.ts`; with the vendored 0.16.1 nothing is asked or
+  shown). `HubClient.askForReward` runs on every change of the account's save,
+  so it does not matter whether the last emerald was won just now, sat in an
+  old save, came from the cloud after `init`, or was added from this browser.
+  - The SDK's `reportGoal` sends it once per page load, under one key; after no
+    answer the next change of the save, or `online`, sends the same key again.
+    Nothing is sent without a live session or once the session has ended: the
+    account's next visit asks. A guest can earn it.
+  - `HubClient.reward.state`: `asking`, `waiting` (not confirmed), `earned`,
+    `owned` (had it before, or another page tells it). **`earned` needs the hub's
+    word**: the id in the answer, or in the hub's inventory. `reportGoal` answers
+    `[]` as well when its answer was lost, so the inventory is asked each time.
+  - A report that waited in the browser goes out while the next page's `init()`
+    runs. Its item is in `init().items` like an old one, and only
+    `init().newItems` says that it is new (SDK 0.17.0, read by `newItems()` in
+    `sdk_next.ts` and nowhere else).
+  - **Told once per browser:** `hpos10i/reward_told.json` has, per account,
+    `false` as soon as the hub gave the item and `true` once a page has told the
+    player. The name comes from the inventory, one more request: a page that
+    closes meanwhile leaves the news to the account's next one. Of two open pages
+    the one in front asks (a hidden page waits until it is looked at), and the
+    other says nothing.
+  - The name and the places where it works come from the hub's catalog, in the
+    SDK's words (`earnedText`, `placesText`). It has no use in this game. The
+    tally says that it was earned, the hub bar and the ITEMS page also where it
+    works.
 - An earn, event or board post answered with a closed session
   (`session_closed`, `not_game_session`, `unauthorized`, a 401) sets
   `HubClient.visitEnded` (the chrome shows VISIT ENDED); the earn stays saved
@@ -548,9 +602,18 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
     `hpos10i/progress-v3.json@<playerId>` plus that account's cloud save, so it
     loads on any device. A standalone answer or a failed init gives held
     progress to the device.
-  Progress never moves from the device into an account, and one account never
-  sees another's. It advances only through `HubSave.recordClear`,
-  `recordStageClear` and `recordEmerald` (each one `store.update`).
+  One account never sees another's progress. It advances only through
+  `HubSave.recordClear`, `recordStageClear` and `recordEmerald` (each one
+  `store.update`), and through the import below.
+- Progress moves from the device into an account only when the player says yes to
+  the question on the title (SDK 0.17.0 `importOffer`: once per account, never
+  for a guest, and not on a phone held upright, where nobody can read it).
+  `importProgress` adds acts, best times (lower), best ranks
+  (better) and emeralds; everything the account has stays, and the device copy is
+  never changed. Not added: `unlock_all`, `v` and unknown fields, anything in
+  `write_keys.json`, and beaten boss arenas, because on an account that mark means
+  the boss has paid its Tickets. No imported time is posted to a board. A device
+  save of a newer format is not offered by this build.
 - The progress format (v3): `cleared` (`zone:stage`, acts and boss arenas),
   `best_times` (seconds on the attempt clock), `best_ranks` (`S`..`D` per act),
   `emeralds`, `unlock_all`. Every copy (tabs, devices, the cloud) is combined
@@ -567,8 +630,9 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
 - Per browser, not progress: `hpos10i/write_keys.json` (earn idempotency, board
   times to post, the current run id), `hpos10i/relic_slots.json`,
   `hpos10i/settings.json`, `hpos10i/controls.json`, `hpos10i/story.json` (story
-  scenes and lines already seen, shared by every account on the browser); imported once from the old Godot build's storage
-  (`godot_migration.ts`).
+  scenes and lines already seen, shared by every account on the browser),
+  `hpos10i/reward_told.json` (accounts whose Speed Trail was given, and told); the older ones
+  are imported once from the old Godot build's storage (`godot_migration.ts`).
 
 ## Ghost (`src/ghost`)
 
@@ -608,6 +672,60 @@ and runs are recorded either way.
   clears every ghost and is tried once more (`Storage.spare`). An unusable ghost
   of ours is removed; one from a newer build and anything that is not a ghost
   are left alone.
+
+## Items from other games (`src/items`)
+
+What the player won in the other games of the hub and wears here: the pet
+Scrapjaw (`pet`), Racing Stripes on Sproto's shoes (`feet`), and the title shown
+with his name on the ITEMS page (`title`). Needs hub SDK 0.17.0 or later
+(`supports('items.v1')`) and a hub visit. With an older SDK or hub, offline, or
+without a visit, nothing is worn and no menu has an ITEMS row.
+
+- **They only look.** No body, area or group, no shared random numbers, no sound
+  in play, no write to `GameState` or the player, and nothing waits for them.
+  The same inputs give the same run, bit for bit, with items on, off, changing or
+  broken (`tests/items/same_run.test.ts`). A fault in one switches it off for the
+  level. They stay on in Ranked. An item that changes play must read
+  `usableHere(def, GAME_ID, competitiveNow())`: off in Ranked, while a visit is
+  pending, and in Zone 1 Act 1.
+- **State** (`items.ts`): `Items.worn(slot)` comes from `init().worn`, so a level
+  never waits. The inventory is asked for only when the ITEMS page opens. One
+  that did not load is `failed`, never empty. Never put `worn` into
+  `HubClient.serverLoadout`: that switches the player's own skins off.
+- **When the hub session ends by itself** in the middle of a visit (the 6 hours are
+  over, or the game was opened elsewhere), what is worn stays on until the page is
+  left. It is only a look, and taking it off in the middle of a run would say
+  something was lost. It can no longer be changed: ITEMS says that the visit ended
+  and to sign in again.
+  Nothing is worn once `HubClient.inSession` is false.
+- **Listed** (`Items.listed()`): what has a use here, the titles, and what this game
+  gives (the hub's items contract, section 8, rule 9). Not out yet or gone: for its
+  owners only. An item that only a signed-in player can win (`signedInOnly`) is not
+  offered to a guest, as in the plaza.
+- **An inventory without a single item** is a read that failed, like one without a
+  catalog: every account has items from the start. The last copy stays.
+- **The hub's catalog can be ahead of the game.** `DRAWN` in `items.ts` has the looks
+  this game has a drawing for. Any other look with a use here (today: Kennel Pup)
+  is listed with THIS GAME CANNOT SHOW IT YET and cannot be put on, because that
+  would take off the pet that does show. Add its id once it is drawn.
+- **18+ items** are listed and drawn only when `matureOk` is `true`: the one of the
+  last inventory, since the player can take the yes back while the game is open, or
+  that of `init().account` before there is one. Before the page was opened only the
+  item's id is known, so the game draws just the two ids it knows, which are not
+  18+.
+- **Pet** (`scrapjaw.ts`, put into each level by `installItems()` through
+  `LevelHooks.afterReady`): walks Sproto's own last steps `GAP` px behind him,
+  drawn before `Objects`, `Enemies` and the player, so it hides no danger. A menu
+  scene lets go of it, as of the ghost (`tests/items/memory.test.ts`).
+- **Shoes** (`racing_stripes.ts`, a child of `PlayerVisual`): `FEET` says where the
+  shoes are in each frame of the sheets, and which parts are in view. A frame
+  that is not in it, and every ball, gets no stripes. New or changed player art
+  needs that table checked: `tests/items/racing_stripes.test.ts` reads all four
+  sheets and fails for a stripe that is not on a shoe.
+- **Drawings** are placeholders made in code until art is approved.
+- `sdk_items.ts` has the types of SDK 0.17.0 for as long as `vendor/hub-sdk` is
+  older. The rule `usableHere` is always the SDK's own; an SDK without it has no
+  items either. Tests on such an SDK use `tests/items/usable_here.ts` in its place.
 
 ## Merge gate
 

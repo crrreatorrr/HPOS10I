@@ -54,6 +54,8 @@ export interface MenuItem {
   stepSound?: string | null;
   /** Custom drawing instead of the theme button. */
   draw?: (g: Gfx, item: MenuItem, state: ButtonState) => void;
+  /** What the option is set to, beside or under its label on the Ticket Press sheet. */
+  value?: () => string;
   /** Free data for the screen (zone/act for the zone select...). */
   data?: unknown;
 }
@@ -136,6 +138,11 @@ export class MenuList {
       this.held[d] = DIRECTION_ACTIONS[d].some((a) => Input.isActionPressed(a));
       this.repeat[d] = 0;
     }
+  }
+
+  /** Seconds since reset(). */
+  get age(): number {
+    return this.clock;
   }
 
   /** True while input is ignored (the opening frame, or the grace time). */

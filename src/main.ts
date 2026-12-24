@@ -2,6 +2,8 @@
 // overlays, input and audio, canvas scaling, the hub connection, then the
 // first scene (a dev target from the URL, or the title).
 
+// First, before any module reads the address (hub/visit.ts).
+import './hub/visit';
 import { Audio } from './core/audio';
 import { Dev } from './core/dev';
 import { GameState } from './core/game_state';
@@ -29,6 +31,7 @@ import { Input } from './runtime/input';
 import { Node, ProcessMode } from './runtime/node';
 import { tree, VIEW_H, VIEW_W } from './runtime/tree';
 import { installGhost } from './ghost/install';
+import { installItems } from './items/install';
 import { installStory } from './story/present';
 import { installUi } from './ui/setup';
 import { COURSE_ART, SHEET_ART, STAMP_ART } from './ui/ticket_press/press';
@@ -145,6 +148,7 @@ async function boot(): Promise<void> {
   for (const overlay of ui.overlays) tree.addAutoload(overlay);
   installStory();
   installGhost();
+  installItems();
   tree.addAutoload(new LoadingSign());
 
   Input.attach(window);
