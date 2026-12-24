@@ -282,6 +282,26 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
     });
   }
 
+  for (const [what, how, text] of [
+    ['the hub refused the save for good', { error: 'save_too_large' }, 'SAVE FAILED'],
+    ['the hub cannot be reached for saves', 'offline', 'SAVE OFFLINE'],
+  ] as const) {
+    it(`${what}, then the session ends: the text does not say that the progress is saved`, async () => {
+      await visit();
+      hub.fail('save.put', how, 99);
+      clearAct(ZONE, 1, 4);
+      await HubClient.save.flush();
+      await flush();
+      expect(HubClient.hubNotice().text).toBe(text);
+      hub.advance(6 * HOUR + 1000);
+      clearAct(ZONE, 2, 4);
+      await flush();
+      expect(HubClient.sessionEnd).toEqual({ reason: 'expired', savesContinue: true });
+      expect(cloud()).toBeNull();
+      expect(HubClient.hubNotice()).toEqual({ text: 'VISIT ENDED', detail: next.SESSION_ENDED_TEXT.device });
+    });
+  }
+
   it('a page that loads after the sign-out says the session ended, and still plays', async () => {
     const page = await visit();
     await hub.plaza().rpc('account.sign_out');

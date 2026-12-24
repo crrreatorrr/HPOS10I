@@ -724,7 +724,8 @@ class HubClientImpl {
       return { text: 'NOT CONNECTED', detail: 'The hub visit did not start, so clears earn no Tickets or Relics. Progress is kept in this browser only. Re-enter from the hub to connect.' };
     }
     if (this.visitEnded || issue === 'ended') {
-      const saved = this.sessionEnd ? this.sessionEnd.savesContinue : issue !== 'ended';
+      // Any cloud save problem means that the last progress is on this device only.
+      const saved = issue === null && this.sessionEnd?.savesContinue !== false;
       return { text: 'VISIT ENDED', detail: sessionEndedText(saved) || 'This hub visit ended. Re-enter from the hub to keep saving and earning Tickets.' };
     }
     if (issue === 'conflict') {

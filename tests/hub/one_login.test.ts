@@ -19,6 +19,15 @@ import { registerUiScenes } from '../../src/ui/setup';
 import { ADD_LABEL, ImportQuestion, LATER_LABEL, NOT_MINE_LABEL, RESULT_TEXT } from '../../src/ui/zone_select/import_question';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
+/** The words the SDK has for every game. 0.16.1 has none, so a test that needs them sets them. */
+const words = vi.hoisted(() => ({ ended: undefined as { saved: string; device: string } | undefined }));
+vi.mock('@hub-sdk', async (load) => ({
+  ...(await load<object>()),
+  get SESSION_ENDED_TEXT() {
+    return words.ended;
+  },
+}));
+
 const ZONE = 'z1_retro_rush_hills';
 const PLAY_SCENE = 'test:one_login_play';
 
@@ -84,6 +93,7 @@ function goto(scene: string): void {
 let menu: PauseMenu | null = null;
 
 beforeEach(() => {
+  words.ended = undefined;
   Storage.use(memoryStore());
   HubClient.shutdown();
   registerUiScenes();
@@ -210,6 +220,28 @@ describe('a hub session that ends', () => {
       expect(hub.calls).toContain('earn 5');
     });
   }
+
+  it('says that the progress is saved only while the cloud save has no problem of its own', async () => {
+    words.ended = { saved: 'SAVED', device: 'ON THIS DEVICE' };
+    const hub = nextSdk();
+    await connect(hub);
+    const detail = () => HubClient.hubNotice().detail;
+    const issue = vi.spyOn(HubClient.save, 'cloudIssue');
+    // A write that was refused can say so a moment before the SDK does, then the SDK follows.
+    for (const known of [false, true]) {
+      if (known) hub.end('expired');
+      else HubClient.visitEnded = true;
+      issue.mockReturnValue(null);
+      expect(HubClient.hubNotice()).toEqual({ text: 'VISIT ENDED', detail: 'SAVED' });
+      for (const problem of ['failed', 'offline', 'conflict', 'ended'] as const) {
+        issue.mockReturnValue(problem);
+        expect(detail(), problem).toBe('ON THIS DEVICE');
+      }
+    }
+    issue.mockReturnValue(null);
+    hub.end('signed_out');
+    expect(detail()).toBe('ON THIS DEVICE');
+  });
 
   it('signed out: says so, and a clear from then on sends nothing, not even for later', async () => {
     const hub = nextSdk();
