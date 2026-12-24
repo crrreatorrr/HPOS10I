@@ -223,6 +223,8 @@ export class ZoneSelect extends Node {
   }
 
   private showPage(page: 'items' | 'rivals'): void {
+    // Who chooses a rival has chosen his act too: progress that arrives now turns to no other ticket.
+    if (page === 'rivals') this.browsed = true;
     this.page = page;
     this.sheet.reset();
     this.openPage()?.open();

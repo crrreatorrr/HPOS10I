@@ -429,9 +429,9 @@ describe('sending the own run', () => {
   });
 
   it('is lost in silence when the hub refuses or does not answer, or the list does not come', async () => {
-    const warn = vi.spyOn(console, 'warn');
     const hub = new RaceHub();
     await enter(hub);
+    const warn = vi.spyOn(console, 'warn');
     hub.trouble['ghosts.list'] = ['offline'];
     await finish(60);
     expect(hub.calls.map((c) => c.id)).toEqual(['ghosts.list']);

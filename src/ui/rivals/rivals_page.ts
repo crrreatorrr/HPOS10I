@@ -51,6 +51,8 @@ export class RivalsPage {
   /** Once a frame while the page is up, before its menu takes input. */
   refresh(): void {
     if (this.menu.age >= ARRIVAL_PAUSE) this.arriving = false;
+    // A visit began under the open page, or goes on after all: nobody has asked for its list yet.
+    if (GhostRaces.state === 'idle' && GhostRaces.available) void GhostRaces.load();
     if (this.seen === GhostRaces.revision) return;
     const before = this.rows;
     const waited = !this.hadList;

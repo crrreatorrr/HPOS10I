@@ -82,6 +82,12 @@ export class RaceHub {
     for (const tell of this.listeners) tell({ status: 'ended', reason, savesContinue: reason !== 'signed_out' });
   }
 
+  /** It goes on after all, as the SDK says it when the hub still has the session. */
+  resume(): void {
+    this.session = true;
+    for (const tell of this.listeners) tell({ status: 'live' });
+  }
+
   /** `old`: an SDK like the vendored 0.16.1, without `supports` and `rpc`. `norpc`: only `supports`. */
   sdk(kind: 'new' | 'old' | 'norpc' = 'new'): HubSdk {
     const never = () => new Promise<never>(() => undefined);

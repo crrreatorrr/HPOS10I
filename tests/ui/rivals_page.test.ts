@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { GameState } from '../../src/core/game_state';
 import { SceneRouter } from '../../src/core/scene_router';
 import { Settings } from '../../src/core/settings';
+import { ZoneRegistry } from '../../src/core/zone_registry';
 import { GhostRaces } from '../../src/ghost/races';
 import { HubClient } from '../../src/hub/hub_client';
 import { memoryStore, Storage } from '../../src/hub/storage';
@@ -336,6 +337,50 @@ describe('the page', () => {
     await arrive();
     expect(rows(screen)).toEqual(['BACK']);
     expect(screen.rivals.hint()).toBe(page.OFF_HINT);
+  });
+
+  it('asks the hub of a visit that begins under the open page: the session goes on, or another player comes', async () => {
+    const hub = busyHub();
+    const screen = await openPage(hub);
+    hub.end('expired', true);
+    tree.advance(1);
+    expect(rows(screen)).toEqual(['BACK']);
+    hub.resume();
+    tree.advance(1);
+    expect(rows(screen)).toEqual(['MY BEST / CHOSEN', 'LOADING', 'BACK']);
+    await arrive();
+    expect(rows(screen).length).toBe(6);
+
+    hub.playerId = 'other';
+    hub.friends = [row('kim', 3500, 'Kim')];
+    hub.best = [];
+    await HubClient.init({ sdk: hub.sdk(), hubUrl: '/hub/', visitStarting: true });
+    tree.advance(1);
+    await arrive();
+    expect(rows(screen)).toEqual(['MY BEST / CHOSEN', 'KIM / FRIEND 0:58.33', 'BACK']);
+
+    // Once for each of them. A list that does not come is not asked for again and again.
+    expect(hub.of('ghosts.list').length).toBe(3);
+    hub.trouble['ghosts.list'] = ['offline', 'offline'];
+    hub.playerId = 'third';
+    await HubClient.init({ sdk: hub.sdk(), hubUrl: '/hub/', visitStarting: true });
+    for (let i = 0; i < 5; i++) await arrive(60);
+    expect(hub.of('ghosts.list').length).toBe(4);
+    expect(rows(screen)).toEqual(['MY BEST / CHOSEN', 'TRY AGAIN', 'BACK']);
+  });
+
+  it('stays with its act: progress that arrives while it is open turns no ticket', async () => {
+    const screen = await openPage(busyHub());
+    const view = () => parts(screen).sheetView.call(screen);
+    const [zone, next] = ZoneRegistry.allZones();
+    const { context } = view();
+    HubClient.save.recordStageClear(next!.id, 1);
+    HubClient.stateChanged.emit();
+    tree.advance(1);
+    expect(view().context).toBe(context);
+    key('ui_cancel');
+    expect(labelOf(screen.options.focused!)).toBe('RIVAL');
+    expect((screen as unknown as { selected(): { zone: { id: string }; act: number } }).selected()).toMatchObject({ zone: { id: zone!.id }, act: 1 });
   });
 
   it('keeps the one who is raced in the list when he is not among the best any more', async () => {
