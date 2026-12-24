@@ -70,7 +70,8 @@ in your final report.
 - `Node` / `Node2D` / `CanvasLayer` (`node.ts`): children, groups, meta,
   `queueFree()`; hooks `enterTree()`, `ready()` (children first),
   `physicsProcess(dt)` and `process(dt)` (tree order, parents first;
-  `processPriority` lower runs earlier), `input(ev)` (menus) and `draw(g)`.
+  `processPriority` lower runs earlier), `input(ev)` (menus; the scene before
+  the overlays, but a higher `inputPriority` before both) and `draw(g)`.
   `Node2D`: `position`, `globalPosition`, `rotation`, `scale`, `zIndex`,
   `zAsRelative`, `visible`, `modulate`, `showBehindParent`, `topLevel`,
   optional `cullRect()`. `ProcessMode` decides what runs while paused.
@@ -448,7 +449,7 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
 | Tally | Emits `finished`; the emerald moment; this clear's attempt time with the saved best or NEW BEST! (`HubClient.lastClear`) and its rank; the time bonus from the rank table (`src/core/rank.ts`: time / par, S 20,000, A 12,000, B 8,000, C 3,000, D 1,000, nothing past twice the par; a run that is not clean is capped at A; boss arenas have no par and keep a flat table); a Ticket line when this clear banked in a live hub session, following the hub's answer (`bankedLineFor(n, HubClient.lastBanked)`): "Sending +N Tickets to the hub" until it answers, "+N Tickets sent to the hub" only once credited, "Hub Ticket limit reached" for the day's cap, "Visit limit: +N Tickets next visit" for the session's, "+N Tickets wait for next visit" (no answer or a retryable one), "Visit ended: +N Tickets next visit" (closed session), "The hub refused these Tickets" (final refusal), "Tickets not saved: storage full" (not credited and its key could not be saved, over the session's cap too: the SDK drops that earn, so none is promised), "Tickets not confirmed: storage error" (the browser's database failed, so the SDK did not send it or could not finish; the next visit may fail the same way, so none is promised); the panel is sized for every one of them; a standalone clear banks nothing and shows no Ticket line; on the clear that wins the last emerald, a line about the item for it (`HubClient.reward.line()`), which says "You earned ..." only once the hub has confirmed it; under the times, after a race against a chosen rival, who won and by how much, as the difference of the two times shown |
 | Game over | RETRY STAGE (default: a fresh game at the act or boss arena where the last life went), MAIN MENU, HUB, CONTROLS and FULL SCREEN; one continue prompt in sandbox scenes |
 | Ending | The credits roll, with the saved best rank of all eight acts |
-| Dev menu (`main`), sound hint, rotate hint | The sound hint (gamepad while audio is locked) shows once per screen, on the first press there, for 4 s. |
+| Dev menu (`main`), sound hint, rotate hint | The sound hint (gamepad while audio is locked) shows once per screen, on the first press there, for 4 s. The rotate hint (`rotate_hint.ts`) covers the screen in touch mode while the window is taller than wide, and takes every finger before the scene and the overlays do, so nothing under it needs a check of its own: a finger that lands on it is its until it lifts, and one already down lifts at `AWAY` as it comes up. A key or a gamepad button leaves touch mode, which puts it away, and counts as usual |
 
 ## Hub (`src/hub`)
 
