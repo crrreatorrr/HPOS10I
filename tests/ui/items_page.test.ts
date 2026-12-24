@@ -344,7 +344,7 @@ describe('putting on and taking off', () => {
     ['stale_seq', [{ code: 'stale_seq' }]],
     ['no_session', [{ code: 'session_closed' }]],
     ['too_many', [{ code: 'rate_limited' }]],
-    ['no_answer', ['offline']],
+    ['not_saved', ['offline']],
   ];
   it.each(refusals)('%s: the row stays as it was, with one line that says why', async (reason, trouble) => {
     const hub = richHub();
@@ -361,6 +361,24 @@ describe('putting on and taking off', () => {
     focusOn(page, 'RACING STRIPES');
     focusOn(page, 'SCRAPJAW');
     expect(page.hint()).toBe('FOLLOWS YOU. CHOOSE IT TO WEAR IT.');
+  });
+
+  it('does not say NOT SAVED when both answers were lost: the hub may have saved it', async () => {
+    const hub = richHub();
+    const page = await openPage(hub);
+    hub.trouble = { equipItem: ['lost_answer'], getInventory: ['offline'] };
+    focusOn(page, 'SCRAPJAW');
+    key('ui_accept');
+    await arrive();
+    expect(hub.row).toEqual({ pet: 'pet_scrapjaw' });
+    expect(rows(page).SCRAPJAW).toBe('OWNED');
+    expect(page.hint()).toBe(REFUSED.no_answer);
+    expect(page.hint()).toContain('MAY BE SAVED');
+    expect(page.hint()).not.toContain('NOT SAVED');
+    // Trying again is right either way.
+    key('ui_accept');
+    await arrive();
+    expect(rows(page).SCRAPJAW).toBe('WORN');
   });
 
   it('an item that is gone from the account becomes a locked row', async () => {

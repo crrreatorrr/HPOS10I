@@ -209,8 +209,9 @@ describe('putting something on', () => {
     hub.trouble.equipItem = ['lost_answer', 'offline'];
     expect(await Items.wear('pet', 'pet_scrapjaw')).toBe('saved');
     expect(Items.worn('pet')).toBe('pet_scrapjaw');
-    expect(await Items.wear('pet', null)).toBe('no_answer');
+    expect(await Items.wear('pet', null)).toBe('not_saved');
     expect(Items.worn('pet')).toBe('pet_scrapjaw');
+    // Nobody knows when that did not come either.
     hub.trouble = { equipItem: ['lost_answer'], getInventory: ['offline'] };
     expect(await Items.wear('pet', null)).toBe('no_answer');
     expect([Items.worn('pet'), Items.state, Items.saving]).toEqual(['pet_scrapjaw', 'failed', null]);

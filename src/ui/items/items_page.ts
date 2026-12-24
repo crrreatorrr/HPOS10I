@@ -21,14 +21,15 @@ export const ITEMS_LABEL = 'ITEMS';
 export const LOADING_HINT = 'ASKING THE HUB FOR YOUR ITEMS';
 export const FAILED_HINT = 'YOUR ITEMS DID NOT LOAD. NOTHING IS LOST: TRY AGAIN.';
 export const OLD_LIST_HINT = 'THE HUB DID NOT ANSWER. THIS IS THE LIST FROM BEFORE.';
-/** What became of a change that was not saved. */
+/** Why a change was not saved, or is not known to be. */
 export const REFUSED: Readonly<Record<Exclude<WearResult, 'saved'>, string>> = {
   not_owned: 'THE HUB SAYS YOU DO NOT HAVE THIS ITEM.',
   bad_slot: 'THE HUB SAYS THIS CAN NOT BE WORN HERE.',
   stale_seq: 'CHANGED ON ANOTHER DEVICE MEANWHILE. TRY AGAIN.',
   no_session: 'YOUR HUB VISIT ENDED. ENTER FROM THE HUB TO CHANGE ITEMS.',
   too_many: 'TOO MANY CHANGES AT ONCE. WAIT A MOMENT.',
-  no_answer: 'NOT SAVED: THE HUB DID NOT ANSWER. TRY AGAIN.',
+  not_saved: 'NOT SAVED: THE HUB DID NOT ANSWER. TRY AGAIN.',
+  no_answer: 'THE HUB DID NOT ANSWER. IT MAY BE SAVED. TRY AGAIN.',
 };
 
 /** Room for the footer line, the line under the page's name, a row and a touch box, in px. */

@@ -17,8 +17,11 @@ export const SLOT_TITLE = 'title';
 export const PET_SCRAPJAW = 'pet_scrapjaw';
 export const RACING_STRIPES = 'racer_racing_stripes';
 
-/** `saved`, a refusal of the hub, or `no_answer`: nobody knows whether it was saved. */
-export type WearResult = 'saved' | 'not_owned' | 'bad_slot' | 'stale_seq' | 'no_session' | 'too_many' | 'no_answer';
+/**
+ * `saved`, a refusal of the hub, or its answer got lost: `not_saved` when its list, asked for next, is
+ * without the change, and `no_answer` when that did not come either, so nobody knows.
+ */
+export type WearResult = 'saved' | 'not_owned' | 'bad_slot' | 'stale_seq' | 'no_session' | 'too_many' | 'not_saved' | 'no_answer';
 const REFUSALS: Readonly<Record<string, WearResult>> = {
   not_owned: 'not_owned',
   bad_slot: 'bad_slot',
@@ -143,7 +146,8 @@ class ItemsImpl {
       if (stamp !== this.stamp) return 'no_session';
       this.saving = null;
       this.take(inventory);
-      return inventory && result === 'no_answer' && this.worn(slot) === (id ?? '') ? 'saved' : result;
+      if (!inventory || result !== 'no_answer') return result;
+      return this.worn(slot) === (id ?? '') ? 'saved' : 'not_saved';
     }
     this.saving = null;
     this.tell();
