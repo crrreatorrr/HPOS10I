@@ -1,8 +1,9 @@
 // What hub SDK 0.17.0 adds for items that count in several games, as far as this game uses it.
 // The vendored 0.16.1 has none of it: every call is optional here and callers check for it, so
 // without it nothing is worn and no menu shows ITEMS. Once 0.17.0 is vendored, the SDK's own
-// types, readLook and usableHere replace this file.
+// types can replace these.
 
+import * as sdk from '@hub-sdk';
 import type { GameId, HubSdk } from '@hub-sdk';
 
 /** How an item is used at one place. A perk changes play; a look and a title never do. */
@@ -47,20 +48,13 @@ export type ItemsSdk = HubSdk & {
   equipItem?(input: { target: GameId; slot: string; itemId: string | null }): Promise<EquipAnswer>;
 };
 
-const ID = /^[a-z0-9_]{1,48}$/;
+type SdkModule = { usableHere?(def: ItemDef, target: GameId, competitive: boolean): ItemUse | null };
 
-/** Slot to item id, from an answer nobody has checked. Anything else in it is dropped. */
-export function readLook(value: unknown): Look {
-  const out: Record<string, string> = {};
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
-  for (const [slot, id] of Object.entries(value)) {
-    if (ID.test(slot) && typeof id === 'string' && ID.test(id)) out[slot] = id;
-  }
-  return out;
-}
-
-/** How `target` uses the item now, or null: no use there, or a perk while the run is `competitive`. */
-export function usableHere(def: ItemDef | undefined, target: string, competitive: boolean): ItemUse | null {
-  const use = def?.uses[target];
-  return use && !(competitive && use.kind === 'perk') ? use : null;
+/**
+ * How `target` uses the item now, or null: no use there, or a perk while the run is `competitive`.
+ * The rule is the SDK's own. An SDK that has none has no items either, so nothing is usable then.
+ */
+export function usableHere(def: ItemDef, target: GameId, competitive: boolean): ItemUse | null {
+  // Read as `sdk.name` only: passing the namespace around would keep the whole SDK in the build.
+  return (sdk as unknown as SdkModule).usableHere?.(def, target, competitive) ?? null;
 }

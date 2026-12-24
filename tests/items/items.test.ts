@@ -2,14 +2,15 @@
 // wrong: an inventory that did not load looking empty, 18+ rows, the player's own skins going blank
 // because something is worn, and a change the hub refused or never confirmed.
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SceneRouter } from '../../src/core/scene_router';
 import { HubClient } from '../../src/hub/hub_client';
 import { RELIC_CONES, RelicLoadout } from '../../src/hub/relic_loadout';
 import { memoryStore, Storage } from '../../src/hub/storage';
 import { competitiveNow, Items } from '../../src/items/items';
-import { readLook, usableHere } from '../../src/items/sdk_items';
-import { CATALOG, enter, ItemsHub, richHub, settle } from './items_hub';
+import { enter, ItemsHub, richHub, settle } from './items_hub';
+
+vi.mock('../../src/items/sdk_items', () => import('./usable_here'));
 
 const listed = () => Items.listed().map((d) => d.id);
 const BOTH = { pet: 'pet_scrapjaw', feet: 'racer_racing_stripes' };
@@ -77,10 +78,13 @@ describe('what is worn', () => {
     expect(RelicLoadout.resolve().skin).toBe('');
   });
 
-  it('drops anything that is not an item id', () => {
-    expect(readLook({ pet: 'pet_scrapjaw', feet: 7, title: 'No Title', 'a b': 'x', hat: null })).toEqual({ pet: 'pet_scrapjaw' });
-    expect(readLook(['x'])).toEqual({});
-    expect(readLook(null)).toEqual({});
+  it('is only what the hub answers with an item id', async () => {
+    const init = (await richHub().sdk().init('hpos10i')) as object;
+    for (const [worn, pet] of [[{ pet: 'pet_scrapjaw', feet: 7, title: null }, 'pet_scrapjaw'], [['pet_scrapjaw'], ''], ['pet', ''], [null, ''], [undefined, '']] as const) {
+      HubClient.shutdown();
+      await HubClient.init({ sdk: { ...richHub().sdk(), init: async () => ({ ...init, worn }) } as never, hubUrl: '/hub/', visitStarting: true });
+      expect([Items.worn('pet'), Items.worn('feet'), Items.worn('title')], JSON.stringify(worn)).toEqual([pet, '', '']);
+    }
   });
 });
 
@@ -236,11 +240,6 @@ describe('Ranked', () => {
   it('keeps looks and switches perks off, also in Zone 1 Act 1 and while a visit is starting', async () => {
     const hub = richHub(BOTH);
     hub.owned.add('test_perk');
-    const perk = CATALOG.find((d) => d.id === 'test_perk')!;
-    expect(usableHere(perk, 'hpos10i', false)?.kind).toBe('perk');
-    expect(usableHere(perk, 'hpos10i', true)).toBeNull();
-    expect(usableHere(CATALOG.find((d) => d.id === 'pet_scrapjaw'), 'hpos10i', true)?.slot).toBe('pet');
-
     await enter(hub);
     await Items.load();
     expect(competitiveNow()).toBe(false);

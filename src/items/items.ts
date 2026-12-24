@@ -9,7 +9,7 @@
 import { BOARD_ZONE, GAME_ID, HubClient } from '../hub/hub_client';
 import { SceneRouter } from '../core/scene_router';
 import { Signal } from '../runtime/signal';
-import { readLook, usableHere, type Inventory, type ItemDef, type ItemsSdk, type ItemUse, type Look } from './sdk_items';
+import { usableHere, type Inventory, type ItemDef, type ItemsSdk, type Look } from './sdk_items';
 
 export const SLOT_PET = 'pet';
 export const SLOT_FEET = 'feet';
@@ -39,6 +39,12 @@ const REFUSALS: Readonly<Record<string, WearResult>> = {
  */
 export function competitiveNow(): boolean {
   return HubClient.ranked || HubClient.visitPending || (SceneRouter.inGameplay() && SceneRouter.zoneId === BOARD_ZONE && SceneRouter.stage === 1);
+}
+
+/** What is in each slot. A slot that is empty on purpose is null, and left out like anything that is no id. */
+function lookOf(slots: unknown): Look {
+  const worn = Object.entries((slots ?? {}) as object).filter(([, id]) => typeof id === 'string');
+  return Object.fromEntries(worn) as Look;
 }
 
 class ItemsImpl {
@@ -178,7 +184,7 @@ class ItemsImpl {
   private take(inventory: Inventory | null): void {
     if (inventory) {
       this.inventory = inventory;
-      this.look = readLook(inventory.shown);
+      this.look = lookOf(inventory.shown);
     }
     this.set(inventory ? 'ready' : 'failed');
   }
@@ -187,7 +193,7 @@ class ItemsImpl {
     const look: Record<string, string> = { ...this.look };
     // A slot the row does not have still shows what is worn in the plaza.
     for (const slot of Object.keys(slots)) delete look[slot];
-    this.look = { ...look, ...readLook(slots) };
+    this.look = { ...look, ...lookOf(slots) };
   }
 
   /** A visit began or ended: what was known about the player before is not about this one. */
@@ -198,7 +204,7 @@ class ItemsImpl {
     this.stamp++;
     this.inventory = null;
     this.saving = null;
-    this.look = readLook((source as { worn?: unknown } | null)?.worn);
+    this.look = lookOf((source as { worn?: unknown } | null)?.worn);
     this.set('idle');
   }
 
@@ -216,11 +222,6 @@ class ItemsImpl {
 /** Titles are worn in the plaza and shown with the player's name everywhere. */
 export function isTitle(def: ItemDef): boolean {
   return def.uses.hub?.slot === SLOT_TITLE;
-}
-
-/** What an item does here, whether or not it is off right now. */
-export function useHere(def: ItemDef): ItemUse | null {
-  return usableHere(def, GAME_ID, false) ?? (isTitle(def) ? def.uses.hub! : null);
 }
 
 export const Items = new ItemsImpl();

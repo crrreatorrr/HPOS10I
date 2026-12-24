@@ -30,6 +30,8 @@ import { computeMetrics, NO_INSETS, Viewport, type Insets } from '../../src/ui/v
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 import { enter, richHub, settle } from '../items/items_hub';
 
+vi.mock('../../src/items/sdk_items', () => import('../items/usable_here'));
+
 const PHONES: readonly [string, number, number, Insets][] = [
   ['667x375', 667, 375, NO_INSETS],
   ['740x360', 740, 360, NO_INSETS],

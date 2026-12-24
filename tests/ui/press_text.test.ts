@@ -12,6 +12,8 @@ import { Display } from '../../src/ui/display';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 import { enter, richHub, settle } from '../items/items_hub';
 
+vi.mock('../../src/items/sdk_items', () => import('../items/usable_here'));
+
 // The Ticket Press art is squeezed upright to leave room for the footer. Its words are pixel
 // art: drawn squeezed they lose whole rows of pixels ("EXIT TO HUB" read "FXTT TN HUR").
 

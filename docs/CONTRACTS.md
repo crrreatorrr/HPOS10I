@@ -646,8 +646,9 @@ without a visit, nothing is worn and no menu has an ITEMS row.
   needs that table checked: `tests/items/racing_stripes.test.ts` reads all four
   sheets and fails for a stripe that is not on a shoe.
 - **Drawings** are placeholders made in code until art is approved.
-- `sdk_items.ts` has the types and `usableHere` of SDK 0.17.0 for as long as
-  `vendor/hub-sdk` is older. Take the SDK's own once it is vendored.
+- `sdk_items.ts` has the types of SDK 0.17.0 for as long as `vendor/hub-sdk` is
+  older. The rule `usableHere` is always the SDK's own; an SDK without it has no
+  items either. Tests on such an SDK use `tests/items/usable_here.ts` in its place.
 
 ## Merge gate
 

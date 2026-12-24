@@ -25,6 +25,8 @@ import { settingValue } from '../../src/ui/ticket_press/settings';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 import { CATALOG, enter, ItemsHub, richHub, settle, type Trouble } from '../items/items_hub';
 
+vi.mock('../../src/items/sdk_items', () => import('../items/usable_here'));
+
 const labels = (menu: MenuList) => menu.items.filter((it) => it.visible !== false).map(labelOf);
 const rows = (page: ItemsPage) => Object.fromEntries(page.menu.items.map((it) => [labelOf(it), settingValue(it)]));
 
