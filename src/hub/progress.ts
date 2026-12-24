@@ -4,8 +4,10 @@
 // One copy per owner: this browser outside a hub session ("device"), a hub
 // visit whose account is not known yet ("pending", memory only), or a hub
 // account (`<key>@<playerId>` in this browser plus the account's cloud save,
-// so it follows the account to any device). Progress never moves from the
-// device into an account, and one account never sees another's.
+// so it follows the account to any device). One account never sees another's.
+// Progress moves from the device into an account only when the player says yes
+// to the question on the title, once per account (SDK 0.17.0): importProgress
+// says what is added. The device copy is never changed by it.
 //
 // Progress only advances, so every copy (other tabs, other devices, the
 // cloud) is combined with mergeProgress: cleared stages and won emeralds are
@@ -26,8 +28,11 @@
 // also fills) are read into the device copy only (readLegacy) and never
 // written again.
 
-import { createProgressStore, type KeyValue, type ProgressModel, type ProgressStore } from '@hub-sdk';
+import { createProgressStore, type KeyValue, type ProgressModel, type ProgressStore, type ProgressStoreOptions } from '@hub-sdk';
+import { Emeralds } from '../core/emeralds';
 import { betterRank, isRank, type Rank } from '../core/rank';
+import { ZoneRegistry } from '../core/zone_registry';
+import type { ProgressImport } from './sdk_next';
 import { SAVE_KEYS } from './storage';
 
 /** The progress format this build writes under SAVE_KEYS.progress and to the cloud. */
@@ -204,6 +209,50 @@ export const PROGRESS_MODEL: ProgressModel<Progress> = {
   merge: (a, b) => mergeProgress(normalizeProgress(a), normalizeProgress(b)),
 };
 
+// --- Adding this browser's progress to an account (SDK 0.17.0) ----------------------------
+
+/** A boss arena is the stage after a zone's last act. */
+function isBossArena(id: string): boolean {
+  const [zoneId, stage] = id.split(':');
+  const zone = ZoneRegistry.getZone(zoneId!);
+  return !!zone && Number(stage) > zone.acts.length;
+}
+
+/**
+ * The account's progress with this browser's added, or null when there is nothing to add. Everything
+ * the account has stays; `v`, `unlock_all` and fields this build does not know are the account's own.
+ *
+ * Beaten boss arenas are left out: a boss pays its Tickets the first time an account beats it, so on
+ * an account that mark means "already paid" (HubClient.onLevelCompleted), and no act waits for a boss.
+ *
+ * A save a newer build wrote is not added by this one, which would leave out what it does not know:
+ * the question can be answered only once, so it waits for a page that knows it all.
+ */
+export function importProgress(device: Progress, account: Progress): Progress | null {
+  const mine = normalizeProgress(device);
+  if (mine.v !== STORE_VERSION) return null;
+  const own = mergeProgress(normalizeProgress(account), emptyProgress());
+  const next = mergeProgress(own, { ...mine, cleared: mine.cleared.filter((id) => !isBossArena(id)), unlock_all: false });
+  return JSON.stringify(next) === JSON.stringify(own) ? null : next;
+}
+
+/** What importProgress adds, in short lines for the question: "3 acts", "1 best time". */
+export function importSummary(device: Progress, account: Progress): string[] {
+  const own = normalizeProgress(account);
+  const next = importProgress(device, own);
+  if (!next) return [];
+  const count = (n: number, what: string) => (n > 0 ? [`${n} ${what}${n === 1 ? '' : 's'}`] : []);
+  const changed = <V>(a: Record<string, V>, b: Record<string, V>) => Object.keys(b).filter((id) => a[id] !== b[id]).length;
+  return [
+    ...count(next.cleared.length - own.cleared.length, 'act'),
+    ...count(next.emeralds.length - own.emeralds.length, Emeralds.NAME),
+    ...count(changed(own.best_times, next.best_times), 'best time'),
+    ...count(changed(own.best_ranks, next.best_ranks), 'best rank'),
+  ];
+}
+
+const PROGRESS_IMPORT: ProgressImport<Progress> = { from: importProgress, summary: importSummary };
+
 // --- Saves from before the store (`hpos10i/progress.json`) -------------------------------
 //
 // The old blob was versioned ({v: LEGACY_PROGRESS_VERSION, ...}); migrateProgress()
@@ -263,11 +312,14 @@ export function readLegacyProgress(storage: KeyValue): Progress | null {
 
 /** The game's progress store over `storage` (Storage.store, read through at each call). */
 export function createHposProgress(storage: KeyValue, onError?: (error: unknown) => void): ProgressStore<Progress> {
-  return createProgressStore<Progress>({
+  const options: ProgressStoreOptions<Progress> & { import: ProgressImport<Progress> } = {
     key: SAVE_KEYS.progress,
     model: PROGRESS_MODEL,
     storage,
     readLegacy: (s) => readLegacyProgress(s),
     onError: onError ?? ((error) => console.warn('[Save] progress could not sync with the hub', error)),
-  });
+    // Only SDK 0.17.0 reads this.
+    import: PROGRESS_IMPORT,
+  };
+  return createProgressStore<Progress>(options);
 }

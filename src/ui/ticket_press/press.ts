@@ -98,6 +98,9 @@ export function focusMarks(g: Gfx, r: Rect2, state: ButtonState): void {
 
 export const COURSE_HEIGHT = 219;
 const SHEET_HEIGHT = 227;
+/** A line of the footer in px, and how many a sheet's footer has room for. */
+export const FOOTER_W = 414;
+export const FOOTER_LINES = 2;
 
 export function machine(g: Gfx, height: number, draw: () => void): void {
   g.ctx.save();
@@ -119,8 +122,8 @@ export function machineEvent(ev: InputEventLike, height: number): InputEventLike
 export function footer(g: Gfx, top: number, left: string, right = '', second = ''): void {
   g.rect(0, top, 424, 240 - top, BLUE);
   g.rect(0, top, 424, 1, PAPER);
-  Fonts.small.draw(g, left, new Vec2(5, top + 2), WHITE, right ? 'left' : 'center', 414);
-  if (right) Fonts.small.draw(g, right, new Vec2(5, top + 2), PAPER, 'right', 414);
+  Fonts.small.draw(g, left, new Vec2(5, top + 2), WHITE, right ? 'left' : 'center', FOOTER_W);
+  if (right) Fonts.small.draw(g, right, new Vec2(5, top + 2), PAPER, 'right', FOOTER_W);
   if (second) Fonts.small.draw(g, second, new Vec2(2, top + 11), WHITE, 'center', 420);
 }
 
@@ -276,7 +279,9 @@ export class TicketSheet {
     this.layout(v);
     machine(g, SHEET_HEIGHT, () => this.drawMachine(g, v));
     const how = Display.isTouch ? (this.pages(v) > 1 ? 'TAP A BOX, OR AN ARROW FOR MORE' : 'TAP A BOX') : 'SELECT A ROW OR TURN THE PAGE';
-    footer(g, SHEET_HEIGHT, v.hint || v.note || how);
+    // A second line covers a little more of the machine's edge, where nothing is printed.
+    const [first = '', second = ''] = Fonts.small.wrap(v.hint || v.note || how, FOOTER_W);
+    footer(g, second ? COURSE_HEIGHT : SHEET_HEIGHT, first, '', second);
   }
 
   /** What an option is called on the paper. */

@@ -24,6 +24,7 @@ import { HubSave, LEGACY_PROGRESS_VERSION, migrateProgress } from '../../src/hub
 import { memoryStore, SAVE_KEYS, Storage, type KeyValue } from '../../src/hub/storage';
 import { Node } from '../../src/runtime/node';
 import { tree } from '../../src/runtime/tree';
+import { bankedLineFor } from '../../src/ui/tally/score_tally';
 import { Checks } from '../helpers/check';
 
 const ZONE_A = 'z1_retro_rush_hills';
@@ -169,8 +170,8 @@ afterEach(() => {
 describe('hub earns', () => {
   it('case 1: a rejection acks, credits nothing and is not resent', async () => {
     const c = new Checks();
-    // idempotency_mismatch, a session cap, and a daily cap. Any *_cap is terminal.
-    for (const code of ['idempotency_mismatch', 'session_ticket_cap', 'daily_cap']) {
+    // idempotency_mismatch and a daily cap. Any *_cap is terminal, except the session's (case 1b).
+    for (const code of ['idempotency_mismatch', 'daily_cap', 'daily_ticket_cap']) {
       Storage.use(memoryStore());
       GameState.resetGame();
       const sdk = await boot();
@@ -193,6 +194,24 @@ describe('hub earns', () => {
       c.true(!HubClient.balanceKnown, `${code}: re-init did not apply a balance`);
     }
     c.done();
+  });
+
+  it('case 1b: over the session cap an earn waits, and the next session pays it once', async () => {
+    const sdk = await boot();
+    const key = playAttempt(ZONE_B, 1, 7);
+    await reply(sdk.earns()[0]!.call, false, { code: 'session_ticket_cap', message: 'session_ticket_cap' });
+    expect(HubClient.balanceKnown).toBe(false);
+    expect(pendingEarnKeys()).toEqual([key]);
+    expect(HubClient.lastBanked).toMatchObject({ runId: key, acked: false, capped: true, failure: 'queued' });
+    expect(HubClient.clearedTickets()).toBe('waiting');
+    expect(bankedLineFor(7, HubClient.lastBanked)).toBe('Visit limit: +7 Tickets next visit');
+
+    const next = await boot();
+    const again = next.earns();
+    expect(again.map((e) => [e.key, e.amount])).toEqual([[key, 7]]);
+    await reply(again[0]!.call, true, { balance: 7, capped: false });
+    expect(pendingEarnKeys()).toEqual([]);
+    expect((await boot()).earns()).toEqual([]);
   });
 
   it('case 2: a transport failure resends the same key and credits once', async () => {

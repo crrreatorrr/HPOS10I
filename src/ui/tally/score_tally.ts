@@ -13,10 +13,15 @@
 // the act started), a line says what became of them, and changes when the
 // hub answers: "Sending +N Tickets to the hub" until then, "+N Tickets sent
 // to the hub" only once the hub credited them, the hub's Ticket limit when
-// it refused this earn for a cap, and otherwise that they wait for the next
-// visit (offline, or this visit ended), were refused, or could not be kept
+// it refused this earn for the day's cap, and otherwise that they wait for the next
+// visit (offline, this visit's cap, or this visit ended), were refused, or could not be kept
 // or confirmed because browser storage is full or failed (bankedLineFor).
 // Only clears in a live hub session bank: standalone shows no Ticket line.
+//
+// The clear that wins the last emerald of a hub account also gets a line about
+// this game's own item (HubClient.reward): that the hub is being asked, "You
+// earned X." only once the hub confirmed it, and otherwise that it is asked
+// again. Where the item works is too long for the panel: the hub bar says it.
 //
 // After an act, a line shows this clear's time on the attempt clock
 // (GameState.attemptTime: a death or a restart never shortens it), the saved
@@ -41,6 +46,7 @@ import { Difficulty } from '../../core/difficulty';
 import { GameState } from '../../core/game_state';
 import { rankFor, type Rank } from '../../core/rank';
 import { ZoneRegistry } from '../../core/zone_registry';
+import { REWARD_ASKING, REWARD_WAITING } from '../../hub/emerald_reward';
 import { HubClient, type BankedEarn, type ClearResult } from '../../hub/hub_client';
 import { Color } from '../../runtime/color';
 import type { Gfx } from '../../runtime/gfx';
@@ -80,12 +86,13 @@ export function bankedLineFor(amount: number, b: BankedEarn | null): string {
   if (amount <= 0) return '';
   // Credited: the only state that says "sent".
   if (b?.acked === true) return `+${amount} Tickets sent to the hub`;
-  // The hub refused this earn for its session or daily cap: nothing was added.
-  if (b?.capped === true) return HUB_LIMIT_LINE;
   if (b?.failure === 'refused') return HUB_REFUSED_LINE;
   if (b?.failure === 'storage') return STORAGE_FAILED_LINE;
-  // Not credited and its key is only in this page (and the SDK outbox): say why.
+  // Not credited and its key is only in this page: say why. Before the caps, because the SDK's outbox
+  // keeps an earn that got no answer, but not one refused for the session's cap: that one is lost.
   if (b?.failure && b.unsaved === true) return STORAGE_FULL_LINE;
+  // The hub refused this earn for a cap: nothing was added. Only a session's cap leaves it waiting.
+  if (b?.capped === true) return b.failure === 'queued' ? `Visit limit: +${amount} Tickets next visit` : HUB_LIMIT_LINE;
   if (b?.failure === 'ended') return `Visit ended: +${amount} Tickets next visit`;
   if (b?.failure === 'queued') return `+${amount} Tickets wait for next visit`;
   return `Sending +${amount} Tickets to the hub`;
@@ -99,6 +106,7 @@ function bankedLines(amount: number): string[] {
     bankedLineFor(amount, { ...base, acked: true }),
     bankedLineFor(amount, { ...base, failure: 'queued' }),
     bankedLineFor(amount, { ...base, failure: 'ended' }),
+    bankedLineFor(amount, { ...base, capped: true, failure: 'queued' }),
     HUB_LIMIT_LINE,
     HUB_REFUSED_LINE,
     STORAGE_FULL_LINE,
@@ -168,6 +176,8 @@ export class ScoreTally extends UiLayer {
   private zoneName = '';
   private countText = '';
   private banked = 0;
+  /** This clear won the last emerald, and the account did not have the item for them yet. */
+  private showsReward = false;
   private clear: ClearResult | null = null;
   private par: number | null = null;
   private seconds = 0;
@@ -235,6 +245,7 @@ export class ScoreTally extends UiLayer {
     this.bark = bark?.text ?? '';
     this.ring = bark?.ring ?? false;
     this.banked = ScoreTally.bankedThisAct();
+    this.showsReward = this.ring && HubClient.reward.line() !== '';
     const clear = HubClient.lastClear;
     this.clear = clear && clear.zone === this.zoneId && clear.act === this.act ? clear : null;
     this.layout();
@@ -290,6 +301,11 @@ export class ScoreTally extends UiLayer {
   bankedLine(): string {
     // Only an earn sent in a live session gets here (standalone clears bank nothing).
     return bankedLineFor(this.banked, HubClient.lastBanked);
+  }
+
+  /** The line about the item for every emerald, as the hub's answer stands now ('' on any other clear). */
+  rewardLine(): string {
+    return this.showsReward ? HubClient.reward.line() : '';
   }
 
   isCountingDone(): boolean {
@@ -480,6 +496,7 @@ export class ScoreTally extends UiLayer {
     if (this.timesLine() !== '') parts.push({ key: 'times', h: lineHeight('outline') });
     parts.push({ key: 'rows', h: 3 * lineHeight('hudValue') + 2 * 2 });
     if (this.banked > 0) parts.push({ key: 'banked', h: lineHeight('outline') });
+    if (this.showsReward) parts.push({ key: 'reward', h: lineHeight('outline') });
     parts.push({ key: 'continue', h: lineHeight('outline') });
     const area = PANEL_BOTTOM - PANEL_TOP;
     const content = (sep: number) => parts.reduce((a, p) => a + p.h, 0) + sep * (parts.length - 1);
@@ -490,6 +507,8 @@ export class ScoreTally extends UiLayer {
     if (!fits(3)) this.sep = 2;
     if (!fits(2)) parts.splice(parts.findIndex((p) => p.key === 'zone'), 1);
     if (!fits(2)) this.sep = 1;
+    // The last emerald with every line there is.
+    if (!fits(1)) this.sep = 0;
     const innerH = content(this.sep);
     const widths = [
       MIN_WIDTH,
@@ -498,6 +517,7 @@ export class ScoreTally extends UiLayer {
       measure(HUB_LIMIT_LINE, 'outline'),
       // Every line the hub's answer can turn the Ticket line into: the panel never resizes.
       ...(this.banked > 0 ? bankedLines(this.banked).map((line) => measure(line, 'outline')) : []),
+      ...(this.showsReward ? [REWARD_ASKING, REWARD_WAITING, HubClient.reward.line()].map((line) => measure(line, 'outline')) : []),
       measure(this.timesLine(), 'outline'),
       measure('JUMP OR TAP TO CONTINUE', 'outline'),
     ];
@@ -593,6 +613,9 @@ export class ScoreTally extends UiLayer {
         }
         case 'banked':
           drawText(g, this.bankedLine(), x, row.y, 'outline', { align: 'center', width: w });
+          break;
+        case 'reward':
+          drawText(g, this.rewardLine(), x, row.y, 'outline', { align: 'center', width: w });
           break;
         case 'continue':
           if (this.continueAlpha > 0) drawText(g, Display.isTouch ? 'TAP TO CONTINUE' : 'JUMP OR TAP TO CONTINUE', x, row.y, 'outline', { align: 'center', width: w });

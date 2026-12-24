@@ -38,6 +38,7 @@ import { Emeralds } from '../core/emeralds';
 import { isRank, type Rank } from '../core/rank';
 import { mintUuidV7 } from '../core/uuid_v7';
 import { createHposProgress, normalizeProgress, type Progress } from './progress';
+import type { ImportOffer, ProgressStoreNext } from './sdk_next';
 import { SAVE_KEYS, Storage, type KeyValue } from './storage';
 
 export { LEGACY_PROGRESS_VERSION, migrateProgress } from './progress';
@@ -302,6 +303,31 @@ export class HubSave {
       console.warn('[Hub] keepalive save failed', err);
       return false;
     }
+  }
+
+  /**
+   * The question whether this browser's progress goes into the account, or null when there is nothing
+   * to ask (SDK 0.17.0; it answers only once the cloud save was read). Never rejects.
+   */
+  async importOffer(): Promise<ImportOffer | null> {
+    const offer = await (this.store as ProgressStoreNext<Progress>).importOffer?.();
+    this.settleIssue();
+    if (!offer) return null;
+    return {
+      ...offer,
+      accept: async () => {
+        const result = await offer.accept();
+        this.settleIssue();
+        return result;
+      },
+    };
+  }
+
+  /** The store reports a failed import call like a failed save. With everything synced, no save failed. */
+  private settleIssue(): void {
+    if (this.issue === null || this.store.sync() !== 'synced') return;
+    this.issue = null;
+    this.emit();
   }
 
   /** True when a `storage` event for this key may change the progress shown. */

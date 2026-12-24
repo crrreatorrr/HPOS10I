@@ -5,6 +5,7 @@
 import { Audio } from '../../core/audio';
 import { SceneRouter } from '../../core/scene_router';
 import { HubClient, type ClearedTickets } from '../../hub/hub_client';
+import { Items } from '../../items/items';
 import { LevelRoot } from '../../levels/common/level_root';
 import { DebugOverlay } from '../../player/debug_overlay';
 import { Moves } from '../../player/moves';
@@ -16,8 +17,8 @@ import { Signal } from '../../runtime/signal';
 import { tree } from '../../runtime/tree';
 import { Rect2 } from '../../runtime/vec2';
 import { InputHints } from '../common/input_hints';
-import { MenuList, type Direction, type MenuItem } from '../common/menu';
-import { CONTROLS_LABEL, fullScreenItem, MAIN_MENU_LABEL } from '../common/standard_items';
+import { labelOf, MenuList, type Direction, type MenuItem } from '../common/menu';
+import { CONTROLS_LABEL, fullScreenItem, MAIN_MENU_LABEL, signInItem, signInLabel } from '../common/standard_items';
 import { ControlsScreen, controlsScreen, openControls } from '../controls/controls_screen';
 import { FullScreen } from '../fullscreen';
 import { UiLayer } from '../common/theme';
@@ -26,6 +27,7 @@ import { settingItems, settingHint } from '../ticket_press/settings';
 export { OPTION_ROWS, optionOn, toggleOption } from '../ticket_press/settings';
 import { Display } from '../display';
 import { Feedback } from '../feedback';
+import { ITEMS_LABEL, ItemsPage } from '../items/items_page';
 import { skinLabel } from '../zone_select/course';
 
 export const QUIET_FRAMES_TO_RESUME = 2;
@@ -63,6 +65,14 @@ export const RESTART_HINT_FINISHING = 'STAGE CLEAR';
 const RESTART_INDEX = 1;
 const RESTART_ACT_INDEX = 2;
 
+type ConfirmKind = 'hub' | 'signin' | 'title';
+/** The confirm page's question and its first item. */
+function confirmWords(kind: ConfirmKind): { title: string; leave: string } {
+  if (kind === 'title') return { title: 'LEAVE ACT?', leave: MAIN_MENU_LABEL };
+  const leave = kind === 'signin' ? signInLabel() : 'EXIT TO HUB';
+  return { title: `${leave}?`, leave };
+}
+
 type Device = 'keyboard' | 'pad' | 'touch';
 const DEVICE_COLUMN: Record<Device, number> = { keyboard: 1, pad: 2, touch: 3 };
 
@@ -78,13 +88,17 @@ export class PauseMenu extends UiLayer {
   /** EXIT TO HUB (or MAIN MENU) / KEEP PLAYING: the question before leaving a run. */
   readonly confirm: MenuList;
   /** 'main', 'options' or 'confirm' while open. */
-  page: 'main' | 'options' | 'confirm' | 'guide' = 'main';
-  /** What the confirm page asks about: leaving for the hub or for the main menu. */
-  confirmKind: 'hub' | 'title' = 'hub';
+  page: 'main' | 'options' | 'confirm' | 'guide' | 'items' = 'main';
+  /** What the confirm page asks about: leaving for the hub, for its sign-in or for the main menu. */
+  confirmKind: ConfirmKind = 'hub';
 
   /** SETTINGS rows for what left/right on the pause list and F1 do, so a tap reaches them too. */
   private readonly skinRow: MenuItem;
   private readonly debugRow: MenuItem;
+  /** The player's items from other games. */
+  readonly items: ItemsPage;
+  /** The last row of the pause list, there only while the hub has items: rows before it keep their numbers. */
+  private readonly itemsRow: MenuItem;
   private readonly sheet = new TicketSheet();
   private open = false;
   /** KEEP PLAYING goes back to the pause list, or (asked from the hub chrome) straight back to the game. */
@@ -134,7 +148,8 @@ export class PauseMenu extends UiLayer {
     ];
     const fs = fullScreenItem();
     if (fs) items.push(fs);
-    for (const it of items) it.onStep = (step) => this.cycleSkin(step);
+    this.itemsRow = { label: ITEMS_LABEL, rect: new Rect2(), onSelect: () => this.showItems() };
+    for (const it of [...items, this.itemsRow]) it.onStep = (step) => this.cycleSkin(step);
     this.main = new MenuList(items, { onCancel: () => this.requestResume(), repeatHorizontal: false, links: (i, d) => this.mainLink(i, d) });
     this.skinRow = {
       label: () => `SKIN: ${skinLabel(RelicLoadout.resolve().body)}`,
@@ -151,9 +166,11 @@ export class PauseMenu extends UiLayer {
     rows.push(this.debugRow);
     rows.push({ label: 'EXIT TO HUB', rect: new Rect2(), onSelect: () => this.showConfirm('options', 'hub') });
     rows.push({ label: MAIN_MENU_LABEL, rect: new Rect2(), onSelect: () => this.showConfirm('options', 'title') });
+    rows.push(signInItem(() => this.showConfirm('options', 'signin')));
     rows.push({ label: 'BACK', rect: new Rect2(), sound: null, onSelect: () => this.showMain() });
     this.options = new MenuList(rows, { onCancel: () => this.showMain(), repeatHorizontal: false });
     this.guide = new MenuList([], { onCancel: () => this.closeGuide() });
+    this.items = new ItemsPage(() => this.closeItems());
     this.confirm = new MenuList(
       [
         { label: 'EXIT TO HUB', rect: new Rect2(), onSelect: () => this.confirmLeave() },
@@ -200,6 +217,7 @@ export class PauseMenu extends UiLayer {
   activeMenu(): MenuList {
     if (this.page === 'confirm') return this.confirm;
     if (this.page === 'guide') return this.guide;
+    if (this.page === 'items') return this.items.menu;
     return this.page === 'options' ? this.options : this.main;
   }
 
@@ -231,6 +249,7 @@ export class PauseMenu extends UiLayer {
     }
     this.refreshRestart();
     this.refreshRows();
+    this.refreshItems();
     const menu = this.activeMenu();
     // Enter is pause and accept: in the menu it chooses, it doesn't close it.
     if (jp('pause') && !jp('ui_accept') && !menu.isSettling() && !(this.page !== 'main' && Input.isActionJustPressed('ui_cancel'))) {
@@ -268,6 +287,7 @@ export class PauseMenu extends UiLayer {
     this.page = 'main';
     this.refreshRelicLine();
     this.refreshRestart(false);
+    this.refreshItems();
     this.layout();
     this.main.reset(0);
     this.visible = true;
@@ -361,7 +381,8 @@ export class PauseMenu extends UiLayer {
       // The run stands still while leaving (tree.suspended); if the page is still here after
       // the exit's retry window, the menu comes back (onExitAbandoned).
       HubClient.exitAbandoned.once(this.onExitAbandoned, this);
-      this.leave(() => HubClient.exitToHub());
+      const signIn = this.confirmKind === 'signin';
+      this.leave(() => (signIn ? HubClient.signIn() : HubClient.exitToHub()));
     }
   }
 
@@ -376,7 +397,7 @@ export class PauseMenu extends UiLayer {
 
   /** Focus follows the printed order. Horizontal navigation advances one ticket page. */
   private mainOrder(): number[] {
-    return [0, 3, 5, 1, 2, 4, 7, 6, ...(this.main.items.length > 8 ? [8] : [])];
+    return [0, 3, 5, 1, 2, 4, 7, 6, ...this.main.items.keys()].filter((index, i) => i < 8 || index > 7);
   }
 
   private mainLink(index: number, dir: Direction): number {
@@ -400,16 +421,23 @@ export class PauseMenu extends UiLayer {
    * nothing is asked: it goes to the hub at once.
    */
   confirmExitToHub(): void {
-    if (!SceneRouter.inGameplay()) {
-      void HubClient.exitToHub();
-      return;
-    }
+    if (SceneRouter.inGameplay()) this.askOverGame('hub');
+    else void HubClient.exitToHub();
+  }
+
+  /** The same for the hub chrome's SIGN IN: the run would end, so it asks first. */
+  confirmSignIn(): void {
+    if (SceneRouter.inGameplay()) this.askOverGame('signin');
+    else void HubClient.signIn();
+  }
+
+  private askOverGame(kind: ConfirmKind): void {
     const wasOpen = this.open;
     if (!wasOpen) this.openMenu();
     if (!this.open) return;
     this.resumePending = false;
     controlsScreen().close();
-    this.showConfirm(wasOpen ? (this.page === 'options' ? 'options' : 'main') : 'resume', 'hub');
+    this.showConfirm(wasOpen ? (this.page === 'options' ? 'options' : 'main') : 'resume', kind);
   }
 
   /** Under the question: leaving a run loses its tickets, but not those of a stage already cleared. */
@@ -419,10 +447,10 @@ export class PauseMenu extends UiLayer {
     return this.confirmKind === 'title' ? QUIT_CONFIRM_NOTE : EXIT_CONFIRM_NOTE;
   }
 
-  private showConfirm(back: 'main' | 'options' | 'resume', kind: 'hub' | 'title'): void {
+  private showConfirm(back: 'main' | 'options' | 'resume', kind: ConfirmKind): void {
     this.confirmBack = back;
     this.confirmKind = kind;
-    this.confirm.items[0]!.label = kind === 'title' ? MAIN_MENU_LABEL : 'EXIT TO HUB';
+    this.confirm.items[0]!.label = confirmWords(kind).leave;
     this.page = 'confirm';
     this.layout();
     // KEEP PLAYING first: a double press never leaves the run by accident.
@@ -438,8 +466,8 @@ export class PauseMenu extends UiLayer {
     if (this.confirmBack === 'options') {
       this.page = 'options';
       this.layout();
-      const label = this.confirmKind === 'title' ? MAIN_MENU_LABEL : 'EXIT TO HUB';
-      this.options.reset(this.options.items.findIndex((i) => i.label === label));
+      const label = this.confirmKind === 'title' ? MAIN_MENU_LABEL : this.confirmKind === 'signin' ? signInLabel() : 'EXIT TO HUB';
+      this.options.reset(this.options.items.findIndex((i) => labelOf(i) === label));
       Audio.play('ui_menu_back');
       return;
     }
@@ -482,6 +510,30 @@ export class PauseMenu extends UiLayer {
     this.page = 'options';
     this.options.reset(this.options.items.findIndex(it => it.label === 'MOVE GUIDE'));
     this.layout();
+    Audio.play('ui_menu_back');
+  }
+
+  /** ITEMS comes and goes with the hub's answer: before a visit has connected, and offline, there is none. */
+  private refreshItems(): void {
+    const at = this.main.items.indexOf(this.itemsRow);
+    if (Items.available !== at >= 0) {
+      if (at < 0) this.main.items.push(this.itemsRow);
+      else this.main.items.splice(at, 1);
+      if (!this.main.isUsable(this.main.focus)) this.main.reset(0);
+    }
+    if (this.page === 'items') this.items.refresh();
+  }
+
+  private showItems(): void {
+    this.page = 'items';
+    this.items.open();
+    this.layout();
+  }
+
+  private closeItems(): void {
+    this.page = 'main';
+    this.layout();
+    this.main.reset(this.main.items.indexOf(this.itemsRow));
     Audio.play('ui_menu_back');
   }
 
@@ -556,9 +608,19 @@ export class PauseMenu extends UiLayer {
     const settings = this.page === 'options';
     const guide = this.page === 'guide';
     const help = this.guide.focused?.data;
+    if (this.page === 'items') {
+      return this.items.view({
+        stamp: zone ? { zoneId: zone.id, act: SceneRouter.stage } : undefined,
+        action: (key) => {
+          if (key === 'lever') this.closeItems();
+          else if (key === 'settings') this.showOptions();
+          else if (key === 'hub') this.showConfirm('main', 'hub');
+        },
+      });
+    }
     return {
       menu: this.activeMenu(), order: this.page === 'main' ? this.mainOrder() : undefined,
-      title: confirm ? (this.confirmKind === 'title' ? 'LEAVE ACT?' : 'EXIT TO HUB?') : settings ? 'SETTINGS' : guide ? 'MOVE GUIDE' : 'PAUSED',
+      title: confirm ? confirmWords(this.confirmKind).title : settings ? 'SETTINGS' : guide ? 'MOVE GUIDE' : 'PAUSED',
       context, stamp: zone ? { zoneId: zone.id, act: SceneRouter.stage } : undefined, lever: settings || guide ? 'BACK' : 'SELECT',
       hint: guide && typeof help === 'function' ? help() : confirm ? this.confirmNote() : settings ? this.optionHint() : FullScreen.notice() || this.restartText,
       note: !confirm && !settings ? this.relicText : '',

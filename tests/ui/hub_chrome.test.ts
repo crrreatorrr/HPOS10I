@@ -8,12 +8,13 @@ import type { HubSdk, HubSessionInfo, TicketBalanceResult } from '@hub-sdk';
 import { SceneRouter } from '../../src/core/scene_router';
 import { Scenes } from '../../src/core/scenes';
 import { GAME_ID, HubClient } from '../../src/hub/hub_client';
+import type { ImportResult } from '../../src/hub/sdk_next';
 import { memoryStore, Storage } from '../../src/hub/storage';
 import { Input } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
 import { tree, VIEW_W } from '../../src/runtime/tree';
 import { Display } from '../../src/ui/display';
-import { CHROME_ID, CHROME_MARGIN, chromeInset, chromePlacement, exitNeedsConfirm, HubChrome, LEAVING_LABEL, RETURN_LABEL, requestHubExit, TOUCH_REACH, type ExitAsker } from '../../src/ui/hub_chrome';
+import { CHROME_ID, CHROME_MARGIN, chromeInset, chromePlacement, DETAIL_MS, exitNeedsConfirm, HubChrome, LEAVING_LABEL, RETURN_LABEL, requestHubExit, TOUCH_REACH, type ExitAsker } from '../../src/ui/hub_chrome';
 import { HUD_RIGHT_X } from '../../src/ui/hud/hud';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
@@ -86,11 +87,13 @@ function fakeDom(canvasRect = { top: 0, right: VIEW_W * 2, width: VIEW_W * 2 }) 
   return { doc, canvas, head, body };
 }
 
-function makeChrome(asker: ExitAsker = { confirmExitToHub: () => undefined }) {
+function makeChrome(asker: ExitAsker = { confirmExitToHub: () => undefined, confirmSignIn: () => undefined }) {
   const dom = fakeDom();
   const chrome = new HubChrome(dom.doc as unknown as Document, dom.canvas as unknown as HTMLCanvasElement, asker);
   return { ...dom, chrome, root: chrome.root as unknown as FakeElement, button: chrome.button as unknown as FakeElement };
 }
+
+const shownButtons = (root: FakeElement) => root.children.filter((c) => c.tag === 'button' && c.style.display !== 'none').map((b) => b.textContent);
 
 // --- A hub SDK double -----------------------------------------------------------------
 
@@ -198,8 +201,7 @@ describe('hub Ticket counter', () => {
     expect(root.id).toBe(CHROME_ID);
     expect(body.children).toContain(root);
     expect(head.children.length).toBe(1); // its <style>
-    const buttons = root.children.filter((c) => c.tag === 'button');
-    expect(buttons.map((b) => b.textContent)).toEqual([RETURN_LABEL]);
+    expect(shownButtons(root)).toEqual([RETURN_LABEL]);
     expect(root.text()).not.toMatch(/EXCHANGE|BUY|SPEND|VERSE/);
   });
 });
@@ -218,7 +220,7 @@ describe('hub notice (HPOS-ON-003/005)', () => {
     HubClient.stateChanged.emit();
     expect(notice.style.display).toBe('');
     expect(notice.textContent).toBe('VISIT ENDED');
-    expect(notice.attrs['aria-label']).toMatch(/Re-enter from the hub/);
+    expect(notice.attrs['aria-label']).toMatch(/Re-enter from the hub|Sign in again/);
     expect(root.text()).toContain('VISIT ENDED');
 
     HubClient.visitEnded = false;
@@ -227,14 +229,274 @@ describe('hub notice (HPOS-ON-003/005)', () => {
     expect(notice.textContent).toBe('SAVE NOT SYNCED');
     expect(notice.attrs.title).toMatch(/kept on this device/);
     // Still display only.
-    expect(root.children.filter((c) => c.tag === 'button').map((b) => b.textContent)).toEqual([RETURN_LABEL]);
+    expect(shownButtons(root)).toEqual([RETURN_LABEL]);
   });
+});
+
+describe('a new item in the hub bar', () => {
+  it('says what it is by itself on the next menu, never over a run, and goes when the next run starts', () => {
+    vi.useFakeTimers();
+    try {
+      const { root, chrome } = makeChrome();
+      const { notice, detail } = chrome as unknown as { notice: FakeElement; detail: FakeElement };
+      const seen = vi.spyOn(HubClient, 'rewardSeen');
+      SceneRouter.openScene(PLAY_SCENE);
+      tree.advance(2);
+      const told = vi.spyOn(HubClient, 'hubNotice').mockReturnValue({ text: 'NEW ITEM', detail: 'You earned a thing.', good: true });
+      HubClient.stateChanged.emit();
+      expect(notice.textContent).toBe('NEW ITEM');
+      expect(root.dataset.notice).toBe('good');
+      expect(detail.style.display).toBe('none');
+      // Straight on to the next act: nobody has read it yet.
+      SceneRouter.openScene(PLAY_SCENE);
+      tree.advance(2);
+      expect(seen).not.toHaveBeenCalled();
+
+      SceneRouter.changeTo('title');
+      tree.advance(2);
+      expect(detail.style.display).toBe('');
+      expect(detail.textContent).toBe('You earned a thing.');
+      vi.advanceTimersByTime(DETAIL_MS);
+      expect(detail.style.display).toBe('none');
+      expect(notice.style.display).toBe('');
+      expect(seen).not.toHaveBeenCalled();
+      SceneRouter.openScene(PLAY_SCENE);
+      tree.advance(2);
+      expect(seen).toHaveBeenCalled();
+
+      told.mockReturnValue({ text: 'VISIT ENDED', detail: 'why' });
+      HubClient.stateChanged.emit();
+      expect(root.dataset.notice).toBe('bad');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('an explanation while the title asks about this device\'s progress', () => {
+  const question = () => (tree.currentScene as ZoneSelect).question!;
+  const press = (label: string) => question().menu.items.find((i) => i.label === label)!.onSelect!();
+  const offer = (accept: () => Promise<ImportResult> = async () => 'imported') => {
+    HubClient.importOffer = { accountName: 'kenji', summary: ['3 acts'], accept, decline: async () => undefined };
+    tree.advance(2);
+    expect(question().isOpen()).toBe(true);
+  };
+  /** The hub has just given an item. */
+  const news = () => {
+    vi.spyOn(HubClient, 'hubNotice').mockReturnValue({ text: 'NEW ITEM', detail: 'You earned a thing.', good: true });
+    HubClient.stateChanged.emit();
+  };
+  const shown = (el: HTMLElement) => el.style.display !== 'none';
+
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('stays closed over the question, and opens once that is answered', () => {
+    const { chrome } = makeChrome();
+    offer();
+    news();
+    expect(shown(chrome.notice)).toBe(true);
+    expect(shown(chrome.detail)).toBe(false);
+    press('ASK ME LATER');
+    expect(shown(chrome.detail)).toBe(true);
+    vi.advanceTimersByTime(DETAIL_MS);
+    expect(shown(chrome.detail)).toBe(false);
+  });
+
+  it('open already, it makes way for the question and comes back after it for its whole time', () => {
+    const { chrome } = makeChrome();
+    news();
+    expect(shown(chrome.detail)).toBe(true);
+    vi.advanceTimersByTime(DETAIL_MS - 100);
+    offer();
+    expect(shown(chrome.detail)).toBe(false);
+    vi.advanceTimersByTime(DETAIL_MS);
+    press('NOT MINE');
+    expect(shown(chrome.detail)).toBe(true);
+    vi.advanceTimersByTime(DETAIL_MS - 100);
+    expect(shown(chrome.detail)).toBe(true);
+  });
+
+  it('read to the end before the question, it does not come back', () => {
+    const { chrome } = makeChrome();
+    news();
+    vi.advanceTimersByTime(DETAIL_MS);
+    offer();
+    press('ASK ME LATER');
+    expect(shown(chrome.detail)).toBe(false);
+  });
+
+  it('waits for the word on what became of ADD IT, too', async () => {
+    const { chrome } = makeChrome();
+    let added: (r: ImportResult) => void = () => {};
+    offer(() => new Promise((done) => (added = done)));
+    press('ADD IT');
+    news();
+    expect(shown(chrome.detail)).toBe(false);
+    added('imported');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(question().menu.items.map((i) => i.label)).toEqual(['OK']);
+    expect(shown(chrome.detail)).toBe(false);
+    press('OK');
+    expect(shown(chrome.detail)).toBe(true);
+  });
+
+  it('a title that goes with its question holds nothing up, also when the answer comes later', async () => {
+    const { chrome } = makeChrome();
+    let added: (r: ImportResult) => void = () => {};
+    offer(() => new Promise((done) => (added = done)));
+    press('ADD IT');
+    SceneRouter.changeTo('zone_select');
+    tree.advance(2);
+    added('imported');
+    await vi.advanceTimersByTimeAsync(0);
+    news();
+    expect(shown(chrome.detail)).toBe(true);
+  });
+});
+
+describe('SIGN IN and the notice on a phone', () => {
+  const canSignIn = (yes: boolean) => vi.spyOn(HubClient, 'canSignIn', 'get').mockReturnValue(yes);
+  const ended = (yes: boolean) => {
+    HubClient.visitEnded = yes;
+    HubClient.stateChanged.emit();
+  };
+
+  it('SIGN IN shows only when there is something to sign in to, asks the pause menu, and gives focus back', () => {
+    const asker = { confirmExitToHub: vi.fn(), confirmSignIn: vi.fn() };
+    const { root, chrome, canvas } = makeChrome(asker);
+    expect(shownButtons(root)).toEqual([RETURN_LABEL]);
+    const can = canSignIn(true);
+    chrome.render();
+    expect(shownButtons(root)).toEqual(['SIGN IN', RETURN_LABEL]);
+    const button = chrome.signIn as unknown as FakeElement;
+    expect(button.fire('pointerdown').prevented).toBe(true);
+    button.fire('click');
+    expect(asker.confirmSignIn).toHaveBeenCalledTimes(1);
+    expect(asker.confirmExitToHub).not.toHaveBeenCalled();
+    expect(canvas.focused).toBe(1);
+    // A guest in a session: an account of their own is how they keep their things.
+    vi.spyOn(HubClient, 'playsAsGuest', 'get').mockReturnValue(true);
+    chrome.render();
+    expect(shownButtons(root)).toEqual(['CREATE ACCOUNT', RETURN_LABEL]);
+    can.mockReturnValue(false);
+    chrome.render();
+    expect(shownButtons(root)).toEqual([RETURN_LABEL]);
+  });
+
+  it('the counter makes way for SIGN IN only where the bar has no room', () => {
+    const { root, chrome } = makeChrome();
+    // As the browser measures it: 280 px with the counter, 170 without.
+    Object.defineProperty(root, 'offsetWidth', { get: () => (root.dataset.tight === 'on' ? 170 : 280) });
+    const rect = (width: number) => vi.spyOn(chrome['canvas'], 'getBoundingClientRect').mockReturnValue({ top: 0, right: width, width } as DOMRect);
+    Display.setTouch(true);
+    rect(662);
+    chrome.place();
+    expect(root.dataset.tight).toBe('off'); // no SIGN IN: as ever
+    canSignIn(true);
+    chrome.render();
+    chrome.place();
+    expect(root.dataset.tight).toBe('on');
+    Display.setTouch(false);
+    rect(1272);
+    chrome.place();
+    expect(root.dataset.tight).toBe('off');
+  });
+
+  it('a click on the notice opens and closes what it means, under the bar', () => {
+    const { chrome } = makeChrome();
+    const { notice, detail } = chrome as unknown as { notice: FakeElement; detail: FakeElement };
+    ended(true);
+    expect(detail.style.display).toBe('none'); // a mouse has the tooltip
+    notice.fire('click');
+    expect(detail.style.display).toBe('');
+    expect(detail.textContent).toBe(notice.attrs.title);
+    notice.fire('click');
+    expect(detail.style.display).toBe('none');
+    notice.fire('click');
+    ended(false);
+    expect(detail.style.display).toBe('none');
+  });
+
+  it('in touch mode a new notice explains itself once, on the next menu, never over a run', () => {
+    vi.useFakeTimers();
+    try {
+      const { chrome } = makeChrome();
+      const detail = chrome.detail as unknown as FakeElement;
+      Display.setTouch(true);
+      SceneRouter.openScene(PLAY_SCENE);
+      tree.advance(2);
+      ended(true);
+      expect(detail.style.display).toBe('none');
+      SceneRouter.changeTo('title');
+      tree.advance(2);
+      expect(detail.style.display).toBe('');
+      expect(detail.textContent).not.toBe('');
+      vi.advanceTimersByTime(DETAIL_MS);
+      expect(detail.style.display).toBe('none');
+      SceneRouter.changeTo('zone_select');
+      tree.advance(2);
+      expect(detail.style.display).toBe('none');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('a bar too wide for the HUD even without the counter', () => {
+  it('in a run SIGN IN makes way as well (the pause menu has it), and comes back on the next menu', () => {
+    vi.spyOn(HubClient, 'canSignIn', 'get').mockReturnValue(true);
+    const { chrome, root } = makeChrome();
+    let narrow = 600;
+    Object.defineProperty(root, 'offsetWidth', { get: () => ({ off: 700, on: narrow, run: 100 })[root.dataset.tight!] });
+    chrome.place();
+    expect(root.dataset.tight).toBe('on'); // a menu: there is no HUD to cover
+    SceneRouter.openScene(PLAY_SCENE);
+    tree.advance(2);
+    expect(root.dataset.tight).toBe('run');
+    SceneRouter.changeTo('zone_select');
+    tree.advance(2);
+    expect(root.dataset.tight).toBe('on');
+    narrow = 300; // room enough
+    SceneRouter.openScene(PLAY_SCENE);
+    tree.advance(2);
+    expect(root.dataset.tight).toBe('on');
+  });
+});
+
+describe('an open explanation when a run starts', () => {
+  for (const [how, open] of [
+    ['opened by itself', (chrome: HubChrome) => {
+      Display.setTouch(true);
+      HubClient.visitEnded = true;
+      HubClient.stateChanged.emit();
+      expect(chrome.detail.style.display).toBe('');
+    }],
+    ['opened by the player', (chrome: HubChrome) => {
+      HubClient.visitEnded = true;
+      HubClient.stateChanged.emit();
+      (chrome.notice as unknown as FakeElement).fire('click');
+      expect(chrome.detail.style.display).toBe('');
+    }],
+  ] as const) {
+    it(`${how} on the title: it closes, and the notice stays`, () => {
+      const { chrome } = makeChrome();
+      open(chrome);
+      SceneRouter.changeTo('zone_select');
+      tree.advance(2);
+      expect(chrome.detail.style.display).toBe(''); // still a menu
+      SceneRouter.openScene(PLAY_SCENE);
+      tree.advance(2);
+      expect(chrome.detail.style.display).toBe('none');
+      expect(chrome.notice.style.display).toBe('');
+    });
+  }
 });
 
 describe('RETURN TO HUB', () => {
   it('from a menu goes straight to the hub, with no question', () => {
     const exit = vi.spyOn(HubClient, 'exitToHub').mockImplementation(async () => undefined);
-    const asker = { confirmExitToHub: vi.fn() };
+    const asker = { confirmExitToHub: vi.fn(), confirmSignIn: vi.fn() };
     for (const scene of ['title', 'zone_select', 'game_over', 'ending']) {
       SceneRouter.changeTo(scene);
       tree.advance(2);
@@ -247,7 +509,7 @@ describe('RETURN TO HUB', () => {
 
   it('mid-run asks first and does not leave', () => {
     const exit = vi.spyOn(HubClient, 'exitToHub').mockImplementation(async () => undefined);
-    const asker = { confirmExitToHub: vi.fn() };
+    const asker = { confirmExitToHub: vi.fn(), confirmSignIn: vi.fn() };
     const { button, canvas } = makeChrome(asker);
     SceneRouter.openScene(PLAY_SCENE);
     tree.advance(2);

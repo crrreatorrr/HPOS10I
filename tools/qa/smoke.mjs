@@ -180,6 +180,10 @@ for (const id of ids) {
     const moved = await page.evaluate(() => window.hpos.tree.getFirstNodeInGroup('player')?.globalPosition.x ?? 0);
     if (!(moved > 200)) fail(`play path: Sproto did not run right (x = ${moved})`);
     else console.log(`OK    ticket press -> ${await page.evaluate(() => window.hpos.router.currentId)} (x = ${Math.round(moved)})`);
+    // Every level has the pet's node, hidden while none is worn: installItems() in src/main.ts puts it there.
+    const pet = await page.evaluate(() => window.hpos.tree.allNodes().some((n) => n.name === 'Scrapjaw'));
+    if (!pet) fail('play path: the level has no pet node, so main.ts does not install the shared items');
+    else console.log('OK    shared items: the pet is wired into the level');
   } catch (e) {
     fail(`play path: ${String(e).split('\n')[0]}`);
   }

@@ -1,7 +1,8 @@
 // Progress per hub account (hub SDK 0.8.0 createProgressStore, src/hub/progress.ts).
 // Progress belongs to the account that earned it and loads on any device; play
 // outside a hub session, and every save from before the store, stays with the
-// browser and never moves into an account.
+// browser. It moves into an account only when the player says yes to the question
+// on the title (tests/hub/one_login.test.ts); what may move is tested here.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SAVE_MAX_BYTES, type HubSdk, type HubSessionInfo, type ProgressCloud, type SaveResult } from '@hub-sdk';
@@ -11,7 +12,7 @@ import { RANKS, type Rank } from '../../src/core/rank';
 import { ZoneRegistry } from '../../src/core/zone_registry';
 import { GAME_ID, HubClient } from '../../src/hub/hub_client';
 import { HubSave } from '../../src/hub/hub_save';
-import { emptyProgress, mergeProgress, normalizeProgress, PROGRESS_MODEL, type Progress } from '../../src/hub/progress';
+import { emptyProgress, importProgress, importSummary, mergeProgress, normalizeProgress, PROGRESS_MODEL, STORE_VERSION, type Progress } from '../../src/hub/progress';
 import { memoryStore, SAVE_KEYS, Storage, type KeyValue } from '../../src/hub/storage';
 import { isActUnlocked, ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
@@ -81,7 +82,7 @@ describe('progress per hub account', () => {
     expect([...save.cleared]).toEqual([`${ZONE_A}:1`]);
   });
 
-  it('device progress never reaches an account or its cloud save', async () => {
+  it('device progress does not reach an account or its cloud save by itself', async () => {
     const hub = fakeHub();
     const { store, save } = device();
     save.recordClear(ZONE_A, 1, 40, 'S');
@@ -389,5 +390,95 @@ describe('HubClient and progress owners', () => {
     await two;
     expect(HubClient.isCleared(ZONE_A, 1)).toBe(false);
     expect(GameState.emeraldCount()).toBe(0);
+  });
+});
+
+describe('adding a browser\'s progress to an account', () => {
+  const stages = ZoneRegistry.allZones().flatMap((z) => [...z.acts, z.boss].map((_, i) => ({ id: `${z.id}:${i + 1}`, boss: i === z.acts.length })));
+  const acts = stages.filter((s) => !s.boss).map((s) => s.id);
+  const bosses = stages.filter((s) => s.boss).map((s) => s.id);
+
+  /** Saves of every shape, from empty to complete. A newer build's keeps its version and the fields only it knows. */
+  function randomSave(random: () => number, newer: boolean): Progress {
+    const share = random();
+    const some = (ids: readonly string[]) => ids.filter(() => random() < share);
+    const played = [...acts, ...bosses, 'z9_not_built_yet:1'];
+    return normalizeProgress({
+      v: STORE_VERSION + (newer ? 1 : 0),
+      cleared: some(played),
+      best_times: Object.fromEntries(some(played).map((id) => [id, 20 + Math.round(random() * 9000) / 100])),
+      best_ranks: Object.fromEntries(some(played).map((id) => [id, RANKS[Math.floor(random() * RANKS.length)]!])),
+      emeralds: some(acts),
+      unlock_all: random() < 0.5,
+      ...(newer ? { from_a_newer_build: { n: Math.floor(random() * 9) } } : {}),
+    });
+  }
+
+  /** The same saves on every run. */
+  function pairs(count: number): [Progress, Progress][] {
+    let seed = 20261223;
+    const random = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    return Array.from({ length: count }, () => [randomSave(random, false), randomSave(random, random() < 0.3)]);
+  }
+  const SAVES = pairs(2000);
+  const PROGRESS_FIELDS = ['cleared', 'best_times', 'best_ranks', 'emeralds'];
+  const rest = (p: Progress) => Object.fromEntries(Object.entries(p).filter(([k]) => !PROGRESS_FIELDS.includes(k)));
+
+  it('1: everything the account had is still there, and this browser\'s acts are in', () => {
+    let added = 0;
+    for (const [device, account] of SAVES) {
+      const next = importProgress(device, account);
+      if (!next) continue;
+      added++;
+      expect(next.cleared).toEqual(expect.arrayContaining([...account.cleared, ...device.cleared.filter((id) => !bosses.includes(id))]));
+      expect(next.emeralds).toEqual(expect.arrayContaining([...account.emeralds, ...device.emeralds]));
+      for (const [id, time] of Object.entries(account.best_times)) expect(next.best_times[id]).toBeLessThanOrEqual(time);
+      for (const [id, rank] of Object.entries(account.best_ranks)) expect(RANKS.indexOf(next.best_ranks[id]!)).toBeLessThanOrEqual(RANKS.indexOf(rank));
+    }
+    expect(added).toBeGreaterThan(1500);
+  });
+
+  it('2: no setting, version, unknown field or "already paid" boss mark comes across', () => {
+    let newer = 0;
+    for (const [device, account] of SAVES) {
+      const next = importProgress(device, account);
+      if (!next) continue;
+      expect(rest(next)).toEqual(rest(account));
+      if (account.v > STORE_VERSION) newer++;
+      expect(next.cleared.filter((id) => bosses.includes(id)).sort()).toEqual(account.cleared.filter((id) => bosses.includes(id)).sort());
+    }
+    expect(newer).toBeGreaterThan(300);
+  });
+
+  it('3: a second run on the result adds nothing, and neither save is changed', () => {
+    for (const [device, account] of SAVES) {
+      const before = JSON.stringify([device, account]);
+      const next = importProgress(device, account);
+      if (next) expect(importProgress(device, next)).toBeNull();
+      expect(importProgress(account, account)).toBeNull();
+      expect(JSON.stringify([device, account])).toBe(before);
+    }
+  });
+
+  it('asks nothing for an empty browser, bosses alone, a switch alone, or a save a newer build wrote', () => {
+    const cleared = [`${ZONE_A}:1`];
+    expect(importProgress(emptyProgress(), emptyProgress())).toBeNull();
+    expect(importProgress({ ...emptyProgress(), unlock_all: true }, emptyProgress())).toBeNull();
+    expect(importProgress({ ...emptyProgress(), cleared: [bosses[0]!] }, emptyProgress())).toBeNull();
+    expect(importProgress({ ...emptyProgress(), cleared, v: STORE_VERSION + 1 }, emptyProgress())).toBeNull();
+    expect(importProgress({ ...emptyProgress(), cleared }, emptyProgress())?.cleared).toEqual(cleared);
+  });
+
+  it('counts what is new for the question', () => {
+    const device = { ...emptyProgress(), cleared: [`${ZONE_A}:1`, `${ZONE_A}:2`, bosses[0]!], best_times: { [`${ZONE_A}:1`]: 40, [`${ZONE_A}:2`]: 50 }, best_ranks: { [`${ZONE_A}:1`]: 'A' as Rank }, emeralds: [Emeralds.key(ZONE_A, 1)] };
+    const account = { ...emptyProgress(), cleared: [`${ZONE_A}:1`], best_times: { [`${ZONE_A}:1`]: 30 } };
+    expect(importSummary(device, account)).toEqual(['1 act', `1 ${Emeralds.NAME}`, '1 best time', '1 best rank']);
+    expect(importSummary(device, emptyProgress())[0]).toBe('2 acts');
+    expect(importSummary(account, account)).toEqual([]);
   });
 });
