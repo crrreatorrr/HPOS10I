@@ -18,13 +18,13 @@ import { labelOf, type MenuList } from '../../src/ui/common/menu';
 import { menuLabels } from '../../src/ui/common/standard_items';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
-import { ImportQuestion, LATER_LABEL, RESULT_TEXT } from '../../src/ui/zone_select/import_question';
+import { ImportQuestion } from '../../src/ui/zone_select/import_question';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
 /** The words the SDK has for every game. 0.16.1 has none, so a test that needs them sets them. */
 const words = vi.hoisted(() => ({
   ended: undefined as { saved: string; device: string } | undefined,
-  import: undefined as { question(offer: { accountName: string; summary: string[] }): string; accept: string; decline: string } | undefined,
+  import: undefined as object | undefined,
 }));
 vi.mock('@hub-sdk', async (load) => ({
   ...(await load<object>()),
@@ -386,7 +386,7 @@ describe('the question about this browser\'s progress', () => {
     expect(title().question!.text).toContain('3 acts, 2 best times');
   });
 
-  it('asks in the SDK\'s words, on the buttons too; an SDK without them gets the same words from here', () => {
+  it('asks and answers in the SDK\'s words; an SDK without some of them gets the same words from here', async () => {
     const ask = () => {
       HubClient.importOffer = offerOf();
       wait();
@@ -398,8 +398,19 @@ describe('the question about this browser\'s progress', () => {
       'Add progress from this device to kenji? 3 acts, 2 best times. You can do this once for each game. If you choose Not mine, we will not ask again on this device.',
       'ADD IT', 'NOT MINE', 'ASK ME LATER',
     ]);
-    words.import = { question: ({ accountName, summary }) => `${summary.length} things for ${accountName}?`, accept: 'Yes please', decline: 'No thanks' };
+    const question = ({ accountName, summary }: ImportOffer) => `${summary.length} things for ${accountName}?`;
+    words.import = { question, accept: 'Yes please', decline: 'No thanks' };
     expect(ask()).toEqual(['2 things for kenji?', 'YES PLEASE', 'NO THANKS', 'ASK ME LATER']);
+    words.import = { ...words.import, later: 'Not now', imported: 'I', pending: 'P', failed: 'F' };
+    expect(ask().at(-1)).toBe('NOT NOW');
+    for (const result of ['imported', 'pending', 'failed'] as const) {
+      HubClient.importOffer = offerOf(result);
+      wait();
+      press('YES PLEASE');
+      await settle();
+      expect(title().question!.text).toBe(result[0]!.toUpperCase());
+      press('OK');
+    }
   });
 
   it('a press meant for START answers nothing, and the title under it does not start', () => {
@@ -416,7 +427,7 @@ describe('the question about this browser\'s progress', () => {
     expect(HubClient.importOffer).toBe(offer);
     // Later, the same press chooses what has the focus: the answer that stores nothing.
     wait();
-    expect(title().question!.menu.focused!.label).toBe(LATER_LABEL);
+    expect(title().question!.menu.focused!.label).toBe('ASK ME LATER');
     Input.actionPress('ui_accept');
     tree.advance(1);
     Input.actionRelease('ui_accept');
@@ -439,7 +450,11 @@ describe('the question about this browser\'s progress', () => {
     expect(title().question!.isOpen()).toBe(false);
   });
 
-  for (const result of ['imported', 'pending', 'failed'] as const) {
+  for (const [result, said] of [
+    ['imported', 'Added to your account.'],
+    ['pending', 'Added on this device. The hub does not have all of it yet. The game tries again by itself.'],
+    ['failed', 'Nothing was added. Try again later.'],
+  ] as const) {
     it(`ADD IT adds once and says what became of it: ${result}`, async () => {
       const offer = offerOf(result);
       HubClient.importOffer = offer;
@@ -448,7 +463,7 @@ describe('the question about this browser\'s progress', () => {
       expect(title().question!.menu.items).toEqual([]); // nothing to press twice
       await settle();
       expect(offer.accept).toHaveBeenCalledTimes(1);
-      expect(title().question!.text).toBe(RESULT_TEXT[result]);
+      expect(title().question!.text).toBe(said);
       wait();
       press('OK');
       wait();

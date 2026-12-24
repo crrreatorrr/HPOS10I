@@ -5,7 +5,7 @@
 
 import { Audio } from '../../core/audio';
 import { HubClient } from '../../hub/hub_client';
-import { importWords, type ImportOffer, type ImportResult } from '../../hub/sdk_next';
+import { importWords, type ImportOffer } from '../../hub/sdk_next';
 import { Color } from '../../runtime/color';
 import { Fonts } from '../../runtime/font';
 import type { Gfx } from '../../runtime/gfx';
@@ -15,7 +15,6 @@ import { Rect2 } from '../../runtime/vec2';
 import { MenuList } from '../common/menu';
 import { drawCentered, drawPanel, drawText, UiLayer } from '../common/theme';
 
-export const LATER_LABEL = 'ASK ME LATER';
 /** The title is played by feel: a press meant for START never answers this. */
 export const QUESTION_GRACE = 0.6;
 
@@ -26,12 +25,6 @@ const LINE = 13;
 /** As tall as a finger needs on the smallest phone. */
 const BUTTON_H = 30;
 const BUTTON_Y = 166;
-
-export const RESULT_TEXT: Record<ImportResult, string> = {
-  imported: 'Done. The progress from this device is in your account now.',
-  pending: 'Added on this device. The hub gets it on your next visit.',
-  failed: 'Nothing was added, and nothing was lost. We will ask again on your next visit.',
-};
 
 export class ImportQuestion extends UiLayer {
   menu = new MenuList();
@@ -69,11 +62,11 @@ export class ImportQuestion extends UiLayer {
 
   private ask(offer: ImportOffer): void {
     this.offer = offer;
-    const { question, accept, decline } = importWords(offer);
-    this.show(question, [
+    const { question, accept, decline, later } = importWords();
+    this.show(question(offer), [
       [accept.toUpperCase(), 96, () => void this.add()],
       [decline.toUpperCase(), 96, () => this.leave('not_mine')],
-      [LATER_LABEL, 128, () => this.leave('later')],
+      [later.toUpperCase(), 128, () => this.leave('later')],
     ]);
   }
 
@@ -81,7 +74,7 @@ export class ImportQuestion extends UiLayer {
     this.offer = null;
     this.show('Adding...', []);
     const result = await HubClient.answerImport('add').catch(() => null);
-    this.show(RESULT_TEXT[result ?? 'failed'], [['OK', 96, () => this.close()]]);
+    this.show(importWords()[result ?? 'failed'], [['OK', 96, () => this.close()]]);
   }
 
   private leave(answer: 'not_mine' | 'later'): void {

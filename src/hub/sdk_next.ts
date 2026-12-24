@@ -51,6 +51,8 @@ export interface ImportOffer {
   decline(): Promise<void>;
 }
 
+type ImportWords = { question(offer: Pick<ImportOffer, 'accountName' | 'summary'>): string } & Record<'accept' | 'decline' | 'later' | ImportResult, string>;
+
 /** How a game adds a browser's progress to an account (createProgressStore's `import`). */
 export interface ProgressImport<T> {
   from(device: T, account: T): T | null;
@@ -62,7 +64,7 @@ export type ProgressStoreNext<T> = ProgressStore<T> & { importOffer?(): Promise<
 type SdkModule = {
   beginHubVisit?(gameId: 'hpos10i', env: { hubUrl: string }): unknown;
   SESSION_ENDED_TEXT?: Readonly<Record<'saved' | 'device', string>>;
-  IMPORT_TEXT?: Readonly<{ question(offer: Pick<ImportOffer, 'accountName' | 'summary'>): string; accept: string; decline: string }>;
+  IMPORT_TEXT?: Readonly<Partial<ImportWords>>;
   reportGoal?(sdk: HubSdk, init: object, goal: 'hpos10i.emeralds_complete'): Promise<string[]>;
   earnedText?(def: ItemDef, targetNames: Readonly<Record<string, string>>): string;
 };
@@ -77,16 +79,23 @@ export function sessionEndedText(savesContinue: boolean): string {
   return (sdk as unknown as SdkModule).SESSION_ENDED_TEXT?.[savesContinue ? 'saved' : 'device'] ?? '';
 }
 
-/** The question every game asks about an import, and its two answers. The words here are the SDK's, for one that has none. */
-export function importWords(offer: ImportOffer): { question: string; accept: string; decline: string } {
-  const text = (sdk as unknown as SdkModule).IMPORT_TEXT;
-  if (text) return { question: text.question(offer), accept: text.accept, decline: text.decline };
-  const what = offer.summary.length ? ` ${offer.summary.join(', ')}.` : '';
-  return {
-    question: `Add progress from this device to ${offer.accountName}?${what} You can do this once for each game. If you choose Not mine, we will not ask again on this device.`,
-    accept: 'Add it',
-    decline: 'Not mine',
-  };
+/** The SDK's words about an import, for an SDK that lacks some of them. */
+const IMPORT_WORDS: ImportWords = {
+  question({ accountName, summary }) {
+    const what = summary.length ? ` ${summary.join(', ')}.` : '';
+    return `Add progress from this device to ${accountName}?${what} You can do this once for each game. If you choose Not mine, we will not ask again on this device.`;
+  },
+  accept: 'Add it',
+  decline: 'Not mine',
+  later: 'Ask me later',
+  imported: 'Added to your account.',
+  pending: 'Added on this device. The hub does not have all of it yet. The game tries again by itself.',
+  failed: 'Nothing was added. Try again later.',
+};
+
+/** The question every game asks about an import, its three buttons, and what became of "Add it". */
+export function importWords(): ImportWords {
+  return { ...IMPORT_WORDS, ...(sdk as unknown as SdkModule).IMPORT_TEXT };
 }
 
 /** Whether this SDK can tell the hub about a reached goal. */
