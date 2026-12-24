@@ -7,6 +7,8 @@
 // SYNCED, SAVE OFFLINE or SAVE FAILED), with what it means as its tooltip and accessible name.
 // A click or tap on it shows that under the bar. A phone has no tooltips, so in touch mode a new
 // notice also opens it once by itself, on the next menu (never over a run).
+// With nothing wrong the same place tells of a new item (NEW ITEM, in green): what it is and where it
+// works opens by itself on every device, and the notice goes when the next run starts from that menu.
 //
 // SIGN IN (HubClient.canSignIn) takes a player without a session, a guest, or one whose session
 // ended to the hub's sign-in and back. Like RETURN TO HUB it asks first mid-run (SIGN IN?). Where
@@ -161,6 +163,12 @@ const STYLE = `
   line-height: 1.4;
   letter-spacing: 0;
 }
+#${CHROME_ID}[data-notice='good'] .hub-notice,
+#${CHROME_ID}[data-notice='good'] .hub-detail {
+  background: rgba(14, 52, 34, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(120, 230, 160, 0.7);
+  color: #d2ffe0;
+}
 #${CHROME_ID} button {
   pointer-events: auto;
   font: inherit;
@@ -201,14 +209,14 @@ export class HubChrome {
   readonly root: HTMLElement;
   readonly value: HTMLElement;
   readonly button: HTMLButtonElement;
-  /** NOT CONNECTED / NOT SAVING / VISIT ENDED / SAVE NOT SYNCED / ...: hidden when all is well. */
+  /** NOT CONNECTED / NOT SAVING / VISIT ENDED / SAVE NOT SYNCED / ... or NEW ITEM: else hidden. */
   readonly notice: HTMLElement;
   /** What the notice means, under the bar: hidden until it is asked for. */
   readonly detail: HTMLElement;
   /** Hidden while there is nothing to sign in to, or no need. */
   readonly signIn: HTMLButtonElement;
   private readonly tickets: HTMLElement;
-  /** A new notice still has to explain itself (touch mode). */
+  /** A new notice still has to explain itself (touch mode, and a new item everywhere). */
   private unread = false;
   private detailTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -265,7 +273,10 @@ export class HubChrome {
       this.place();
     });
     Display.touchModeChanged.connect(() => this.place());
-    SceneRouter.sceneChanged.connect(() => this.explain());
+    SceneRouter.sceneChanged.connect(() => {
+      if (SceneRouter.inGameplay() && !this.unread && HubClient.hubNotice().good) HubClient.rewardSeen();
+      this.explain();
+    });
     this.render();
     this.place();
   }
@@ -292,7 +303,7 @@ export class HubChrome {
     this.detail.style.display = on ? '' : 'none';
   }
 
-  /** Touch mode: a new notice opens its explanation for a while, once there is no run under it. */
+  /** A new notice opens its explanation for a while, once there is no run under it. */
   private explain(): void {
     if (!this.unread || SceneRouter.inGameplay()) return;
     this.unread = false;
@@ -318,11 +329,12 @@ export class HubChrome {
     const notice = HubClient.hubNotice();
     this.notice.textContent = notice.text;
     this.notice.style.display = notice.text === '' ? 'none' : '';
+    this.root.dataset.notice = notice.good ? 'good' : 'bad';
     this.notice.setAttribute('title', notice.detail);
     this.notice.setAttribute('aria-label', notice.detail);
     if (this.detail.textContent !== notice.detail) {
       this.detail.textContent = notice.detail;
-      this.unread = notice.detail !== '' && Display.isTouch;
+      this.unread = notice.detail !== '' && (Display.isTouch || notice.good === true);
       this.showDetail(false);
       this.explain();
     }

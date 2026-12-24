@@ -232,6 +232,46 @@ describe('hub notice (HPOS-ON-003/005)', () => {
   });
 });
 
+describe('a new item in the hub bar', () => {
+  it('says what it is by itself on the next menu, never over a run, and goes when the next run starts', () => {
+    vi.useFakeTimers();
+    try {
+      const { root, chrome } = makeChrome();
+      const { notice, detail } = chrome as unknown as { notice: FakeElement; detail: FakeElement };
+      const seen = vi.spyOn(HubClient, 'rewardSeen');
+      SceneRouter.openScene(PLAY_SCENE);
+      tree.advance(2);
+      const told = vi.spyOn(HubClient, 'hubNotice').mockReturnValue({ text: 'NEW ITEM', detail: 'You earned a thing.', good: true });
+      HubClient.stateChanged.emit();
+      expect(notice.textContent).toBe('NEW ITEM');
+      expect(root.dataset.notice).toBe('good');
+      expect(detail.style.display).toBe('none');
+      // Straight on to the next act: nobody has read it yet.
+      SceneRouter.openScene(PLAY_SCENE);
+      tree.advance(2);
+      expect(seen).not.toHaveBeenCalled();
+
+      SceneRouter.changeTo('title');
+      tree.advance(2);
+      expect(detail.style.display).toBe('');
+      expect(detail.textContent).toBe('You earned a thing.');
+      vi.advanceTimersByTime(DETAIL_MS);
+      expect(detail.style.display).toBe('none');
+      expect(notice.style.display).toBe('');
+      expect(seen).not.toHaveBeenCalled();
+      SceneRouter.openScene(PLAY_SCENE);
+      tree.advance(2);
+      expect(seen).toHaveBeenCalled();
+
+      told.mockReturnValue({ text: 'VISIT ENDED', detail: 'why' });
+      HubClient.stateChanged.emit();
+      expect(root.dataset.notice).toBe('bad');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('SIGN IN and the notice on a phone', () => {
   const canSignIn = (yes: boolean) => vi.spyOn(HubClient, 'canSignIn', 'get').mockReturnValue(yes);
   const ended = (yes: boolean) => {
