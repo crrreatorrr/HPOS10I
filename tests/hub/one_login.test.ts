@@ -18,15 +18,21 @@ import { labelOf, type MenuList } from '../../src/ui/common/menu';
 import { menuLabels } from '../../src/ui/common/standard_items';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
-import { ADD_LABEL, ImportQuestion, LATER_LABEL, NOT_MINE_LABEL, RESULT_TEXT } from '../../src/ui/zone_select/import_question';
+import { ImportQuestion, LATER_LABEL, RESULT_TEXT } from '../../src/ui/zone_select/import_question';
 import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
 /** The words the SDK has for every game. 0.16.1 has none, so a test that needs them sets them. */
-const words = vi.hoisted(() => ({ ended: undefined as { saved: string; device: string } | undefined }));
+const words = vi.hoisted(() => ({
+  ended: undefined as { saved: string; device: string } | undefined,
+  import: undefined as { question(offer: { accountName: string; summary: string[] }): string; accept: string; decline: string } | undefined,
+}));
 vi.mock('@hub-sdk', async (load) => ({
   ...(await load<object>()),
   get SESSION_ENDED_TEXT() {
     return words.ended;
+  },
+  get IMPORT_TEXT() {
+    return words.import;
   },
 }));
 
@@ -95,7 +101,7 @@ function goto(scene: string): void {
 let menu: PauseMenu | null = null;
 
 beforeEach(() => {
-  words.ended = undefined;
+  words.ended = words.import = undefined;
   Storage.use(memoryStore());
   HubClient.shutdown();
   registerUiScenes();
@@ -380,6 +386,22 @@ describe('the question about this browser\'s progress', () => {
     expect(title().question!.text).toContain('3 acts, 2 best times');
   });
 
+  it('asks in the SDK\'s words, on the buttons too; an SDK without them gets the same words from here', () => {
+    const ask = () => {
+      HubClient.importOffer = offerOf();
+      wait();
+      const { text, menu } = title().question!;
+      menu.items.at(-1)!.onSelect!();
+      return [text, ...menuLabels(menu.items)];
+    };
+    expect(ask()).toEqual([
+      'Add progress from this device to kenji? 3 acts, 2 best times. You can do this once for each game. If you choose Not mine, we will not ask again on this device.',
+      'ADD IT', 'NOT MINE', 'ASK ME LATER',
+    ]);
+    words.import = { question: ({ accountName, summary }) => `${summary.length} things for ${accountName}?`, accept: 'Yes please', decline: 'No thanks' };
+    expect(ask()).toEqual(['2 things for kenji?', 'YES PLEASE', 'NO THANKS', 'ASK ME LATER']);
+  });
+
   it('a press meant for START answers nothing, and the title under it does not start', () => {
     const offer = offerOf();
     const start = vi.spyOn(SceneRouter, 'startZone').mockImplementation(() => undefined as never);
@@ -409,7 +431,7 @@ describe('the question about this browser\'s progress', () => {
     const offer = offerOf();
     HubClient.importOffer = offer;
     wait();
-    press(NOT_MINE_LABEL);
+    press('NOT MINE');
     await settle();
     wait();
     expect(offer.decline).toHaveBeenCalledTimes(1);
@@ -422,7 +444,7 @@ describe('the question about this browser\'s progress', () => {
       const offer = offerOf(result);
       HubClient.importOffer = offer;
       wait();
-      press(ADD_LABEL);
+      press('ADD IT');
       expect(title().question!.menu.items).toEqual([]); // nothing to press twice
       await settle();
       expect(offer.accept).toHaveBeenCalledTimes(1);

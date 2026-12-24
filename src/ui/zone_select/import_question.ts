@@ -1,10 +1,11 @@
 // The one question about progress made before signing in (HubClient.importOffer): add this browser's
-// to the account, not mine, or later. The title owns it (zone_select.ts), so it can never come up in an
-// act or while one starts. LATER has the focus and stores nothing: it is asked again on the next visit.
+// to the account, not mine, or later. The words are the SDK's, the same in every game. The title owns
+// it (zone_select.ts), so it can never come up in an act or while one starts. LATER has the focus and
+// stores nothing: it is asked again on the next visit.
 
 import { Audio } from '../../core/audio';
 import { HubClient } from '../../hub/hub_client';
-import type { ImportOffer, ImportResult } from '../../hub/sdk_next';
+import { importWords, type ImportOffer, type ImportResult } from '../../hub/sdk_next';
 import { Color } from '../../runtime/color';
 import { Fonts } from '../../runtime/font';
 import type { Gfx } from '../../runtime/gfx';
@@ -14,8 +15,6 @@ import { Rect2 } from '../../runtime/vec2';
 import { MenuList } from '../common/menu';
 import { drawCentered, drawPanel, drawText, UiLayer } from '../common/theme';
 
-export const ADD_LABEL = 'ADD IT';
-export const NOT_MINE_LABEL = 'NOT MINE';
 export const LATER_LABEL = 'ASK ME LATER';
 /** The title is played by feel: a press meant for START never answers this. */
 export const QUESTION_GRACE = 0.6;
@@ -70,15 +69,12 @@ export class ImportQuestion extends UiLayer {
 
   private ask(offer: ImportOffer): void {
     this.offer = offer;
-    this.show(
-      `Add progress from this device to ${offer.accountName}?\n${offer.summary.join(', ')}\n\n`
-        + 'You can do this once for each game. If you choose Not mine, we will not ask again on this device.',
-      [
-        [ADD_LABEL, 96, () => void this.add()],
-        [NOT_MINE_LABEL, 96, () => this.leave('not_mine')],
-        [LATER_LABEL, 128, () => this.leave('later')],
-      ],
-    );
+    const { question, accept, decline } = importWords(offer);
+    this.show(question, [
+      [accept.toUpperCase(), 96, () => void this.add()],
+      [decline.toUpperCase(), 96, () => this.leave('not_mine')],
+      [LATER_LABEL, 128, () => this.leave('later')],
+    ]);
   }
 
   private async add(): Promise<void> {

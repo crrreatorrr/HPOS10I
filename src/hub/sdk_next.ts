@@ -62,6 +62,7 @@ export type ProgressStoreNext<T> = ProgressStore<T> & { importOffer?(): Promise<
 type SdkModule = {
   beginHubVisit?(gameId: 'hpos10i', env: { hubUrl: string }): unknown;
   SESSION_ENDED_TEXT?: Readonly<Record<'saved' | 'device', string>>;
+  IMPORT_TEXT?: Readonly<{ question(offer: Pick<ImportOffer, 'accountName' | 'summary'>): string; accept: string; decline: string }>;
   reportGoal?(sdk: HubSdk, init: object, goal: 'hpos10i.emeralds_complete'): Promise<string[]>;
   earnedText?(def: ItemDef, targetNames: Readonly<Record<string, string>>): string;
 };
@@ -74,6 +75,18 @@ export function beginVisit(hubUrl: string): void {
 /** The words every game shows when a session ends ('' with an SDK that has none). */
 export function sessionEndedText(savesContinue: boolean): string {
   return (sdk as unknown as SdkModule).SESSION_ENDED_TEXT?.[savesContinue ? 'saved' : 'device'] ?? '';
+}
+
+/** The question every game asks about an import, and its two answers. The words here are the SDK's, for one that has none. */
+export function importWords(offer: ImportOffer): { question: string; accept: string; decline: string } {
+  const text = (sdk as unknown as SdkModule).IMPORT_TEXT;
+  if (text) return { question: text.question(offer), accept: text.accept, decline: text.decline };
+  const what = offer.summary.length ? ` ${offer.summary.join(', ')}.` : '';
+  return {
+    question: `Add progress from this device to ${offer.accountName}?${what} You can do this once for each game. If you choose Not mine, we will not ask again on this device.`,
+    accept: 'Add it',
+    decline: 'Not mine',
+  };
 }
 
 /** Whether this SDK can tell the hub about a reached goal. */
