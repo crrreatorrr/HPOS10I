@@ -1,5 +1,5 @@
 // The ghost in a level: records Sproto at the end of every tick and shows the
-// best run where it was at the same tick of the attempt clock.
+// run he races where it was at the same tick of the attempt clock.
 //
 // It only looks. It has no body, area or group, reads no random numbers, plays
 // no sound and writes to nothing but itself and its run. It goes by the clock

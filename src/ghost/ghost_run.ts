@@ -1,13 +1,31 @@
 // One attempt at an act, from GameState.levelStarted to the goal: what is
-// being recorded, and the best run to show meanwhile. It outlives the levels
-// (every respawn builds a new one), and it counts on the attempt clock
-// (GameState.attemptTime, in ticks), which no death or RESTART rewinds. So the
-// deaths and the walk back are part of the run, as they are of its time.
+// being recorded, and the run to race meanwhile: the chosen rival's (rival.ts)
+// or else the best on this device. It outlives the levels (every respawn builds
+// a new one), and it counts on the attempt clock (GameState.attemptTime, in
+// ticks), which no death or RESTART rewinds. So the deaths and the walk back
+// are part of the run, as they are of its time.
 
 import { GameState } from '../core/game_state';
+import { Settings } from '../core/settings';
+import { Signal } from '../runtime/signal';
 import { PHYSICS_FPS } from '../runtime/tree';
 import { GhostWriter, type GhostTrack } from './ghost_codec';
 import { GhostStore } from './ghost_store';
+import { GhostRival } from './rival';
+
+/** A run that reached the goal. */
+export interface FinishedRun {
+  /** The run itself, even when another one stays the best on this device; null when it was too long to keep. */
+  text: string | null;
+  /**
+   * The ghost it raced, a rival's or the own best, and how many ticks this run was faster (below 0:
+   * the ghost won). Null when there was none or GHOST is off.
+   */
+  against: { rival: boolean; lead: number } | null;
+}
+
+/** Once for every cleared act, on the tick after the goal. */
+export const runFinished = new Signal<[FinishedRun]>();
 
 /** The attempt clock in ticks. */
 export function attemptTick(): number {
@@ -22,6 +40,7 @@ export class GhostRun {
   closed = false;
   private saved = false;
   private track: GhostTrack | null = null;
+  private rival = false;
   private asked = false;
 
   /** @param act "zone:act", as in the progress save. @param layout layoutOf() the act. */
@@ -30,11 +49,18 @@ export class GhostRun {
     readonly layout: number,
   ) {}
 
-  /** The best run on this device, read when it is first needed; null when there is none. */
+  /**
+   * The run to race: the chosen rival's, or else the best on this device; null when there is none.
+   * Read when it is first needed and then kept, so a rival that comes later is for the next attempt.
+   */
   best(): GhostTrack | null {
     if (!this.asked) {
       this.asked = true;
-      this.track = GhostStore.load(this.act, this.layout);
+      // Read with a rival as well: this is what removes a stored ghost that can't be used.
+      const own = GhostStore.load(this.act, this.layout);
+      const rival = GhostRival.load(this.act, this.layout);
+      this.rival = rival !== null;
+      this.track = rival ?? own;
     }
     return this.track;
   }
@@ -47,13 +73,17 @@ export class GhostRun {
    * The act is cleared: keeps this run if it is the best on this device. Its own stored time is
    * what counts, not the best time in the save (another device or account may hold that one). A
    * tie keeps the old ghost: it was there first, the two are equally fast, and nothing is written.
+   * A rival plays no part in it. The run is handed out (runFinished) whether it is kept or not.
    */
   save(): void {
     if (!this.recording) return;
     this.saved = true;
     const text = this.writer.finish(this.act, this.goalTick, this.layout);
-    if (text === null) return;
-    const old = GhostStore.load(this.act, this.layout);
-    if (!old || this.goalTick < old.ticks) GhostStore.save(this.act, text);
+    if (text !== null) {
+      const old = GhostStore.load(this.act, this.layout);
+      if (!old || this.goalTick < old.ticks) GhostStore.save(this.act, text);
+    }
+    const ghost = Settings.data.ghost ? this.track : null;
+    runFinished.emit({ text, against: ghost && { rival: this.rival, lead: ghost.ticks - this.goalTick } });
   }
 }

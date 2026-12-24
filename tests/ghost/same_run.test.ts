@@ -1,15 +1,18 @@
 // The ghost never touches the game: the same inputs on the same act give the
 // same run, bit for bit on every tick, with no ghost in the build, with one on
-// screen, with the option off and with a damaged one stored. Played on the test
-// zone (a loop, springs, a booster, enemies, tickets) and on a run that dies
-// and goes on from a checkpoint, and drawn all the while.
+// screen, with the option off, with a damaged one stored, and with a rival or a
+// broken one. Played on the test zone (a loop, springs, a booster, enemies,
+// tickets) and on a run that dies and goes on from a checkpoint, and drawn all
+// the while.
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GameState } from '../../src/core/game_state';
 import { Settings } from '../../src/core/settings';
 import { decodeGhost, GhostWriter } from '../../src/ghost/ghost_codec';
 import { GhostNode } from '../../src/ghost/ghost_node';
+import { runFinished } from '../../src/ghost/ghost_run';
 import { installGhost } from '../../src/ghost/install';
+import { GhostRival } from '../../src/ghost/rival';
 import { memoryStore, Storage } from '../../src/hub/storage';
 import type { Enemy } from '../../src/levels/enemies/enemy_base';
 import type { LevelRoot } from '../../src/levels/common/level_root';
@@ -27,6 +30,9 @@ interface Log {
   seen: number;
   deaths: number;
   stored: string | null;
+  /** This run's text, as handed out at the goal, and the ghost it raced. */
+  text: string | null;
+  against: { rival: boolean; lead: number } | null;
 }
 
 const drawer = tree as unknown as { gfx: Gfx | null };
@@ -47,13 +53,15 @@ function snapshot(p: Player): string {
   ].join(', ');
 }
 
-async function play(course: Course, option: boolean, ghost: string | null): Promise<Log> {
+async function play(course: Course, option: boolean, ghost: string | null, rival: string | null = null): Promise<Log> {
   Settings.reset();
   Settings.data.ghost = option;
   Storage.use(memoryStore());
   if (ghost !== null) Storage.store.setItem(actKey(course), ghost);
+  GhostRival.choose(rival);
   drawer.gfx = new Gfx(blankContext());
-  const log: Log = { ticks: [], seen: 0, deaths: 0, stored: null };
+  const log: Log = { ticks: [], seen: 0, deaths: 0, stored: null, text: null, against: null };
+  runFinished.once(({ text, against }) => Object.assign(log, { text, against }));
   const result = await playCourse(course, (root: LevelRoot, player) => {
     log.ticks.push(snapshot(player));
     if ((root.findChildOfType(GhostNode)?.presence() ?? 0) > 0) log.seen++;
@@ -100,6 +108,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   drawer.gfx = null;
+  GhostRival.choose(null);
   Settings.reset();
 });
 
@@ -126,6 +135,32 @@ describe('the same run with and without a ghost', () => {
       expect(damaged.seen).toBe(0);
       expect(damaged.stored).toBe(off.stored);
       expectSame(without, damaged, 'damaged ghost');
+    }, 600_000);
+
+    it(`${name}, with a rival`, async () => {
+      const without = plain.get(name)!;
+      const own = (await play(course, true, null)).stored!;
+      const slower = delayed(own, course);
+
+      // The own best is this very run, so only the rival can be seen.
+      const rival = await play(course, true, own, slower);
+      expect(rival.seen).toBeGreaterThan(without.ticks.length / 2);
+      expect(rival.against).toEqual({ rival: true, lead: BEHIND });
+      expect(rival.stored).toBe(own);
+      expect(rival.text).toBe(own);
+      expectSame(without, rival, 'rival');
+
+      const broken = await play(course, true, slower, own.slice(0, 200) + '~' + own.slice(201));
+      expect(broken.seen).toBeGreaterThan(without.ticks.length / 2);
+      expect(broken.against).toEqual({ rival: false, lead: BEHIND });
+      expect(broken.stored).toBe(own);
+      expectSame(without, broken, 'broken rival');
+
+      const alone = await play(course, true, null, own.slice(0, 200) + '~' + own.slice(201));
+      expect(alone.seen).toBe(0);
+      expect(alone.against).toBeNull();
+      expect(alone.stored).toBe(own);
+      expectSame(without, alone, 'broken rival and no own best');
     }, 600_000);
   }
 });

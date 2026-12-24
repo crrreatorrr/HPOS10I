@@ -590,6 +590,14 @@ and runs are recorded either way.
 - **Best** is the lowest attempt time recorded here, against the stored ghost's
   own time (never `best_times`, which another device may have set). A tie keeps
   the old ghost. Runs over 10 minutes are not kept.
+- **Rival** (`rival.ts`): `GhostRival.choose(text)` races a run from outside in
+  place of the best, from the next attempt on; `choose(null)` ends that. It is
+  read with the same checks as a stored one, and when it is damaged or of another
+  act or layout the best is raced. Nothing waits for it. The choice lasts while
+  the page is open and is never saved, and it changes nothing about what is stored.
+- **Handed out:** `runFinished` (`ghost_run.ts`) fires on the tick after the goal
+  with that run's text, kept or not, and how many ticks it was ahead of the ghost
+  it raced. Nothing listens yet.
 - **Format** (`ghost_codec.ts`): one string per act under
   `SAVE_KEYS.ghost + '<zone>:<act>'`,
   `HPOSGHOST|version|act|ticks|layout|points|checksum`. Points are placed only
