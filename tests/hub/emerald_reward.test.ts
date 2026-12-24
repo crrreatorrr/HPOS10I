@@ -40,11 +40,11 @@ async function settle(): Promise<void> {
 }
 
 /** A hub SDK of 0.17.0 whose account owns what `inventory` says. */
-function nextSdk(opts: { session?: boolean; items?: string[]; inventory?: string[] | null } = {}) {
+function nextSdk(opts: { session?: boolean; items?: string[]; newItems?: unknown; inventory?: string[] | null } = {}) {
   let listener: (s: SessionState) => void = () => {};
   const state = { session: opts.session ?? true, inventory: opts.inventory === undefined ? ['pet_starter'] : opts.inventory };
   const sdk = {
-    init: async () => ({ playerId: 'p', ranked: false, relics: [], effects: {}, ticketsCapLeft: 20, items: opts.items ?? ['pet_starter'] }),
+    init: async () => ({ playerId: 'p', ranked: false, relics: [], effects: {}, ticketsCapLeft: 20, items: opts.items ?? ['pet_starter'], newItems: opts.newItems }),
     getSession: () => (state.session ? { token: 't', playerId: 'p', game: GAME_ID, ranked: false, expiresAt: Date.now() + 60_000 } : null),
     getTicketBalance: async () => ({ balance: 0 }),
     earnTickets: async (n: number) => ({ balance: n, capped: false }),
@@ -210,6 +210,49 @@ describe('the item for every emerald', () => {
     expect(HubClient.hubNotice().text).toBe('');
     clearAct(LAST);
     expect(goals.asked).toHaveLength(1);
+  });
+
+  // init().newItems: planned for SDK 0.17.0, in no SDK yet when this was written. The double stands in for it.
+  describe('won just before a reload, so init() brings it itself', () => {
+    const waited = { items: ['pet_starter', REWARD_ITEM], newItems: [REWARD_ITEM], inventory: ['pet_starter', REWARD_ITEM] };
+
+    it('is told once as new, without asking the hub again', async () => {
+      Storage.use(memoryStore());
+      await connect(nextSdk({ items: ['pet_starter'] }));
+      winAllBut(0);
+      HubClient.shutdown();
+      goals.asked.length = 0;
+      await connect(nextSdk(waited));
+      expect(HubClient.hubNotice()).toEqual({ text: 'NEW ITEM', detail: `${EARNED} the plaza NOBU`, good: true });
+      expect(HubClient.grantedItems).toEqual([REWARD_ITEM]);
+      HubClient.rewardSeen();
+      clearAct(LAST);
+      await settle();
+      expect(HubClient.hubNotice().text).toBe('');
+      expect(goals.asked).toEqual([]);
+
+      // The next load has it as an old one.
+      HubClient.shutdown();
+      await connect(nextSdk({ ...waited, newItems: [] }));
+      expect(HubClient.reward.state).toBe('owned');
+      expect(HubClient.hubNotice().text).toBe('');
+    });
+
+    it('is told also when this save does not have every emerald', async () => {
+      await connect(nextSdk(waited));
+      expect(HubClient.save.emeralds.size).toBe(0);
+      expect(HubClient.hubNotice().text).toBe('NEW ITEM');
+    });
+
+    it('another new item, or an answer that is no list, makes no old trail new', async () => {
+      for (const newItems of [['pet_starter'], undefined, null, REWARD_ITEM, [7]]) {
+        HubClient.shutdown();
+        await connect(nextSdk({ ...waited, newItems }));
+        winAllBut(0);
+        expect(HubClient.reward.state, JSON.stringify(newItems)).toBe('owned');
+        expect(HubClient.hubNotice().text).toBe('');
+      }
+    });
   });
 
   it('an account that has it already is not asked', async () => {

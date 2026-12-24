@@ -71,7 +71,7 @@ import { SceneRouter } from '../core/scene_router';
 import { MENU_SCENES } from '../core/scenes';
 import { Signal } from '../runtime/signal';
 import { tree } from '../runtime/tree';
-import { EmeraldReward } from './emerald_reward';
+import { broughtByInit, EmeraldReward } from './emerald_reward';
 import { HubSave } from './hub_save';
 import { sessionEndedText, type HubSdkNext, type ImportOffer, type ImportResult, type SessionEndReason, type SessionState } from './sdk_next';
 import { pageServerKey } from './server_key';
@@ -282,6 +282,8 @@ class HubClientImpl {
   private hubUrl = '/hub/';
   private settleWaiters: (() => void)[] = [];
   private exiting: Promise<void> | null = null;
+  /** This page has sent the player to the hub or its sign-in. Stays true: a slow navigation can still come. */
+  private left = false;
   private pendingExpired = false;
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
   /** Bumped by every init and shutdown: an init answer from an older attempt is ignored. */
@@ -379,6 +381,7 @@ class HubClientImpl {
     this.inSession = false;
     this.visitStarting = false;
     this.exiting = null;
+    this.left = false;
     this.pendingExpired = false;
     this.pendingAct = '';
     if (this.pendingTimer) clearTimeout(this.pendingTimer);
@@ -483,7 +486,10 @@ class HubClientImpl {
     if (this.exiting) return this.exiting;
     const wasSuspended = tree.suspended;
     tree.suspended = true;
-    const leaving = this.landWrites().then(go).finally(() => {
+    const leaving = this.landWrites().then(() => {
+      this.left = true;
+      go();
+    }).finally(() => {
       // Still here after a while (a blocked navigation): give the game back and allow a retry.
       this.exitRetry = setTimeout(() => {
         this.exitRetry = null;
@@ -536,7 +542,7 @@ class HubClientImpl {
   // --- One login (SDK 0.17.0, sdk_next.ts): signing in from here, how a session ends, and the import ---
 
   /** How this page's hub session ended. Null while it has not, or with an SDK that cannot say. */
-  sessionEnd: { reason: SessionEndReason; savesContinue: boolean } | null = null;
+  sessionEnd: { reason: SessionEndReason; savesContinue: boolean; atLoad?: true } | null = null;
   /** The question on the title whether this browser's progress goes into the account, until it is answered. */
   importOffer: ImportOffer | null = null;
   private guest = false;
@@ -558,7 +564,7 @@ class HubClientImpl {
 
   private onSessionState(state: SessionState): void {
     if (state.status === 'ended') {
-      this.sessionEnd = { reason: state.reason, savesContinue: state.savesContinue };
+      this.sessionEnd = { reason: state.reason, savesContinue: state.savesContinue, atLoad: state.atLoad };
       this.visitEnded = true;
       if (this.signedOut) {
         this.inSession = false;
@@ -617,12 +623,14 @@ class HubClientImpl {
   }
 
   /**
-   * The save of a hub account has every emerald: asks for the item, unless the hub has answered. After the
-   * end of a session it only waits: an answer to a queued report would reach nobody, the next visit's does.
+   * The save of a hub account has every emerald, or init() brought the item: asks for it, unless the hub has
+   * answered. After the end of a session it only waits: an answer to a queued report would reach nobody, the
+   * next visit's does.
    */
   private askForReward(): void {
     const sdk = this.sdk;
-    if (!sdk || this.save.owner().kind !== 'account' || this.save.emeralds.size < Emeralds.total()) return;
+    if (!sdk || this.save.owner().kind !== 'account') return;
+    if (this.save.emeralds.size < Emeralds.total() && !broughtByInit(this.initAnswer)) return;
     const asked = this.reward.check(sdk, this.initAnswer, this.canPay() && !this.visitEnded);
     if (asked) this.track(asked.then((ids) => this.onEventResult({ granted_items: ids })));
   }
@@ -736,7 +744,7 @@ class HubClientImpl {
     if (this.visitEnded || issue === 'ended') {
       // Any cloud save problem means that the last progress is on this device only.
       const saved = issue === null && this.sessionEnd?.savesContinue !== false;
-      return { text: 'VISIT ENDED', detail: sessionEndedText(saved) || 'This hub visit ended. Re-enter from the hub to keep saving and earning Tickets.' };
+      return { text: 'VISIT ENDED', detail: sessionEndedText(saved, this.sessionEnd?.atLoad) || 'This hub visit ended. Re-enter from the hub to keep saving and earning Tickets.' };
     }
     if (issue === 'conflict') {
       return { text: 'SAVE NOT SYNCED', detail: 'Another device saved first. Your progress is kept on this device and merges on your next hub visit.' };
@@ -783,6 +791,11 @@ class HubClientImpl {
       });
       window.addEventListener('pagehide', () => void this.save.flush());
       window.addEventListener('online', () => this.onOnline());
+      // The browser's Back can bring the page back as it was left, with an account and a session that may
+      // be over. Loaded again, it asks the hub who is here now.
+      window.addEventListener('pageshow', (e) => {
+        if (e.persisted && this.left) window.location.reload();
+      });
     }
   }
 

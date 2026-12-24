@@ -46,7 +46,7 @@ interface MockHub {
 const createMockHub = (mockEntry as unknown as { createMockHub?: (o?: object) => MockHub }).createMockHub;
 const next = hubSdk as unknown as {
   beginHubVisit(game: string, visit: object): { kind: string };
-  SESSION_ENDED_TEXT: Record<'saved' | 'device', string>;
+  SESSION_ENDED_TEXT: Record<'saved' | 'device' | 'loaded', string>;
 };
 
 const ZONE = 'z1_retro_rush_hills';
@@ -87,9 +87,18 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
       const fails = line[id];
       const answer = fails === 'cut' ? null : await client.rpc(id, ...rest);
       if (fails) throw new TypeError('Failed to fetch');
+      brought?.push(...((answer as { granted_items?: string[] } | null)?.granted_items ?? []));
       return answer;
     };
+    // init().newItems is planned for SDK 0.17.0. Until it is there, a stand-in: what the hub gives while init() runs.
+    let brought: string[] | null = null;
     sdk = hubSdk.createHubSdk({ ...page.env, client: { ...client, rpc: rpc as typeof client.rpc } });
+    const init = sdk.init.bind(sdk);
+    sdk.init = async (game) => {
+      const newItems = (brought = []);
+      const answer = await init(game).finally(() => (brought = null));
+      return { newItems, ...answer };
+    };
     await HubClient.init({ sdk, hubUrl: 'https://hub.test/', visitStarting: kind !== 'none' && kind !== 'cancelled' });
     await flush();
     return kind;
@@ -307,10 +316,15 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
     await hub.plaza().rpc('account.sign_out');
     await load(page.reload());
     expect(HubClient.inSession).toBe(false);
-    expect(HubClient.hubNotice().text).toBe('VISIT ENDED');
+    expect(next.SESSION_ENDED_TEXT.loaded).toContain('stays on this device');
+    expect(HubClient.hubNotice()).toEqual({ text: 'VISIT ENDED', detail: next.SESSION_ENDED_TEXT.loaded });
     clearAct(ZONE, 1, 5);
     await flush();
     expect(tickets()).toBe(0);
+    expect(HubClient.isCleared(ZONE, 1)).toBe(true);
+    // This browser's own progress, not the last player's: a new page has it without anybody signed in.
+    expect(HubClient.save.owner().kind).toBe('device');
+    await load(hub.page(GAME_ID));
     expect(HubClient.isCleared(ZONE, 1)).toBe(true);
   });
 
@@ -481,7 +495,7 @@ describe.skipIf(!createMockHub)('one login against the SDK\'s mock hub', () => {
       await onlyOnce(page);
     });
 
-    it('a reload before the answer: the new page tells it, and there is one item', async () => {
+    it('a reload before the answer: the report goes out while the new page loads, which tells it, and there is one item', async () => {
       hub.player().save(GAME_ID, allButLast());
       const page = await visit();
       line = { 'session.event': 'cut', 'inventory.get': 'cut' };

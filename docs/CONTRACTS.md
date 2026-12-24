@@ -490,6 +490,15 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
     sends no earn and no report at all: a clear without a session never pays.
     The one clear that finds the sign-out was played in a session as far as the
     page knew: it waits like the others.
+  - The words for it are the SDK's, chosen in `sessionEndedText` only: `saved`
+    while the cloud save has no problem of its own, `loaded` when the player was
+    signed out before this page loaded (`atLoad`: the page has this browser's
+    own progress, and nothing here waits for the account), else `device`.
+  - `init()` releases held progress to this browser when the page starts without
+    a session. A session that ends on an open page never does.
+  - After `signIn()` or `exitToHub()` the browser's Back can show the page as it
+    was left (`pageshow`, `persisted`). It is then loaded again: another player
+    may be signed in.
 - This game's own item, for an account that has every emerald: `hpos_speed_trail`
   (SDK 0.17.0, `emerald_reward.ts`; with the vendored 0.16.1 nothing is asked or
   shown). `HubClient.askForReward` runs on every change of the account's save,
@@ -502,11 +511,19 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
   - `HubClient.reward.state`: `asking`, `waiting` (not confirmed), `earned`,
     `owned` (had it before). **`earned` needs the hub's word**: the id in the
     answer, or in the hub's inventory. `reportGoal` answers `[]` as well when its
-    answer was lost, or when the SDK's queue handed an older report in during
-    `init`, so the inventory is asked each time.
+    answer was lost, so the inventory is asked each time.
+  - A report that waited in the browser goes out while the next page's `init()`
+    runs. Its item is in `init().items` like an old one, and only
+    `init().newItems` says that it is new (read by `newItems()` in `sdk_next.ts`
+    and nowhere else). **Planned for SDK 0.17.0 and in no SDK yet:** without it
+    such an item counts as `owned`, and the player finds it on the ITEMS page
+    without a word. `hpos10i/reward_told.json` has the accounts that were told,
+    because after a lost answer the same item can come from the inventory first
+    and from the next `init()` again.
   - The name and the places where it works come from the hub's catalog, in the
-    SDK's words (`earnedText`). It has no use in this game. The tally says that
-    it was earned, the hub bar also where it works.
+    SDK's words (`earnedText`, `placesText`). It has no use in this game. The
+    tally says that it was earned, the hub bar and the ITEMS page also where it
+    works.
 - An earn, event or board post answered with a closed session
   (`session_closed`, `not_game_session`, `unauthorized`, a 401) sets
   `HubClient.visitEnded` (the chrome shows VISIT ENDED); the earn stays saved
@@ -609,8 +626,9 @@ before that, in node tests and with an unknown or pending id (a silent no-op).
 - Per browser, not progress: `hpos10i/write_keys.json` (earn idempotency, board
   times to post, the current run id), `hpos10i/relic_slots.json`,
   `hpos10i/settings.json`, `hpos10i/controls.json`, `hpos10i/story.json` (story
-  scenes and lines already seen, shared by every account on the browser); imported once from the old Godot build's storage
-  (`godot_migration.ts`).
+  scenes and lines already seen, shared by every account on the browser),
+  `hpos10i/reward_told.json` (accounts told of their Speed Trail); the older ones
+  are imported once from the old Godot build's storage (`godot_migration.ts`).
 
 ## Ghost (`src/ghost`)
 

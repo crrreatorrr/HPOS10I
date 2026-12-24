@@ -4,13 +4,16 @@
 // save, read from the cloud after the start, or added from this browser.
 //
 // The hub gives the item once, whatever is sent. What this class decides is what the player is told:
-// "earned" only when the hub's answer or the hub's inventory has the item. An answer that got lost, or
-// that the SDK's queue took in while the page loaded, is found in the inventory.
+// "earned" only when the hub's answer or the hub's inventory has the item. An answer that got lost is
+// found in the inventory. A report that waited in the browser goes out while the next page's init() runs:
+// its item is in `init.items` like an old one, and init().newItems says that it is new. After a lost answer
+// both can happen, so this browser remembers which account it has told.
 //
 // The name and the places where it works come from the hub's catalog. It has no use in this game.
 
 import type { HubSdk } from '@hub-sdk';
-import { canReportGoals, earnedText, reportEmeralds, type HubSdkNext, type Inventory } from './sdk_next';
+import { canReportGoals, earnedText, newItems, placesText, reportEmeralds, type HubSdkNext, type Inventory } from './sdk_next';
+import { SAVE_KEYS, Storage } from './storage';
 
 export const REWARD_ITEM = 'hpos_speed_trail';
 export const REWARD_ASKING = 'Asking the hub for your item';
@@ -68,7 +71,7 @@ export class EmeraldReward {
   check(sdk: HubSdk, init: Readonly<Record<string, unknown>>, live: boolean): Promise<string[]> | null {
     if (!canReportGoals() || (this.state !== 'none' && this.state !== 'waiting')) return null;
     const before = Array.isArray(init.items) ? (init.items as unknown[]) : [];
-    if (before.includes(REWARD_ITEM)) {
+    if (before.includes(REWARD_ITEM) && !broughtByInit(init)) {
       this.state = 'owned';
       return null;
     }
@@ -77,9 +80,9 @@ export class EmeraldReward {
     return live ? this.ask(sdk, init, before.length > 0) : null;
   }
 
-  private async ask(sdk: HubSdkNext, init: object, knewItems: boolean): Promise<string[]> {
+  private async ask(sdk: HubSdkNext, init: Readonly<Record<string, unknown>>, knewItems: boolean): Promise<string[]> {
     const visit = this.visit;
-    const granted = (await reportEmeralds(sdk, init)).includes(REWARD_ITEM);
+    const granted = broughtByInit(init) || (await reportEmeralds(sdk, init)).includes(REWARD_ITEM);
     const inventory = visit === this.visit ? await readInventory(sdk) : null;
     if (visit !== this.visit) return [];
     if (!granted && !inventory?.items.some((item) => item.id === REWARD_ITEM)) {
@@ -92,11 +95,24 @@ export class EmeraldReward {
     }
     const def = inventory?.defs.get(REWARD_ITEM);
     this.short = def ? earnedText(def) : REWARD_NO_NAME;
-    this.full = def ? earnedText(def, inventory?.targetNames) : REWARD_NO_NAME_WHERE;
-    // An SDK or a hub without the places' names: the catalog's own words for the plaza.
-    if (def && this.full === this.short && def.uses.hub) this.full = `${this.short} ${def.uses.hub.text}`;
+    this.full = def ? `${this.short} ${placesText(def, inventory?.targetNames)}`.trim() : REWARD_NO_NAME_WHERE;
     this.state = 'earned';
+    remember(init.playerId);
     return [REWARD_ITEM];
+  }
+}
+
+/** init() itself brought the item, and nobody has told this player yet. */
+export function broughtByInit(init: Readonly<Record<string, unknown>>): boolean {
+  return newItems(init).includes(REWARD_ITEM) && Storage.readJson(SAVE_KEYS.rewardTold)[String(init.playerId)] !== true;
+}
+
+/** Straight to the store: when it is full the player may be told twice, and nothing of the save is lost. */
+function remember(playerId: unknown): void {
+  try {
+    Storage.store.setItem(SAVE_KEYS.rewardTold, JSON.stringify({ ...Storage.readJson(SAVE_KEYS.rewardTold), [String(playerId)]: true }));
+  } catch {
+    // Full or blocked.
   }
 }
 

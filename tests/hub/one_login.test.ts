@@ -23,7 +23,7 @@ import { ZoneSelect } from '../../src/ui/zone_select/zone_select';
 
 /** The words the SDK has for every game. 0.16.1 has none, so a test that needs them sets them. */
 const words = vi.hoisted(() => ({
-  ended: undefined as { saved: string; device: string } | undefined,
+  ended: undefined as { saved: string; device: string; loaded?: string } | undefined,
   import: undefined as object | undefined,
 }));
 vi.mock('@hub-sdk', async (load) => ({
@@ -66,10 +66,11 @@ function nextSdk(opts: { session?: boolean; guest?: boolean } = {}) {
     calls,
     sdk: sdk as unknown as HubSdk,
     listening: () => listener !== null,
-    end(reason: 'expired' | 'superseded' | 'signed_out' | 'closed'): void {
+    /** `atLoad`: gone before the page loaded, as the SDK says it from inside init(). */
+    end(reason: 'expired' | 'superseded' | 'signed_out' | 'closed', atLoad?: true): void {
       const savesContinue = reason !== 'signed_out';
       if (!savesContinue) session = false;
-      listener!({ status: 'ended', reason, savesContinue });
+      listener!({ status: 'ended', reason, savesContinue, atLoad });
     },
   };
 }
@@ -338,6 +339,33 @@ describe('a hub session that ends', () => {
     expect(hub.calls).toEqual([]);
     expect(HubClient.save.unackedEarns()).toEqual([]);
     expect(HubClient.isCleared(ZONE, 2)).toBe(true);
+  });
+
+  it('signed out before the page loaded has words of its own: nothing here waits for the account', async () => {
+    const texts = { saved: 'SAVED', device: 'KEPT UNTIL YOU SIGN IN', loaded: 'STAYS ON THIS DEVICE' };
+    const signedOutAt = async (load: boolean): Promise<string> => {
+      HubClient.shutdown();
+      const hub = nextSdk();
+      if (load) {
+        const init = hub.sdk.init.bind(hub.sdk);
+        hub.sdk.init = (async (game: typeof GAME_ID) => (hub.end('signed_out', true), init(game))) as typeof hub.sdk.init;
+      }
+      await connect(hub);
+      if (!load) hub.end('signed_out');
+      expect(HubClient.hubNotice().text).toBe('VISIT ENDED');
+      return HubClient.hubNotice().detail;
+    };
+    words.ended = texts;
+    expect(await signedOutAt(false)).toBe(texts.device);
+    // On an open page the progress stays with the account, else it is this browser's own.
+    expect(HubClient.save.owner().kind).toBe('account');
+    expect(await signedOutAt(true)).toBe(texts.loaded);
+    expect(HubClient.save.owner().kind).toBe('device');
+    // An SDK that does not have the third text, or none at all.
+    words.ended = { saved: texts.saved, device: texts.device };
+    expect(await signedOutAt(true)).toBe(texts.device);
+    words.ended = undefined;
+    expect(await signedOutAt(true)).toContain('This hub visit ended');
   });
 
   it('found signed out while the page loads: VISIT ENDED, not NOT CONNECTED', async () => {
