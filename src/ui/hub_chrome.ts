@@ -24,8 +24,9 @@
 // CSS and DOM only (no art). It follows the canvas size and position. In touch
 // mode it keeps left of the touch pause button (which sits beside the canvas
 // where there is room, so the bar can go right up to the corner), and the
-// button takes taps from a little around it (TOUCH_REACH), never as far as the
-// pause button. When the canvas is so
+// button is higher (TOUCH_PAD) and takes taps from a little around it (TOUCH_REACH), never as far as the
+// pause button. In a run on a phone held upright both buttons are away: what they ask would open under
+// "TURN YOUR DEVICE SIDEWAYS" (rotate_hint.ts). When the canvas is so
 // narrow that the bar (its font never goes under 10 px) would reach over the
 // HUD's top rows, it moves into the page above the canvas if there is room. A mouse click or tap
 // never moves keyboard focus off the canvas; Tab can still reach the button.
@@ -49,6 +50,9 @@ export const CHROME_MARGIN = 4;
 
 /** In touch mode, how far above and below itself the button takes a tap, in CSS px. */
 export const TOUCH_REACH = 14;
+
+/** In touch mode, the space over and under the button's words, in em: 28 CSS px high at the smallest font. */
+export const TOUCH_PAD = 0.9;
 
 /** How long a notice explains itself in touch mode, in ms. */
 export const DETAIL_MS = 8000;
@@ -190,6 +194,10 @@ const STYLE = `
 #${CHROME_ID}[data-touch='on'] .hub-notice,
 #${CHROME_ID}[data-touch='on'] button {
   position: relative;
+  padding-block: ${TOUCH_PAD}em;
+}
+#${CHROME_ID}[data-turn='on'] button {
+  visibility: hidden;
 }
 #${CHROME_ID}[data-touch='on'] .hub-notice::after,
 #${CHROME_ID}[data-touch='on'] button::after {
@@ -368,6 +376,8 @@ export class HubChrome {
     this.root.style.fontSize = `${Math.max(10, Math.round(5 * scale))}px`;
     const size = this.root as { offsetWidth?: number; offsetHeight?: number };
     const fit = () => chromePlacement(r, viewW, size.offsetWidth ?? 0, size.offsetHeight ?? 0, Display.isTouch);
+    this.root.dataset.touch = Display.isTouch ? 'on' : 'off';
+    this.root.dataset.turn = Display.isTouch && Display.isPortrait() && SceneRouter.inGameplay() ? 'on' : 'off';
     this.root.dataset.tight = 'off';
     let at = fit();
     for (const tight of SceneRouter.inGameplay() ? ['on', 'run'] : ['on']) {
@@ -377,7 +387,6 @@ export class HubChrome {
     }
     this.root.style.top = `${at.top}px`;
     this.root.style.right = `${at.right}px`;
-    this.root.dataset.touch = Display.isTouch ? 'on' : 'off';
     this.root.dataset.place = at.above ? 'above' : 'canvas';
   }
 }
