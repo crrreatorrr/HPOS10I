@@ -14,7 +14,7 @@ import { Input } from '../../src/runtime/input';
 import { Node } from '../../src/runtime/node';
 import { tree, VIEW_W } from '../../src/runtime/tree';
 import { Display } from '../../src/ui/display';
-import { CHROME_ID, CHROME_MARGIN, chromeInset, chromePlacement, DETAIL_MS, exitNeedsConfirm, HubChrome, LEAVING_LABEL, RETURN_LABEL, requestHubExit, TOUCH_REACH, type ExitAsker } from '../../src/ui/hub_chrome';
+import { CHROME_ID, CHROME_MARGIN, chromeInset, chromePlacement, DETAIL_MS, exitNeedsConfirm, HubChrome, LEAVING_LABEL, RETURN_LABEL, requestHubExit, TOUCH_PAD, TOUCH_REACH, type ExitAsker } from '../../src/ui/hub_chrome';
 import { HUD_RIGHT_X } from '../../src/ui/hud/hud';
 import { PauseMenu } from '../../src/ui/pause/pause_menu';
 import { registerUiScenes } from '../../src/ui/setup';
@@ -535,6 +535,27 @@ describe('RETURN TO HUB', () => {
     pm.free();
   });
 
+  it('mid-run on a phone held upright the buttons are away: the question would open under the notice to turn it', () => {
+    const { root, chrome, head } = makeChrome();
+    expect(head.children[0]!.textContent).toContain(`#${CHROME_ID}[data-turn='on'] button {\n  visibility: hidden;`);
+    const upright = vi.spyOn(Display, 'isPortrait').mockReturnValue(true);
+    Display.setTouch(true);
+    // The menus leave at once, with no question.
+    chrome.place();
+    expect(root.dataset.turn).toBe('off');
+    SceneRouter.openScene(PLAY_SCENE);
+    tree.advance(2);
+    expect(root.dataset.turn).toBe('on');
+    // Turned: main.ts places the bar again with the new window.
+    upright.mockReturnValue(false);
+    chrome.place();
+    expect(root.dataset.turn).toBe('off');
+    // A tall window with a mouse has no notice.
+    upright.mockReturnValue(true);
+    Display.setTouch(false);
+    expect(root.dataset.turn).toBe('off');
+  });
+
   it('a click never takes focus, and Enter on the button does not reach the game', () => {
     const { button } = makeChrome();
     expect(button.fire('pointerdown').prevented).toBe(true);
@@ -562,8 +583,10 @@ describe('placement', () => {
     Display.setTouch(true);
     chrome.place();
     expect(root.dataset.touch).toBe('on');
-    // At its smallest the button is 16 CSS px high: with the reach it passes 24, even cut off at the top.
-    expect(16 + TOUCH_REACH).toBeGreaterThanOrEqual(24);
+    // At its smallest (10 px words) the button is 28 CSS px high: with the reach it passes 40, even cut off at the top.
+    const pad = /\[data-touch='on'\] button \{[^}]*padding-block: ([\d.]+)em;/.exec(head.children[0]!.textContent!);
+    expect(Number(pad?.[1])).toBe(TOUCH_PAD);
+    expect(10 * (1 + 2 * TOUCH_PAD) + TOUCH_REACH).toBeGreaterThanOrEqual(40);
     const rule = /\[data-touch='on'\] button::after \{[^}]*inset: -(\d+)px -(\d+)px;/.exec(head.children[0]!.textContent!);
     expect(Number(rule?.[1])).toBe(TOUCH_REACH);
     // Sideways it stays inside the gap to the pause button's own hit circle, on the smallest phone too.
